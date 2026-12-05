@@ -18,6 +18,7 @@
     saveRemoteInstallUrl,
     loadRemoteInstallUrl,
     clearRemoteInstallUrl,
+    pickInstallFolder,
   } from "../lib/install-storage";
   import {
     getInstallSource,
@@ -283,7 +284,7 @@
       // `mode: "read"` keeps the prompt minimal — we never write to the
       // INPA tree, only the script's own INI handling will need write
       // permission, and that's a per-file ask later.
-      const handle = await window.showDirectoryPicker({ mode: "read" });
+      const handle = await pickInstallFolder();
       await openLocalInstall(handle);
     } catch (err) {
       // User cancelling the picker throws AbortError — that's expected,

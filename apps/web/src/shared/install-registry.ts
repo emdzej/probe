@@ -194,3 +194,15 @@ export function clearRemoteInstallUrl(): void {
     /* no storage */
   }
 }
+
+/**
+ * The one data-folder picker of the whole app. Every module (and the shell header) calls this; the chosen handle is
+ * stored in the registry so a different module finds it on its next start without asking again.
+ */
+export async function pickInstallFolder(): Promise<FileSystemDirectoryHandle> {
+  const handle = await (
+    window as unknown as { showDirectoryPicker(o: { mode: string }): Promise<FileSystemDirectoryHandle> }
+  ).showDirectoryPicker({ mode: "read" });
+  await saveInstallHandle(handle);
+  return handle;
+}

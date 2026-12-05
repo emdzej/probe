@@ -29,6 +29,7 @@
     loadRemoteInstallUrl,
     saveRemoteInstallUrl,
     clearRemoteInstallUrl,
+    pickInstallFolder,
   } from "../lib/install-storage";
   import {
     getInstallSource,
@@ -162,7 +163,7 @@
   async function pickFolder(): Promise<void> {
     app.error = null;
     try {
-      const handle = await window.showDirectoryPicker({ mode: "read" });
+      const handle = await pickInstallFolder();
       await mountFsaHandle(handle);
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;

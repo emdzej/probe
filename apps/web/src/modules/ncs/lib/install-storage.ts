@@ -16,6 +16,7 @@ export {
   queryHandlePermission,
   requestHandlePermission,
   isFileSystemAccessSupported,
+  pickInstallFolder,
 } from "../../../shared/install-registry";
 
 export function saveRemoteInstallUrl(url: string): void {

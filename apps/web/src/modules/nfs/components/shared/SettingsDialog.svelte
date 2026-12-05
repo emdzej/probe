@@ -17,6 +17,7 @@
     clearRemoteInstallUrl,
     loadRemoteInstallUrl,
     isFileSystemAccessSupported,
+    pickInstallFolder,
   } from "../../lib/install-storage";
   import { clearInstallSource, setInstallSource } from "../../lib/bundled-install";
   import { FsaDirectory } from "@emdzej/probe-vfs";
@@ -91,7 +92,7 @@
 
   async function changeInstall(): Promise<void> {
     try {
-      const handle = await window.showDirectoryPicker({ mode: "read" });
+      const handle = await pickInstallFolder();
       const install = await discoverInstall(new FsaDirectory(handle));
       app.install = install;
       await saveInstallHandle(handle);

@@ -36,8 +36,15 @@ Date: 2026-12-05. Scope: how to merge inpax, ncsx, nfsx, tunex (and possibly ms4
       the lane and closes the NFS EDIABAS cable before opening the port; `disconnectBootmode()` releases the lease.
       Hardware regression check on MS42 is still the owner's (bench-only).
 - [x] INPA, NCS and NFS cable sessions all `attachLane()` their IEdiabas to the one broker (detach on disconnect).
-- [ ] Later (needs product decisions): one shared connect panel and logger/settings store instead of three per-module ones;
-      emulator backend (plan step 4, ms43-emu signal hub as a selectable interface) is mounted last, after Spike A.
+- [x] Owner decisions (2026-12-05): ONE data-folder picker for the whole solution; shell-level connection panel; the emulator
+      stays OUT of probe (plan step 4 dropped).
+- [x] One data-folder picker: `pickInstallFolder()` (shared registry) is the only `showDirectoryPicker` for the BMW install;
+      the shell header has the control ("Data: <name>" / "Allow" / "Choose data folder") and remounts the module; the module
+      pickers and settings call the same function. The shell also shows the shared lane state.
+- [ ] Shell-level connection panel + shared logger/settings: the three `connection`/`ediabas-session` implementations and
+      per-module config shapes (`inpa/lib/config.ts`, `ncs/lib/config.ts`, `nfs/lib/config.ts`) still need to collapse into
+      `shared/connection.svelte.ts` (base: INPA's, it covers webserial, j2534, gateway, client direct and Connect relay).
+      Modules then read the shared connection; their panels go away. Not started; needs a bench to verify.
 - [~] Spike A: capability part done headless (Chrome 158: Web Serial exists in a dedicated Worker, not in a SharedWorker);
       open/echo/FSA-read need a cable run by the owner. Decision so far: broker per tab, Worker-portable, not cross-tab.
 

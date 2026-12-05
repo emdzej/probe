@@ -15,6 +15,7 @@
     clearInstallHandle,
     saveInstallHandle,
     clearRemoteInstallUrl,
+    pickInstallFolder,
   } from "../lib/install-storage";
   import { clearInstallSource, setInstallSource } from "../lib/bundled-install";
   import { FsaDirectory } from "@emdzej/probe-vfs";
@@ -119,7 +120,7 @@
 
   async function changeInstall(): Promise<void> {
     try {
-      const handle = await window.showDirectoryPicker({ mode: "read" });
+      const handle = await pickInstallFolder();
       /* Wrap in FsaDirectory so the install discovery + downstream
          readers all see one `VirtualDirectory` shape regardless of
          whether the user picks local or mounts remote. */

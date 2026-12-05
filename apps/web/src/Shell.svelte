@@ -1,6 +1,14 @@
 <script lang="ts">
   import { mount, unmount } from "svelte";
   import { MODULES, moduleFromHash, type ModuleDef } from "./modules";
+  import { broker } from "./shared/broker";
+  import {
+    isFileSystemAccessSupported,
+    loadInstallHandle,
+    pickInstallFolder,
+    queryHandlePermission,
+    requestHandlePermission,
+  } from "./shared/install-registry";
 
   let host = $state<HTMLDivElement>();
   let current = $state<ModuleDef | undefined>(moduleFromHash(location.hash));
@@ -8,6 +16,40 @@
   let failure = $state<string | undefined>();
   let mounted: Record<string, unknown> | undefined;
   let token = 0;
+  /** Bumped to remount the active module after the data folder changed (its own restore path then finds it). */
+  let reload = $state(0);
+  let folderName = $state<string | undefined>();
+  let folderNeedsGrant = $state(false);
+  let laneState = $state(broker.state);
+
+  async function refreshFolder() {
+    const h = await loadInstallHandle();
+    folderName = h?.name;
+    folderNeedsGrant = !!h && (await queryHandlePermission(h)) !== "granted";
+  }
+
+  async function chooseFolder() {
+    try {
+      if (folderNeedsGrant) {
+        const h = await loadInstallHandle();
+        if (h && (await requestHandlePermission(h)) === "granted") {
+          await refreshFolder();
+          reload++;
+          return;
+        }
+      }
+      await pickInstallFolder();
+      await refreshFolder();
+      reload++;
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === "AbortError")) console.warn("[probe] folder pick failed", e);
+    }
+  }
+
+  $effect(() => {
+    void refreshFolder();
+    return broker.on((st) => (laneState = st));
+  });
 
   function onHash() {
     current = moduleFromHash(location.hash);
@@ -22,6 +64,7 @@
   $effect(() => {
     const target = host;
     const def = current;
+    void reload;
     if (!target) return;
     const mine = ++token;
     if (mounted) {
@@ -63,6 +106,19 @@
         >{m.label}</a
       >
     {/each}
+    <span class="ml-auto flex items-center gap-3">
+      <span class="text-faint" title="Shared EDIABAS lane: idle, ready (busy), paused, leased (exclusive raw access)"
+        >lane: {laneState}</span
+      >
+      {#if isFileSystemAccessSupported()}
+        <button
+          class="rounded border border-divider px-2 py-1 hover:bg-elevated {folderNeedsGrant ? 'text-accent' : 'text-muted'}"
+          title="The BMW data folder is chosen once for every module"
+          onclick={chooseFolder}
+          >{folderName ? (folderNeedsGrant ? `Allow “${folderName}”` : `Data: ${folderName}`) : "Choose data folder"}</button
+        >
+      {/if}
+    </span>
   </nav>
   <div class="min-h-0 flex-1 overflow-auto">
     {#if !current}

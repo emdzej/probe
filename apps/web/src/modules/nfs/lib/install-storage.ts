@@ -6,6 +6,7 @@ export {
   queryHandlePermission,
   requestHandlePermission,
   isFileSystemAccessSupported,
+  pickInstallFolder,
   saveRemoteInstallUrl,
   loadRemoteInstallUrl,
   clearRemoteInstallUrl,

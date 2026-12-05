@@ -16,6 +16,7 @@ export {
   queryHandlePermission,
   requestHandlePermission,
   isFileSystemAccessSupported,
+  pickInstallFolder,
   saveEditorFolderHandle,
   loadEditorFolderHandle,
   editorFolderPermission,
