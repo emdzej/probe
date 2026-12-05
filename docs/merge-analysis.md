@@ -47,10 +47,11 @@ Date: 2026-12-05. Scope: how to merge inpax, ncsx, nfsx, tunex (and possibly ms4
       registers it on the broker (`attachLane`); the other modules follow it (`followLane`) and use it through the shared lane,
       so their own status buttons mirror the same connection. Connect itself still runs the module's own connect code
       (`registerConnector`), because SGBD resolution depends on that module's install.
-- [ ] Left for a later cleanup (needs a cable to verify): fold the three connect implementations into one
-      `shared/connection.svelte.ts` and drop the per-module panels; a single logger-wiring module.
-- [~] Spike A: capability part done headless (Chrome 158: Web Serial exists in a dedicated Worker, not in a SharedWorker);
-      open/echo/FSA-read need a cable run by the owner. Decision so far: broker per tab, Worker-portable, not cross-tab.
+- [x] NCS and NFS cable sessions were byte-for-byte the same code: now one `createEdiabasSession(owner, app)` in
+      `apps/web/src/shared/ediabas-session.svelte.ts`; one `shared/logger-wiring.ts` applied at shell boot (it was missing there).
+- [ ] INPA's connection (`modules/inpa/lib/connection.svelte.ts`, phase model plus connect dialogs) is the last separate
+      implementation and the per-module connect buttons still exist (they mirror the shared cable). Folding INPA in changes the
+      INPA connect UX and needs a cable to verify; do it with the Spike A / bench session.
 
 ## 1. What exists today
 

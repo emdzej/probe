@@ -1,6 +1,11 @@
 import "./app.css";
 import { mount } from "svelte";
 import Shell from "./Shell.svelte";
+import { loadConfig } from "./shared/config";
+import { applyLoggerConfig } from "./shared/logger-wiring";
+
+// Apply the persisted logging config before any module mounts (one config for the whole app).
+applyLoggerConfig(loadConfig().logging);
 
 const target = document.getElementById("app");
 if (!target) throw new Error("Missing #app mount point");
