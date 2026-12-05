@@ -130,7 +130,7 @@ edxn_error_t edxn_op_arith(edxn_vm_t *vm, uint8_t op,
         if (len < 1) len = 1;
         v0 = edxn_resolve_int(vm, a0);
         v1 = edxn_resolve_int(vm, a1);
-        mask = edxn_mask(len); sm = edxn_sign_mask(len);
+        mask = edxn_mask(len);
         int32_t s0 = edxn_sext((uint32_t)v0, len);
         int32_t s1 = edxn_sext((uint32_t)v1, len);
         int64_t product = (int64_t)s0 * (int64_t)s1;

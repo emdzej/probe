@@ -164,7 +164,6 @@ d("C VM vs TS interpreter", () => {
       const wSets = flatten((await eb.job("ecu", c.job)).sets);
 
       expect(Object.keys(norm(tsSets.slice(1))[0]).length).toBeGreaterThan(0); // not vacuous
-      if (process.env.DIFF_DUMP) console.log(c.name, JSON.stringify(norm(wSets.slice(1))));
       expect(norm(wSets.slice(1))).toEqual(norm(tsSets.slice(1)));
       if (c.expect) expect(norm(tsSets.slice(1))[0]).toMatchObject(c.expect);
       expect(wCable.traffic).toEqual(tsCable.traffic);
