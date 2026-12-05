@@ -9,3 +9,8 @@ project(probe-native C)
 enable_testing()
 add_subdirectory(ediabas)
 add_subdirectory(inpa)
+
+# Both VMs through the probe_* API (the cross-VM test needs both libraries).
+add_executable(test_probe_inpa test/test_probe_inpa.c)
+target_link_libraries(test_probe_inpa ediabasx inpax)
+add_test(NAME probe_inpa_lane COMMAND test_probe_inpa)

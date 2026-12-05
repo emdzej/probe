@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "probe/ediabas.h"
+#include "probe/results.h"
 #include "ediabasx/prg.h"
 
 struct probe_ediabas {
@@ -320,6 +321,54 @@ void probe_ediabas_reply_file(probe_ediabas_t *p, int err, const uint8_t *data, 
     io->log[io->n_done].val = 0;
     io->n_done++;
     io->pending = 0;
+}
+
+static size_t put(uint8_t *buf, size_t cap, size_t at, const void *src, size_t n) {
+    if (buf && at + n <= cap) memcpy(buf + at, src, n);
+    return at + n;
+}
+static size_t put_u16(uint8_t *b, size_t c, size_t at, uint16_t v) {
+    uint8_t t[2] = { (uint8_t)v, (uint8_t)(v >> 8) };
+    return put(b, c, at, t, 2);
+}
+static size_t put_u32(uint8_t *b, size_t c, size_t at, uint32_t v) {
+    uint8_t t[4] = { (uint8_t)v, (uint8_t)(v >> 8), (uint8_t)(v >> 16), (uint8_t)(v >> 24) };
+    return put(b, c, at, t, 4);
+}
+static size_t put_f64(uint8_t *b, size_t c, size_t at, double d) {
+    uint64_t u; uint8_t t[8]; int i;
+    memcpy(&u, &d, 8);
+    for (i = 0; i < 8; i++) t[i] = (uint8_t)(u >> (8 * i));
+    return put(b, c, at, t, 8);
+}
+
+size_t probe_ediabas_export_results(const probe_ediabas_t *p, uint8_t *buf, size_t cap) {
+    size_t nsets = 0, at = 0, s, i;
+    const edxn_result_set_t *sets = edxn_ediabas_get_sets(&p->eb, &nsets);
+    at = put_u16(buf, cap, at, (uint16_t)nsets);
+    for (s = 0; s < nsets; s++) {
+        at = put_u16(buf, cap, at, (uint16_t)sets[s].count);
+        for (i = 0; i < sets[s].count; i++) {
+            const edxn_result_entry_t *e = &sets[s].entries[i];
+            uint8_t kind, nl = (uint8_t)strlen(e->name);
+            switch (e->type) {
+            case EDXN_TYPE_FLOAT:  kind = PROBE_RESULT_REAL; break;
+            case EDXN_TYPE_STRING: kind = PROBE_RESULT_TEXT; break;
+            case EDXN_TYPE_BINARY: kind = PROBE_RESULT_BINARY; break;
+            default:               kind = PROBE_RESULT_INT; break;
+            }
+            at = put(buf, cap, at, &kind, 1);
+            at = put(buf, cap, at, &nl, 1);
+            at = put(buf, cap, at, e->name, nl);
+            if (kind == PROBE_RESULT_INT) at = put_f64(buf, cap, at, (double)e->value.i);
+            else if (kind == PROBE_RESULT_REAL) at = put_f64(buf, cap, at, e->value.f);
+            else {
+                at = put_u32(buf, cap, at, (uint32_t)e->value.bin.len);
+                at = put(buf, cap, at, e->value.bin.data, e->value.bin.len);
+            }
+        }
+    }
+    return at;
 }
 
 edxn_error_t probe_ediabas_last_error(const probe_ediabas_t *p) { return p->last; }

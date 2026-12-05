@@ -168,8 +168,14 @@ alternative host (sandboxed plugins), not required.
    from what it recorded (same replay idea as BEST/2). Only menu items, state machines and the startup function
    may park (`ipx_vm_can_park`); screen functions stay synchronous. `read_file`/`exists` stay synchronous for IPO
    (the host serves them from a prefetched/virtual FS); `WAIT_FILE` for IPO is a later decision if that is not enough.
-   Test: `test/test_park.c` (program built in memory). TODO: the `probe_inpa_*` handle + `WAIT_JOB` routing to the
-   shared EDIABAS lane (host side), and a test that exercises inpa.c's job/dialog glue (needs a synthetic IPO).
+   Test: `test/test_park.c` (program built in memory).
+   **`probe_inpa_*` handle DONE** (`include/probe/inpa.h`, `native/inpa/src/probe_inpa.c`): `probe_inpa_tick` returns
+   `PROBE_WAIT_JOB` / `WAIT_UI` / `WAIT_TIME`; the host answers with `probe_inpa_reply_job|dialog|time`. A job is
+   run by the host on the ONE `probe_ediabas_t` (load SGBD if needed, exec, service its `WAIT_*`), and the results
+   travel back as a blob (`probe/results.h`, written by `probe_ediabas_export_results`), so the two VMs can be
+   separate WASM modules. `native/test/test_probe_inpa.c` drives both VMs end to end (script -> job -> wire ->
+   results -> script) with programs built in memory. TODO: dialogs/delays through the handle are untested; the IPO
+   glue in inpa.c is exercised only via the job path.
 4. WASM target (`platform/wasm`, no-libc) + TS glue; differential suite green.
 5. Retire TS VM as default only after real-file parity.
 

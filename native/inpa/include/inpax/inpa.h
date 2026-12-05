@@ -148,6 +148,8 @@ void *ipx_inpa_user(const ipx_inpa_t *in);
 /* Load a script (the IPO's bytes) and run its startup. 0, or -1 with
  * ipx_inpa_error(). */
 int ipx_inpa_start(ipx_inpa_t *in, const uint8_t *ipo, size_t len);
+/* The same for a script built in memory (tests, generated scripts): borrowed, must outlive the run. */
+int ipx_inpa_start_file(ipx_inpa_t *in, const ipx_file_t *f);
 /* One round of the script (~16 ms apart). 1 while it runs. */
 int ipx_inpa_tick(ipx_inpa_t *in);
 /* Async hosts: a system call is parked on an op that answered IPX_PENDING; answer it, then tick. */

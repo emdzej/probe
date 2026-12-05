@@ -84,6 +84,10 @@ void              probe_ediabas_reply_file(probe_ediabas_t *, int err, const uin
    `resp`/`len` for SEND / RAW / RECV_FREQ. Then call probe_ediabas_resume(). */
 void probe_ediabas_reply(probe_ediabas_t *, int err, uint32_t value, const uint8_t *resp, size_t len);
 
+/* The last job's result sets as a blob (probe/results.h). Returns the size it needs; nothing is
+   written (or only part, never beyond `cap`) when that exceeds `cap`. */
+size_t probe_ediabas_export_results(const probe_ediabas_t *, uint8_t *buf, size_t cap);
+
 edxn_error_t     probe_ediabas_last_error(const probe_ediabas_t *);
 /* The underlying VM, for result getters (edxn_ediabas_get_sets / find_result). */
 const edxn_ediabas_t *probe_ediabas_vm(const probe_ediabas_t *);

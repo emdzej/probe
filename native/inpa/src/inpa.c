@@ -1326,7 +1326,7 @@ ipx_inpa_t *ipx_inpa_new(const ipx_inpa_ops_t *ops, const ipx_inpa_config_t *cfg
 static void unload(ipx_inpa_t *in) {
   ipx_vm_free(in->vm);
   in->vm = NULL;
-  if (in->loaded) ipx_free(&in->file);
+  if (in->loaded == 1) ipx_free(&in->file); /* 2: borrowed (ipx_inpa_start_file) */
   in->loaded = 0;
 }
 
@@ -1366,6 +1366,25 @@ int ipx_inpa_start(ipx_inpa_t *in, const uint8_t *ipo, size_t len) {
   return 0; /* parked on the host (IPX_PENDING): ipx_inpa_parked(), then tick */
 }
 
+int ipx_inpa_start_file(ipx_inpa_t *in, const ipx_file_t *f) {
+  unload(in);
+  in->err[0] = in->next[0] = 0;
+  int visible = in->ui->visible_count;
+  memset(in->ui, 0, sizeof *in->ui);
+  in->ui->screen = in->ui->menu = -1, in->ui->fg = 1, in->ui->visible_count = visible;
+  strcpy(in->ui->title, "INPA");
+  buf_clear(in->ui);
+  in->file = *f;
+  in->loaded = 2;
+  if (!(in->vm = ipx_vm_new(&in->file, NULL, &host, in))) return scopy(in->err, sizeof in->err, "out of memory"), -1;
+  int rc = ipx_vm_run(in->vm);
+  if (rc && rc != IPX_PENDING) {
+    scopy(in->err, sizeof in->err, ipx_vm_error(in->vm));
+    return -1;
+  }
+  changed(in);
+  return 0;
+}
 int ipx_inpa_tick(ipx_inpa_t *in) { return in->vm ? ipx_vm_tick(in->vm) : 0; }
 int ipx_inpa_parked(const ipx_inpa_t *in) { return in->vm && ipx_vm_parked(in->vm); }
 

@@ -7,7 +7,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(IPX_BUILD_TESTS "Build the host tools and tests" ON)
 
-add_library(inpax src/ipo.c src/vm.c src/sched.c src/builtin.c src/systab.c src/jsnum.c src/inpa.c)
+add_library(inpax src/ipo.c src/vm.c src/sched.c src/builtin.c src/systab.c src/jsnum.c src/inpa.c src/probe_inpa.c)
 target_include_directories(inpax PUBLIC include ${CMAKE_CURRENT_SOURCE_DIR}/../include)
 target_link_libraries(inpax PUBLIC $<$<NOT:$<C_COMPILER_ID:MSVC>>:m>)
 if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
