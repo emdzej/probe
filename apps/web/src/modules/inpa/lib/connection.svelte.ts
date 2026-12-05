@@ -21,7 +21,7 @@
  * port, and disconnect/reconnect doesn't tear down the script runtime.
  */
 
-import { attachLane } from "../../../shared/broker";
+import { attachLane, followLane, registerConnector, type LaneInfo } from "../../../shared/broker";
 import {
   SerialInterface,
   WebSerialTransport,
@@ -212,7 +212,7 @@ async function buildInterface(): Promise<EdiabasInterface> {
  * dialog when the prerequisite is missing.
  */
 export async function connect(): Promise<void> {
-  if (connection.phase === "connecting") return;
+  if (connection.phase === "connecting" || adopted) return;
   if (connection.phase === "connected" && instance) return;
 
   const config = app.config;
@@ -286,7 +286,7 @@ export async function connect(): Promise<void> {
     instance = next;
     /* Unified format — `Connected: <device|url|bimmerzconnect>`. */
     setStatus("connected", `Connected: ${label}`);
-    attachLane(next, { suspend: disconnect });
+    attachLane(next, { owner: "inpa", label, suspend: disconnect });
   } catch (err) {
     instance = null;
     serialPort = null;
@@ -316,7 +316,25 @@ function describeEmbeddedDevice(): string {
   return config.interface;
 }
 
+/** Cable opened by another module: this module uses it through the shared lane instead of opening its own. */
+let adopted: LaneInfo | null = null;
+followLane("inpa", (l) => {
+  if (l) {
+    adopted = l;
+    instance = l.ediabas;
+    setStatus("connected", `Connected: ${l.label}`);
+  } else if (adopted) {
+    adopted = null;
+    instance = null;
+    setStatus("disconnected", "Disconnected");
+  }
+});
+
 export async function disconnect(): Promise<void> {
+  if (adopted) {
+    await adopted.suspend();
+    return;
+  }
   attachLane(undefined);
   if (instance) {
     try {
@@ -367,3 +385,4 @@ export function getActiveTransport(): never {
   );
 }
 
+registerConnector("inpa", connect);

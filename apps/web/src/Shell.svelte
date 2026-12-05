@@ -1,7 +1,7 @@
 <script lang="ts">
   import { mount, unmount } from "svelte";
   import { MODULES, moduleFromHash, type ModuleDef } from "./modules";
-  import { broker } from "./shared/broker";
+  import { broker, connectorFor, currentLane, disconnectLane, onLaneChange, type LaneInfo } from "./shared/broker";
   import {
     isFileSystemAccessSupported,
     loadInstallHandle,
@@ -21,6 +21,18 @@
   let folderName = $state<string | undefined>();
   let folderNeedsGrant = $state(false);
   let laneState = $state(broker.state);
+  let cable = $state<LaneInfo | undefined>(currentLane());
+  let connectError = $state<string | undefined>();
+  const connectHere = $derived(!loading && current ? connectorFor(current.id) : undefined);
+
+  async function connectCable() {
+    connectError = undefined;
+    try {
+      await connectHere?.();
+    } catch (e) {
+      connectError = e instanceof Error ? e.message : String(e);
+    }
+  }
 
   async function refreshFolder() {
     const h = await loadInstallHandle();
@@ -48,7 +60,12 @@
 
   $effect(() => {
     void refreshFolder();
-    return broker.on((st) => (laneState = st));
+    const offLane = onLaneChange((l) => (cable = l));
+    const offBroker = broker.on((st) => (laneState = st));
+    return () => {
+      offLane();
+      offBroker();
+    };
   });
 
   function onHash() {
@@ -110,6 +127,17 @@
       <span class="text-faint" title="Shared EDIABAS lane: idle, ready (busy), paused, leased (exclusive raw access)"
         >lane: {laneState}</span
       >
+      {#if cable}
+        <span class="text-muted" title="Cable opened by {cable.owner}">● {cable.label}</span>
+        <button class="rounded border border-divider px-2 py-1 hover:bg-elevated" onclick={() => void disconnectLane()}
+          >Disconnect</button
+        >
+      {:else if connectHere}
+        <button class="rounded border border-divider px-2 py-1 text-accent hover:bg-elevated" onclick={connectCable}
+          >Connect cable</button
+        >
+      {/if}
+      {#if connectError}<span class="text-red-500" title={connectError}>connect failed</span>{/if}
       {#if isFileSystemAccessSupported()}
         <button
           class="rounded border border-divider px-2 py-1 hover:bg-elevated {folderNeedsGrant ? 'text-accent' : 'text-muted'}"

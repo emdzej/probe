@@ -41,10 +41,14 @@ Date: 2026-12-05. Scope: how to merge inpax, ncsx, nfsx, tunex (and possibly ms4
 - [x] One data-folder picker: `pickInstallFolder()` (shared registry) is the only `showDirectoryPicker` for the BMW install;
       the shell header has the control ("Data: <name>" / "Allow" / "Choose data folder") and remounts the module; the module
       pickers and settings call the same function. The shell also shows the shared lane state.
-- [ ] Shell-level connection panel + shared logger/settings: the three `connection`/`ediabas-session` implementations and
-      per-module config shapes (`inpa/lib/config.ts`, `ncs/lib/config.ts`, `nfs/lib/config.ts`) still need to collapse into
-      `shared/connection.svelte.ts` (base: INPA's, it covers webserial, j2534, gateway, client direct and Connect relay).
-      Modules then read the shared connection; their panels go away. Not started; needs a bench to verify.
+- [x] Shared connection + settings: one persisted config (`shared/config.ts`, key `probe.web.config.v1`, migrates the old per-app
+      keys) used by every module, one embedded-build helper (`shared/embedded.ts`), one cable. The shell header shows the cable
+      ("● label"), has Connect cable / Disconnect, the data-folder control and lane state. Whichever module opens the cable
+      registers it on the broker (`attachLane`); the other modules follow it (`followLane`) and use it through the shared lane,
+      so their own status buttons mirror the same connection. Connect itself still runs the module's own connect code
+      (`registerConnector`), because SGBD resolution depends on that module's install.
+- [ ] Left for a later cleanup (needs a cable to verify): fold the three connect implementations into one
+      `shared/connection.svelte.ts` and drop the per-module panels; a single logger-wiring module.
 - [~] Spike A: capability part done headless (Chrome 158: Web Serial exists in a dedicated Worker, not in a SharedWorker);
       open/echo/FSA-read need a cable run by the owner. Decision so far: broker per tab, Worker-portable, not cross-tab.
 
