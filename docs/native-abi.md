@@ -167,7 +167,7 @@ alternative host (sandboxed plugins), not required.
      `-DPROBE_NO_FILE_OPS` the opcodes stay decodable but `fopen` always yields handle -1 and no stdio file
      symbols are linked (OS-9/ESP32 builds that have no files). Test: `test_probe.c` `test_file_ops` (sync loader,
      async WAIT_FILE, refused file).
-     Still open: tabsetex's WAIT path has no test (needs a synthetic external-table PRG).
+     tabsetex's WAIT path: `test_async_tabsetex` (PROBE_FILE_TABLE request, reply, cache hit on the second call).
    - **Assembler:** `assemble()` in `@emdzej/probe-ediabas-best-parser` (inverse of the disassembler, labels for
      jumps) builds the synthetic code for the differential suite (`packages/ediabas/wasm/test/differential.spec.ts`,
      one case per opcode family). Its first catch: both VMs sign-extended 32-bit values as `v - (1 << 32)` (= v-1

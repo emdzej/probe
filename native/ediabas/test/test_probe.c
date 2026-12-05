@@ -300,6 +300,49 @@ static void test_file_ops(void) {
     printf("  PASS: test_file_ops\n");
 }
 
+/* TABX: tabsetex "T","ext.prg" twice ; eoj. The external table file comes over PROBE_WAIT_FILE (PROBE_FILE_TABLE)
+   and is cached by name, so the second tabsetex does not fetch again. */
+static const uint8_t TABX_CODE[] = {
+    0xAA, 0x88, 0x02, 0x00, 'T', 0x00, 0x08, 0x00, 'e', 'x', 't', '.', 'p', 'r', 'g', 0x00,
+    0xAA, 0x88, 0x02, 0x00, 'T', 0x00, 0x08, 0x00, 'e', 'x', 't', '.', 'p', 'r', 'g', 0x00,
+    0x1D, 0x00
+};
+static edxn_error_t tabx_loader(void *ctx, const char *name, edxn_prg_t **out_prg, uint8_t **out_bytes) {
+    (void)ctx; (void)name;
+    uint8_t *code = (uint8_t *)malloc(sizeof(TABX_CODE));
+    memcpy(code, TABX_CODE, sizeof(TABX_CODE));
+    edxn_prg_t *prg = (edxn_prg_t *)calloc(1, sizeof(*prg));
+    prg->header.version = 1;
+    prg->code = code;
+    prg->code_len = sizeof(TABX_CODE);
+    prg->job_count = 1;
+    prg->jobs = (edxn_prg_job_t *)calloc(1, sizeof(edxn_prg_job_t));
+    strcpy(prg->jobs[0].name, "TABX");
+    *out_prg = prg; *out_bytes = code;
+    return EDXN_OK;
+}
+
+static void test_async_tabsetex(void) {
+    probe_ediabas_host_t host = {0};
+    host.async = 1;
+    host.sgbd_loader = tabx_loader;           /* SGBD sync, table file async */
+    probe_ediabas_t *p = probe_ediabas_new(&host);
+    assert(probe_ediabas_load_sgbd(p, "t") == PROBE_DONE);
+    assert(probe_ediabas_exec(p, "TABX", "", NULL, 0) == PROBE_WAIT_FILE);
+    assert(probe_ediabas_req_file_kind(p) == PROBE_FILE_TABLE);
+    size_t n;
+    assert(strcmp((const char *)probe_ediabas_req_bytes(p, &n), "ext.prg") == 0);
+    uint8_t ext[64] = {'P', 'R', 'G', 0, 1, 0, 0, 0, 32, 0, 0, 0, 0, 0, 0, 0, 32, 0, 0, 0, 0, 0, 0, 0, 32};
+    probe_ediabas_reply_file(p, 0, ext, sizeof(ext));
+    assert(probe_ediabas_resume(p) == PROBE_DONE);   /* second tabsetex hit the cache: no second WAIT_FILE */
+    const edxn_vm_t *vm = &probe_ediabas_vm(p)->vm;
+    assert(vm->external_tables_prg && strcmp(vm->external_tables_name, "ext.prg") == 0);
+    assert(vm->table_state.source_prg == vm->external_tables_prg);
+    assert(vm->table_state.table_idx == -1 && vm->flags.z);   /* "T" is not in the (empty) external file */
+    probe_ediabas_free(p);
+    printf("  PASS: test_async_tabsetex\n");
+}
+
 int main(void) {
     assert(probe_abi_version() == PROBE_ABI_VERSION);
 
@@ -322,5 +365,6 @@ int main(void) {
     test_async_file();
     test_async_grp_swap();
     test_file_ops();
+    test_async_tabsetex();
     return 0;
 }
