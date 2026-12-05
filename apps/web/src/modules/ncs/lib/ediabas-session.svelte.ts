@@ -1,3 +1,4 @@
+import { attachLane } from "../../../shared/broker";
 import { EmbeddedEdiabas, EdiabasClient } from '@emdzej/probe-ediabas-client';
 import type { IEdiabas } from '@emdzej/probe-ediabas-core';
 import {
@@ -247,6 +248,7 @@ async function connectServerImpl(): Promise<void> {
     },
   };
   connection.status = { kind: 'connected', portInfo: `Server · ${url}` };
+  attachLane(connection.session?.ediabas, { suspend: disconnect });
 }
 
 async function connectBimmerzConnectImpl(): Promise<void> {
@@ -335,10 +337,12 @@ async function startEmbeddedSession(
     },
   };
   connection.status = { kind: 'connected', portInfo };
+  attachLane(connection.session?.ediabas, { suspend: disconnect });
 }
 
 /** Tear down the current session, if any. Idempotent. */
 export async function disconnect(): Promise<void> {
+  attachLane(undefined);
   if (connection.session) {
     await connection.session.disconnect();
   }

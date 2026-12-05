@@ -21,6 +21,7 @@
  * port, and disconnect/reconnect doesn't tear down the script runtime.
  */
 
+import { attachLane } from "../../../shared/broker";
 import {
   SerialInterface,
   WebSerialTransport,
@@ -285,6 +286,7 @@ export async function connect(): Promise<void> {
     instance = next;
     /* Unified format — `Connected: <device|url|bimmerzconnect>`. */
     setStatus("connected", `Connected: ${label}`);
+    attachLane(next, { suspend: disconnect });
   } catch (err) {
     instance = null;
     serialPort = null;
@@ -315,6 +317,7 @@ function describeEmbeddedDevice(): string {
 }
 
 export async function disconnect(): Promise<void> {
+  attachLane(undefined);
   if (instance) {
     try {
       await instance.end();

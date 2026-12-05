@@ -35,8 +35,9 @@ Date: 2026-12-05. Scope: how to merge inpax, ncsx, nfsx, tunex (and possibly ms4
 - [x] nfsx bootmode runs on the broker: `connectBootmode()` takes `broker.lease("bootmode")` (shared/broker.ts), which drains
       the lane and closes the NFS EDIABAS cable before opening the port; `disconnectBootmode()` releases the lease.
       Hardware regression check on MS42 is still the owner's (bench-only).
-- [ ] Remaining unification, deliberately later: INPA and NCS cable sessions attach to the broker lane the same way NFS does
-      (`attachLane`), one connect panel, one logger/settings store. Emulator backend is mounted last (plan step 4).
+- [x] INPA, NCS and NFS cable sessions all `attachLane()` their IEdiabas to the one broker (detach on disconnect).
+- [ ] Later (needs product decisions): one shared connect panel and logger/settings store instead of three per-module ones;
+      emulator backend (plan step 4, ms43-emu signal hub as a selectable interface) is mounted last, after Spike A.
 - [ ] Spike A result decides whether the broker moves into a Worker.
 
 ## 1. What exists today
