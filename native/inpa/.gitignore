@@ -1,0 +1,5 @@
+build/
+*.ipo
+*.IPO
+compile_commands.json
+.cache/
