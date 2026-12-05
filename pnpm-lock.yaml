@@ -410,6 +410,8 @@ importers:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@25.9.12)(terser@5.51.4)
 
+  native: {}
+
   packages/core/ignore:
     dependencies:
       ignore:
@@ -798,6 +800,10 @@ importers:
       '@emdzej/probe-ediabas-interpreter':
         specifier: workspace:*
         version: link:../interpreter
+    devDependencies:
+      '@emdzej/probe-native':
+        specifier: workspace:*
+        version: link:../../../native
 
   packages/ediabas/web-ui:
     dependencies:
@@ -1125,6 +1131,10 @@ importers:
       '@emdzej/probe-ediabas-wasm':
         specifier: workspace:*
         version: link:../../ediabas/wasm
+    devDependencies:
+      '@emdzej/probe-native':
+        specifier: workspace:*
+        version: link:../../../native
 
   packages/inpa/web-provider:
     dependencies:

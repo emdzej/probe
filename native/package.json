@@ -1,0 +1,9 @@
+{
+  "name": "@emdzej/probe-native",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The canonical C VMs (native/). `build` compiles probe-ediabas.wasm and probe-inpa.wasm into wasm/dist; it skips with a notice when llvm/wasi-libc are not installed.",
+  "scripts": {
+    "build": "sh wasm/build-if-toolchain.sh"
+  }
+}

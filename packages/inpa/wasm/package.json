@@ -31,5 +31,8 @@
     "type": "git",
     "url": "git+https://github.com/emdzej/probe.git",
     "directory": "packages/inpa/wasm"
+  },
+  "devDependencies": {
+    "@emdzej/probe-native": "workspace:*"
   }
 }

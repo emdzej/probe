@@ -1,6 +1,7 @@
 packages:
   - "packages/*/*"
   - "apps/*"
+  - "native"
 
 allowBuilds:
   "@emdzej/probe-ediabas-mac-ftdi-latency": true
