@@ -49,9 +49,9 @@ Date: 2026-12-05. Scope: how to merge inpax, ncsx, nfsx, tunex (and possibly ms4
       (`registerConnector`), because SGBD resolution depends on that module's install.
 - [x] NCS and NFS cable sessions were byte-for-byte the same code: now one `createEdiabasSession(owner, app)` in
       `apps/web/src/shared/ediabas-session.svelte.ts`; one `shared/logger-wiring.ts` applied at shell boot (it was missing there).
-- [ ] INPA's connection (`modules/inpa/lib/connection.svelte.ts`, phase model plus connect dialogs) is the last separate
-      implementation and the per-module connect buttons still exist (they mirror the shared cable). Folding INPA in changes the
-      INPA connect UX and needs a cable to verify; do it with the Spike A / bench session.
+- [x] INPA's connection now runs on the same shared session (`createEdiabasSession("inpa", …)`); `connection.svelte.ts` is a thin
+      adapter that keeps INPA's phase/message model and mirrors the shared status. Only the three per-module connect *buttons*
+      remain (they show the shared cable). All of this is unverified against a cable: that is the bench session below.
 
 ## 1. What exists today
 
