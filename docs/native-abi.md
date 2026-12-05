@@ -183,8 +183,12 @@ alternative host (sandboxed plugins), not required.
      the IPO module imports six sync host functions (`probe.read_file|exists|now_ms|clock|log|changed`), nothing that
      waits. wasi-libc's WASI imports are satisfied by a stub (Node: `node:wasi`; browser: a small shim).
      `native/wasm/test/smoke.mjs` drives a WAIT_FILE round trip through the real .wasm.
-   - **4b TODO:** the TS glue packages (`IEdiabas` over the module; the INPA host loop with the lane), the
-     differential suite vs the TS interpreters, a browser WASI shim.
+   - **4b DONE (BEST/2 glue):** `@emdzej/probe-ediabas-wasm` (`EdiabasWasm implements IEdiabas`): the host loop serves
+     the parked wire ops through the existing `CommunicationInterface`, file fetches and delays. A first
+     **differential suite** (`test/differential.spec.ts`) runs the same synthetic SGBD and scripted cable through the TS
+     interpreter and the C VM and compares data sets and wire traffic (3 cases, equal).
+   - **4c TODO:** the INPA glue (host loop with the lane, UI state, prefetched VFS), an SGBD assembler to grow the
+     differential suite to every opcode family, a browser WASI shim check, `pnpm build` wiring for the .wasm.
 5. Retire TS VM as default only after real-file parity.
 
 ## 9. Open questions

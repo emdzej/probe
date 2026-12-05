@@ -381,6 +381,9 @@ importers:
 
   packages/ediabas/wasm:
     dependencies:
+      '@emdzej/probe-ediabas':
+        specifier: workspace:*
+        version: link:../ediabas
       '@emdzej/probe-ediabas-core':
         specifier: workspace:*
         version: link:../core

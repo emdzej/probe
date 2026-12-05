@@ -49,3 +49,4 @@ export const ergs = (name: string, v: string) => [
   0x39, 0x88, name.length, 0, ...[...name].map((c) => c.charCodeAt(0)), v.length, 0, ...[...v].map((c) => c.charCodeAt(0)),
 ];
 export const eoj = () => EOJ;
+export const xconnect = () => [0x26, 0x00];

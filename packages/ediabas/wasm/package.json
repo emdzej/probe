@@ -23,7 +23,8 @@
   "dependencies": {
     "@emdzej/probe-ediabas-core": "workspace:*",
     "@emdzej/probe-ediabas-interface-base": "workspace:*",
-    "@emdzej/probe-ediabas-interpreter": "workspace:*"
+    "@emdzej/probe-ediabas-interpreter": "workspace:*",
+    "@emdzej/probe-ediabas": "workspace:*"
   },
   "publishConfig": {
     "access": "public"
