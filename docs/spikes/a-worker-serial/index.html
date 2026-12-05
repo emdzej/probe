@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>PROBE Spike A: Web Serial + File System Access in a Worker</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }
+  button { margin: 0 .5rem .5rem 0; padding: .4rem .8rem; }
+  pre { background: #111; color: #ddd; padding: .8rem; border-radius: 6px; min-height: 12rem; overflow: auto; }
+  .ok { color: #7fd17f } .no { color: #ff8a8a }
+</style>
+<h1>Spike A: can the VMs live in a Worker?</h1>
+<p>Serve this folder over http://localhost (a secure context) and open it in Chrome/Edge. Each button runs one check; the log shows what the <b>worker</b> saw. No cable needed for the API checks; with a USB-serial adapter (loopback TX–RX works) the echo check proves the data path.</p>
+<button id="probe">1. Capabilities (main / dedicated / shared)</button>
+<button id="grant">2. Grant a serial port (main thread)</button>
+<button id="serial">3. Open it from the worker</button>
+<button id="echo">4. Echo test from the worker</button>
+<button id="dir">5. Pick a folder, read it in the worker</button>
+<pre id="log"></pre>
+<script type="module" src="main.js"></script>
