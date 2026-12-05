@@ -218,6 +218,88 @@ static void test_async_file(void) {
     printf("  PASS: test_async_file\n");
 }
 
+/* FILE: fopen L0,"f.txt" ; freadln S0,L0 ; fread L1,L0 ; ftellln L2,L0 ; ftell L3,L0 ;
+         fseekln L0,#1 ; freadln S1,L0 ; fclose L0 ; eoj */
+static const uint8_t FILE_CODE[] = {
+    0x60, 0x48, 0x18, 0x05, 0x00, 'f', '.', 't', 'x', 't',
+    0x62, 0x14, 0x1C, 0x18,
+    0x61, 0x44, 0x19, 0x18,
+    0x66, 0x44, 0x1A, 0x18,
+    0x65, 0x44, 0x1B, 0x18,
+    0x64, 0x45, 0x18, 0x01,
+    0x62, 0x14, 0x1D, 0x18,
+    0x59, 0x40, 0x18,
+    0x1D, 0x00
+};
+static const char FILE_TEXT[] = "AB\r\nCD\n";
+static edxn_error_t file_job_loader(void *ctx, const char *name, edxn_prg_t **out_prg, uint8_t **out_bytes) {
+    (void)ctx; (void)name;
+    uint8_t *code = (uint8_t *)malloc(sizeof(FILE_CODE));
+    memcpy(code, FILE_CODE, sizeof(FILE_CODE));
+    edxn_prg_t *prg = (edxn_prg_t *)calloc(1, sizeof(*prg));
+    prg->header.version = 1;
+    prg->code = code;
+    prg->code_len = sizeof(FILE_CODE);
+    prg->job_count = 1;
+    prg->jobs = (edxn_prg_job_t *)calloc(1, sizeof(edxn_prg_job_t));
+    strcpy(prg->jobs[0].name, "FILE");
+    *out_prg = prg; *out_bytes = code;
+    return EDXN_OK;
+}
+static int file_loads;
+static edxn_error_t data_loader(void *ctx, const char *path, uint8_t **out, size_t *len) {
+    (void)ctx;
+    file_loads++;
+    if (strcmp(path, "f.txt") != 0) return EDXN_ERR_FILE_IO;
+    *out = (uint8_t *)malloc(sizeof(FILE_TEXT) - 1);
+    memcpy(*out, FILE_TEXT, sizeof(FILE_TEXT) - 1);
+    *len = sizeof(FILE_TEXT) - 1;
+    return EDXN_OK;
+}
+static void expect_file_regs(const probe_ediabas_t *p) {
+    const edxn_registers_t *r = &probe_ediabas_vm(p)->vm.regs;
+    expect_s(p, 0, (const uint8_t *)"AB", 2);
+    assert(edxn_reg_get_l(r, 1) == 'C');
+    assert(edxn_reg_get_l(r, 2) == 1);       /* one newline before pos 5 */
+    assert(edxn_reg_get_l(r, 3) == 5);
+    expect_s(p, 1, (const uint8_t *)"CD", 2);
+}
+
+/* 2c: fopen data files come from the host — a sync file_loader, or PROBE_WAIT_FILE in async mode. */
+static void test_file_ops(void) {
+    probe_ediabas_host_t host = {0};
+    host.sgbd_loader = file_job_loader;
+    host.file_loader = data_loader;
+    probe_ediabas_t *p = probe_ediabas_new(&host);
+    assert(probe_ediabas_load_sgbd(p, "f") == PROBE_DONE);
+    assert(probe_ediabas_exec(p, "FILE", "", NULL, 0) == PROBE_DONE);
+    expect_file_regs(p);
+    assert(file_loads == 1);
+    assert(!probe_ediabas_vm(p)->vm.files[0].used);   /* fclose released it */
+    probe_ediabas_free(p);
+
+    host.async = 1;
+    host.file_loader = NULL;
+    p = probe_ediabas_new(&host);
+    assert(probe_ediabas_load_sgbd(p, "f") == PROBE_DONE);
+    assert(probe_ediabas_exec(p, "FILE", "", NULL, 0) == PROBE_WAIT_FILE);
+    assert(probe_ediabas_req_op(p) == PROBE_OP_LOAD_FILE);
+    assert(probe_ediabas_req_file_kind(p) == PROBE_FILE_DATA);
+    size_t n;
+    assert(strcmp((const char *)probe_ediabas_req_bytes(p, &n), "f.txt") == 0);
+    probe_ediabas_reply_file(p, 0, (const uint8_t *)FILE_TEXT, sizeof(FILE_TEXT) - 1);
+    assert(probe_ediabas_resume(p) == PROBE_DONE);
+    expect_file_regs(p);
+
+    /* a refused file is handle -1, the job still finishes */
+    assert(probe_ediabas_exec(p, "FILE", "", NULL, 0) == PROBE_WAIT_FILE);
+    probe_ediabas_reply_file(p, 1, NULL, 0);
+    assert(probe_ediabas_resume(p) == PROBE_DONE);
+    assert((int32_t)edxn_reg_get_l(&probe_ediabas_vm(p)->vm.regs, 0) == -1);
+    probe_ediabas_free(p);
+    printf("  PASS: test_file_ops\n");
+}
+
 int main(void) {
     assert(probe_abi_version() == PROBE_ABI_VERSION);
 
@@ -239,5 +321,6 @@ int main(void) {
     test_async_exchange();
     test_async_file();
     test_async_grp_swap();
+    test_file_ops();
     return 0;
 }

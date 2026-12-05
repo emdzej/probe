@@ -266,6 +266,8 @@ edxn_error_t edxn_ediabas_load_sgbd(edxn_ediabas_t *eb,
     void                *saved_sgbd_ctx    = eb->vm.sgbd_loader_ctx;
     edxn_table_loader_fn saved_table_fn    = eb->vm.table_loader;
     void                *saved_table_ctx   = eb->vm.table_loader_ctx;
+    edxn_file_loader_fn  saved_file_fn     = eb->vm.file_loader;
+    void                *saved_file_ctx    = eb->vm.file_loader_ctx;
     edxn_vm_free(&eb->vm);
     edxn_error_t err = edxn_vm_init(&eb->vm, prg);
     if (err != EDXN_OK) {
@@ -280,6 +282,8 @@ edxn_error_t edxn_ediabas_load_sgbd(edxn_ediabas_t *eb,
     eb->vm.sgbd_loader_ctx = saved_sgbd_ctx;
     eb->vm.table_loader = saved_table_fn;
     eb->vm.table_loader_ctx = saved_table_ctx;
+    eb->vm.file_loader = saved_file_fn;
+    eb->vm.file_loader_ctx = saved_file_ctx;
 
     eb->prg = prg;
     eb->prg_bytes = prg_bytes;
@@ -340,6 +344,8 @@ static edxn_error_t swap_to_variant(edxn_ediabas_t *eb, const char *variant_name
     void                *saved_sgbd_ctx    = eb->vm.sgbd_loader_ctx;
     edxn_table_loader_fn saved_table_fn    = eb->vm.table_loader;
     void                *saved_table_ctx   = eb->vm.table_loader_ctx;
+    edxn_file_loader_fn  saved_file_fn     = eb->vm.file_loader;
+    void                *saved_file_ctx    = eb->vm.file_loader_ctx;
     bool                 saved_init        = eb->vm.initialized;
     edxn_vm_free(&eb->vm);
     if (edxn_vm_init(&eb->vm, new_prg) != EDXN_OK) {
@@ -354,6 +360,8 @@ static edxn_error_t swap_to_variant(edxn_ediabas_t *eb, const char *variant_name
     eb->vm.sgbd_loader_ctx = saved_sgbd_ctx;
     eb->vm.table_loader = saved_table_fn;
     eb->vm.table_loader_ctx = saved_table_ctx;
+    eb->vm.file_loader = saved_file_fn;
+    eb->vm.file_loader_ctx = saved_file_ctx;
     eb->vm.initialized = saved_init;
 
     eb->prg = new_prg;
@@ -480,6 +488,13 @@ void edxn_ediabas_set_table_loader(edxn_ediabas_t *eb,
     if (!eb) return;
     eb->vm.table_loader = fn;
     eb->vm.table_loader_ctx = ctx;
+}
+
+void edxn_ediabas_set_file_loader(edxn_ediabas_t *eb,
+                                   edxn_file_loader_fn fn, void *ctx) {
+    if (!eb) return;
+    eb->vm.file_loader = fn;
+    eb->vm.file_loader_ctx = ctx;
 }
 
 /* ── exec ─────────────────────────────────────────────────────────── */

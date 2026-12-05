@@ -163,10 +163,27 @@ static edxn_error_t px_sgbd_loader(void *ctx, const char *name, edxn_prg_t **o, 
 static edxn_error_t px_table_loader(void *ctx, const char *name, edxn_prg_t **o, uint8_t **b) {
     return px_load((probe_ediabas_t *)ctx, PROBE_FILE_TABLE, name, o, b);
 }
+/* fopen data files: same WAIT_FILE round trip, the raw bytes go to the VM's file handle. */
+static edxn_error_t px_file_loader(void *ctx, const char *name, uint8_t **out, size_t *out_len) {
+    probe_ediabas_t *p = (probe_ediabas_t *)ctx;
+    edxn_error_t e; uint32_t v;
+    if (!io_call(p, PROBE_OP_LOAD_FILE, PROBE_FILE_DATA, 0, (const uint8_t *)name, strlen(name) + 1, 0, &e, &v))
+        return e;
+    if (e != EDXN_OK) return e;
+    if (!p->file) {   /* an empty file arrives as no buffer */
+        *out = (uint8_t *)malloc(1);
+        if (!*out) return EDXN_ERR_NOMEM;
+        *out_len = 0;
+        return EDXN_OK;
+    }
+    *out = p->file; *out_len = p->file_len;
+    p->file = NULL; p->file_len = 0;
+    return EDXN_OK;
+}
 /* Function pointers live in initialised data (OS-9 forbids taking addresses in code). */
-static const struct { edxn_sgbd_loader_fn sgbd; edxn_table_loader_fn table; } px_loaders = {
-    px_sgbd_loader, px_table_loader
-};
+static const struct {
+    edxn_sgbd_loader_fn sgbd; edxn_table_loader_fn table; edxn_file_loader_fn file;
+} px_loaders = { px_sgbd_loader, px_table_loader, px_file_loader };
 
 static const edxn_transport_t px_template = {
     .connect = px_connect, .disconnect = px_disconnect, .send = px_send,
@@ -192,10 +209,13 @@ probe_ediabas_t *probe_ediabas_new(const probe_ediabas_host_t *host) {
             edxn_ediabas_set_sgbd_loader(&p->eb, host->sgbd_loader, host->sgbd_loader_ctx);
         if (host->table_loader)
             edxn_ediabas_set_table_loader(&p->eb, host->table_loader, host->table_loader_ctx);
+        if (host->file_loader)
+            edxn_ediabas_set_file_loader(&p->eb, host->file_loader, host->file_loader_ctx);
         if (host->async) {
             /* A loader the host supplies is used as is; otherwise files are fetched via PROBE_WAIT_FILE. */
             if (!host->sgbd_loader) edxn_ediabas_set_sgbd_loader(&p->eb, px_loaders.sgbd, p);
             if (!host->table_loader) edxn_ediabas_set_table_loader(&p->eb, px_loaders.table, p);
+            if (!host->file_loader) edxn_ediabas_set_file_loader(&p->eb, px_loaders.file, p);
             p->px = px_template;
             p->px.ctx = p;
             edxn_ediabas_set_transport(&p->eb, &p->px);

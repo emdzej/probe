@@ -98,6 +98,9 @@ void edxn_ediabas_set_sgbd_loader(edxn_ediabas_t *eb,
                                    edxn_sgbd_loader_fn fn, void *ctx);
 void edxn_ediabas_set_table_loader(edxn_ediabas_t *eb,
                                     edxn_table_loader_fn fn, void *ctx);
+/* Data files for the BEST/2 fopen opcode (see edxn_file_loader_fn). */
+void edxn_ediabas_set_file_loader(edxn_ediabas_t *eb,
+                                   edxn_file_loader_fn fn, void *ctx);
 
 /* Bind a parsed PRG (taking ownership of prg/prg_bytes), seed VARIANTE
    from `sgbd_name`'s basename, and run the SGBD's INFO job (if any)

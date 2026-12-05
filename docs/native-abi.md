@@ -160,8 +160,14 @@ alternative host (sandboxed plugins), not required.
      `tabsetex` external tables; bytes are copied in by `probe_ediabas_reply_file`, parsed by the replayed loader).
      A host-supplied sync loader is still honoured in async mode. The exec state machine gained swap stages
      (`swap_pending`, `epi_checked`); test_probe covers a .grp: INIT, IDENT wire, variant fetch, user job wire.
-   - **2c TODO:** host-mediated `FILE *` opcodes (fopen..) + `PROBE_NO_FILE_OPS` compile-out for OS-9/ESP32.
-     Also: tabsetex's WAIT path has no test (needs a synthetic external-table PRG).
+   - **2c DONE (fopen family):** the core no longer holds `FILE *`. `fopen` reads the whole file through
+     `vm->file_loader` (`edxn_file_loader_fn`, `probe_ediabas_host_t.file_loader`) and `fread/freadln/fseek/
+     fseekln/ftell/ftellln/fclose` serve it from memory (read-only, as before). Sync default: a stdio loader;
+     async default: `PROBE_WAIT_FILE` with `PROBE_FILE_DATA` (the replayed `fopen` takes the bytes). Built with
+     `-DPROBE_NO_FILE_OPS` the opcodes stay decodable but `fopen` always yields handle -1 and no stdio file
+     symbols are linked (OS-9/ESP32 builds that have no files). Test: `test_probe.c` `test_file_ops` (sync loader,
+     async WAIT_FILE, refused file).
+     Still open: tabsetex's WAIT path has no test (needs a synthetic external-table PRG).
 3. IPO: `IPX_PENDING` for `job`/`dialog`/`sleep`. **DONE (core):** a host `sys` (or an inpa op: `job`, `dialog`,
    new `wait_ms`) may return `IPX_PENDING`; the VM parks the popped arguments (`ipx_park_t`, in the VM struct),
    `ipx_vm_tick` returns with `ipx_vm_parked()` set, and the next tick *repeats the same call* so the host answers

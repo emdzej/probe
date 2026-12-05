@@ -48,6 +48,9 @@ typedef struct {
     /* Loaders: sync mode needs them; async mode uses a supplied one as is, else PROBE_WAIT_FILE. */
     edxn_sgbd_loader_fn  sgbd_loader;   void *sgbd_loader_ctx;
     edxn_table_loader_fn table_loader;  void *table_loader_ctx;
+    /* BEST/2 fopen data files. Sync default: stdio. Async default: PROBE_WAIT_FILE with PROBE_FILE_DATA.
+       Built with PROBE_NO_FILE_OPS, fopen always fails. */
+    edxn_file_loader_fn  file_loader;   void *file_loader_ctx;
 } probe_ediabas_host_t;
 
 uint32_t         probe_abi_version(void);

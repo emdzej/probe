@@ -90,9 +90,7 @@ void edxn_vm_free(edxn_vm_t *vm) {
     free(vm->external_tables_bytes);
 
     /* Close open file handles */
-    for (size_t i = 0; i < EDXN_MAX_FILES; i++) {
-        if (vm->files[i].used && vm->files[i].fp) fclose(vm->files[i].fp);
-    }
+    for (size_t i = 0; i < EDXN_MAX_FILES; i++) free(vm->files[i].data);
 
     memset(vm, 0, sizeof(*vm));
 }
@@ -128,9 +126,8 @@ void edxn_vm_reset(edxn_vm_t *vm) {
     for (size_t i = 0; i < EDXN_SHM_MAX_ENTRIES; i++) vm->shm[i].used = false;
     for (size_t i = 0; i < EDXN_CFG_MAX_ENTRIES; i++) vm->cfg[i].used = false;
     for (size_t i = 0; i < EDXN_MAX_FILES; i++) {
-        if (vm->files[i].used && vm->files[i].fp) fclose(vm->files[i].fp);
-        vm->files[i].used = false;
-        vm->files[i].fp = NULL;
+        free(vm->files[i].data);
+        memset(&vm->files[i], 0, sizeof(vm->files[i]));
     }
     vm->job_status[0]   = '\0';
     vm->progress_text[0] = '\0';

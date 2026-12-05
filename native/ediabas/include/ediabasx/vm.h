@@ -33,7 +33,7 @@
 #include "decode.h"
 #include "transport.h"
 #include "result.h"
-#include <stdio.h>
+#include <stddef.h>
 
 #define EDXN_MAX_RESULT_SETS 256
 #define EDXN_MAX_PARAMS      64
@@ -60,9 +60,12 @@ typedef struct {
     bool    used;
 } edxn_cfg_entry_t;
 
+/* BEST/2 file handle (fopen..ftellln). The file is read whole through `file_loader` and served from memory, so
+   the core never touches FILE *. Read-only, like the original opcodes. */
 typedef struct {
-    FILE *fp;
-    bool  used;
+    uint8_t *data;       /* owned (malloc'd by the loader) */
+    size_t   len, pos;
+    bool     used;
 } edxn_file_handle_t;
 
 typedef struct {
@@ -95,6 +98,11 @@ typedef edxn_error_t (*edxn_sgbd_loader_fn)(void *ctx, const char *variant_name,
 typedef edxn_error_t (*edxn_table_loader_fn)(void *ctx, const char *file_name,
                                               edxn_prg_t **out_prg,
                                               uint8_t **out_bytes);
+
+/* Data file loader for the fopen opcode: returns the whole file, malloc'd (the VM frees it on fclose/reset).
+   May return EDXN_WAIT in async mode (the opcode is replayed after the host's reply). NULL = the stdio default,
+   unless the core is built with PROBE_NO_FILE_OPS (then fopen always fails with handle -1). */
+typedef edxn_error_t (*edxn_file_loader_fn)(void *ctx, const char *path, uint8_t **out_bytes, size_t *out_len);
 
 /* Suspension state (see docs/native-abi.md). Owned by the host adapter, referenced by the VM
    through `vm->io`; NULL means "call the transport directly" (the original synchronous mode).
@@ -192,6 +200,8 @@ struct edxn_vm {
 
     /* File handles (fopen/fclose/fread/etc.) */
     edxn_file_handle_t   files[EDXN_MAX_FILES];
+    edxn_file_loader_fn  file_loader;
+    void                *file_loader_ctx;
 
     /* GRP → PRG variant resolution (mirrors TS Ediabas.runIdentAfterInit). */
     edxn_sgbd_loader_fn  sgbd_loader;
