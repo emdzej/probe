@@ -30,6 +30,8 @@ export function rename(text) {
     .replace(/@emdzej\/nfsx-/g, "@emdzej/probe-nfs-");
 }
 
+if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+function main() {
 const deps = {};
 for (const g of GROUPS) {
   const base = join(sib, g.repo, "apps/cli");
@@ -54,3 +56,4 @@ for (const g of GROUPS) {
 }
 writeFileSync(join(root, "apps/cli/.imported-deps.json"), JSON.stringify(deps, null, 2) + "\n");
 console.log(Object.keys(deps).length, "deps");
+}

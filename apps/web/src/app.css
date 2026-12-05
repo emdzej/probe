@@ -1,0 +1,28 @@
+@import "@emdzej/probe-theme/tokens.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Per-module accent (space-separated RGB so Tailwind can apply alpha). */
+@layer base {
+  :root {
+    --accent: 59 130 246;
+    --accent-muted: 29 78 216;
+  }
+  .mod-inpa { --accent: 59 130 246; --accent-muted: 29 78 216; }
+  .mod-ncs { --accent: 37 99 235; --accent-muted: 30 64 175; }
+  .mod-nfs { --accent: var(--m-light); --accent-muted: var(--m-dark); }
+  .mod-tune { --accent: 59 130 246; --accent-muted: 29 78 216; }
+
+  /* IPS editor syntax colours (inpa module). */
+  :root { --ips-accent: 29 78 216; --ips-number: var(--m-dark); }
+  .dark { --ips-accent: 59 130 246; --ips-number: var(--m-light); }
+}
+
+@layer utilities {
+  .font-hex {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-feature-settings: "tnum" 1, "zero" 1;
+  }
+}

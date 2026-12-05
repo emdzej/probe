@@ -25,9 +25,14 @@ Date: 2026-12-05. Scope: how to merge inpax, ncsx, nfsx, tunex (and possibly ms4
 - [x] 71 library packages imported and renamed by `tools/migration/import-packages.mjs` (kept for provenance).
 - [x] `pnpm install`, `turbo build` (71/71) and `turbo test` (104/104 tasks, ~2100 tests) are green.
 - [x] C cores imported: `native/ediabas` (3/3 ctest pass), `native/inpa` (builds; its checks are local-file tools).
-- [ ] Host ABI header (resumable step API), conformance harness (synthetic PRG/IPO + TS differential), WASM target.
-- [ ] `apps/web`: shell + module mounts. `apps/cli`: merged commands.
-- [ ] `ConnectionBroker` (`packages/session`) and Spike A (Web Serial in a Worker).
+- [x] Host ABI header (resumable step API, `native/include/probe/*`), WASM targets, differential suite (see `docs/native-abi.md`).
+- [x] `apps/web`: shell with lazy module mounts (`src/modules/{inpa,ncs,nfs,tune}`, imported by `tools/migration/import-web.mjs`;
+      per-module accent via `.mod-<id>` CSS vars). `apps/cli`: one `probe` binary with `ediabas|inpa|ncs|nfs` groups
+      (`tools/migration/import-cli.mjs`), legacy names kept as `bin/*` aliases. Build, typecheck and tests green.
+- [ ] Unify across modules (follow-up, not a migration blocker): each module still owns its connection panel, install
+      picker and state; move them onto `ConnectionBroker` and an `InstallRegistry`, and one logger/settings store.
+- [x] `ConnectionBroker` (`packages/core/session`, `@emdzej/probe-session`): lane queue with priorities, pause, write lock, raw lease; 5 tests.
+- [ ] Spike A (Web Serial in a Worker): page in `docs/spikes/a-worker-serial`, needs a browser run by the owner.
 - [x] ESM everywhere: the 14 CommonJS ediabas packages are now `"type": "module"` with explicit `.js` import
       extensions (`tools/migration/esm-extensions.mjs`). Build 71/71, tests 104/104 (2101 passed), unchanged.
 - [ ] Unify lint: sources used eslint 8 and 9 (lint is not wired up yet).
