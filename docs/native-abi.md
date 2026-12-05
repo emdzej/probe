@@ -162,7 +162,14 @@ alternative host (sandboxed plugins), not required.
      (`swap_pending`, `epi_checked`); test_probe covers a .grp: INIT, IDENT wire, variant fetch, user job wire.
    - **2c TODO:** host-mediated `FILE *` opcodes (fopen..) + `PROBE_NO_FILE_OPS` compile-out for OS-9/ESP32.
      Also: tabsetex's WAIT path has no test (needs a synthetic external-table PRG).
-3. IPO: `IPX_PENDING` for `job`/`dialog`/`read_file`/`sleep`.
+3. IPO: `IPX_PENDING` for `job`/`dialog`/`sleep`. **DONE (core):** a host `sys` (or an inpa op: `job`, `dialog`,
+   new `wait_ms`) may return `IPX_PENDING`; the VM parks the popped arguments (`ipx_park_t`, in the VM struct),
+   `ipx_vm_tick` returns with `ipx_vm_parked()` set, and the next tick *repeats the same call* so the host answers
+   from what it recorded (same replay idea as BEST/2). Only menu items, state machines and the startup function
+   may park (`ipx_vm_can_park`); screen functions stay synchronous. `read_file`/`exists` stay synchronous for IPO
+   (the host serves them from a prefetched/virtual FS); `WAIT_FILE` for IPO is a later decision if that is not enough.
+   Test: `test/test_park.c` (program built in memory). TODO: the `probe_inpa_*` handle + `WAIT_JOB` routing to the
+   shared EDIABAS lane (host side), and a test that exercises inpa.c's job/dialog glue (needs a synthetic IPO).
 4. WASM target (`platform/wasm`, no-libc) + TS glue; differential suite green.
 5. Retire TS VM as default only after real-file parity.
 

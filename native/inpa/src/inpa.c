@@ -32,6 +32,7 @@ typedef struct { char path[160]; char *text; } inifile_t; /* text: NUL-terminate
 
 struct ipx_inpa {
   const ipx_inpa_ops_t *ops;
+  int parked; /* an op answered IPX_PENDING during this system call */
   void *user;
   char root[128], ecu_path[128], interface[64], ini_path[160];
   ipx_file_t file;
@@ -518,6 +519,7 @@ static int inpa_result_digital(ipx_inpa_t *in, const char *name, int set) {
 static int ediabas_job(ipx_inpa_t *in, const char *ecu, const char *job, const char *para, const char *results) {
   if (!in->ops->job) return -1;
   int rc = in->ops->job(in, ecu, job, para, results);
+  if (rc == IPX_PENDING) return in->parked = 1, rc; /* state untouched: the next tick repeats the call */
   if (rc) {
     const char *t = ipx_sel(in->ops->job_error != NULL, in->ops->job_error ? in->ops->job_error(in) : NULL, "");
     logf_(in, "[ediabas] job error: %s", t);
@@ -1023,6 +1025,7 @@ static void toggle_masks(ipx_inpa_t *in, ipx_dialog_t *d) {
 
 static int dialog(ipx_inpa_t *in, ipx_dialog_t *d) {
   int ok = in->ops->dialog ? in->ops->dialog(in, d) : 0;
+  if (ok == IPX_PENDING) return in->parked = 1, 0; /* the handler's follow-up is overwritten on the repeat */
   in->ui->input_state = ok ? 0 : 1;
   changed(in);
   return ok;
@@ -1034,7 +1037,7 @@ static void dialog_init(ipx_dialog_t *d, int type, const char *title, const char
   d->label1 = d->label2 = d->hmin1 = d->hmax1 = d->hmin2 = d->hmax2 = d->file = "";
 }
 
-static int h_sys(ipx_vm_t *vm, uint16_t slot, ipx_arg_t *a, uint8_t n) {
+static int h_sys_do(ipx_vm_t *vm, uint16_t slot, ipx_arg_t *a, uint8_t n) {
   ipx_inpa_t *in = of(vm);
   ipx_ui_t *u = in->ui;
   (void)n;
@@ -1248,8 +1251,22 @@ static int h_sys(ipx_vm_t *vm, uint16_t slot, ipx_arg_t *a, uint8_t n) {
 
 /* ---- the VM's host ---- */
 
+/* A handler whose op answered IPX_PENDING runs on with defaults (nothing but OUT arguments and local
+ * state, all rewritten when the call is repeated); the call then parks. */
+static int h_sys(ipx_vm_t *vm, uint16_t slot, ipx_arg_t *a, uint8_t n) {
+  ipx_inpa_t *in = of(vm);
+  in->parked = 0;
+  int rc = h_sys_do(vm, slot, a, n);
+  if (in->parked) {
+    in->parked = 0;
+    return IPX_PENDING;
+  }
+  return rc;
+}
+
 static uint32_t h_now(ipx_vm_t *vm) { ipx_inpa_t *in = of(vm); return in->ops->now_ms ? in->ops->now_ms(in) : 0; }
 static void h_sleep(ipx_vm_t *vm, uint32_t ms) { ipx_inpa_t *in = of(vm); if (in->ops->sleep_ms) in->ops->sleep_ms(in, ms); }
+static int h_wait(ipx_vm_t *vm, uint32_t ms) { ipx_inpa_t *in = of(vm); return in->ops->wait_ms ? in->ops->wait_ms(in, ms) : IPX_UNHANDLED; }
 static void h_clock(ipx_vm_t *vm, int tm[6]) { ipx_inpa_t *in = of(vm); if (in->ops->clock) in->ops->clock(in, tm); }
 static void h_log(ipx_vm_t *vm, const char *msg) { ipx_inpa_t *in = of(vm); if (in->ops->log) in->ops->log(in, msg); }
 static void h_set_screen(ipx_vm_t *vm, uint16_t id, int f) { ui_set_screen(of(vm), id, f); }
@@ -1279,7 +1296,7 @@ static void h_menu(ipx_vm_t *vm, uint16_t id) {
 static void h_item(ipx_vm_t *vm, int item, const char *text, int en) { set_item(of(vm), item, text, en); }
 
 static const ipx_host_t host = {
-  .sys = h_sys, .native = h_native, .now_ms = h_now, .sleep_ms = h_sleep, .clock = h_clock, .log = h_log,
+  .sys = h_sys, .native = h_native, .now_ms = h_now, .sleep_ms = h_sleep, .wait_ms = h_wait, .clock = h_clock, .log = h_log,
   .set_screen = h_set_screen, .set_total_lines = h_total, .first_visible_line = h_first,
   .visible_line_count = h_count, .set_line_base_row = h_base, .clear_rect = h_clear,
   .blank_screen = h_blank, .set_menu = h_menu, .set_item = h_item,
@@ -1340,15 +1357,17 @@ int ipx_inpa_start(ipx_inpa_t *in, const uint8_t *ipo, size_t len) {
   if (ipx_parse(&in->file, ipo, len, in->err, sizeof in->err)) return -1;
   in->loaded = 1;
   if (!(in->vm = ipx_vm_new(&in->file, NULL, &host, in))) return scopy(in->err, sizeof in->err, "out of memory"), -1;
-  if (ipx_vm_run(in->vm)) {
+  int rc = ipx_vm_run(in->vm);
+  if (rc && rc != IPX_PENDING) {
     scopy(in->err, sizeof in->err, ipx_vm_error(in->vm));
     return -1;
   }
   changed(in);
-  return 0;
+  return 0; /* parked on the host (IPX_PENDING): ipx_inpa_parked(), then tick */
 }
 
 int ipx_inpa_tick(ipx_inpa_t *in) { return in->vm ? ipx_vm_tick(in->vm) : 0; }
+int ipx_inpa_parked(const ipx_inpa_t *in) { return in->vm && ipx_vm_parked(in->vm); }
 
 void ipx_inpa_key(ipx_inpa_t *in, int item) {
   if (!in->vm) return;

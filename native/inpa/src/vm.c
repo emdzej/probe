@@ -509,6 +509,17 @@ static int call_sys(ipx_vm_t *vm, ipx_ctx_t *c, uint16_t slot) {
     else if (vm->host->sys) rc = vm->host->sys(vm, slot, args, fn->n_params);
     else rc = ipx_vm_fail(vm, "No host for system function %s", fn->name);
     vm->cur = prev;
+    if (rc == IPX_PENDING) {
+      if (!vm->park_ok) {
+        free_args(args, fn->n_params);
+        return ipx_vm_fail(vm, "%s: the host cannot wait here (not in a menu item or state machine)", fn->name);
+      }
+      /* park: keep the popped arguments; the frame stays until the call finishes */
+      memcpy(vm->park.args, args, sizeof args);
+      vm->park.c = c, vm->park.slot = slot, vm->park.n = fn->n_params;
+      vm->park.active = 1; /* stage and bury were set by the scheduler when the unit of work began */
+      return IPX_PENDING;
+    }
   }
   free_args(args, fn->n_params);
   return rc;
@@ -557,14 +568,22 @@ drop:
 
 static const ipx_func_t *find_function(const ipx_vm_t *vm, uint16_t id) { return ipx_function(vm->file, id); }
 
+static int exec_run(ipx_vm_t *vm, ipx_ctx_t *c, int saved_running, const ipx_func_t *saved_block, uint32_t saved_ip);
+
 /* execute(): runs `fn` in `c` until its RET; re-entrant (the TS saves and
- * restores running, the block and ip around each run). */
+ * restores running, the block and ip around each run). Returns IPX_PENDING
+ * when a system call parked (vm->park): ipx_resume() finishes it and runs on. */
 int ipx_exec(ipx_vm_t *vm, const ipx_func_t *fn, ipx_ctx_t *c) {
   int saved_running = vm->running;
   const ipx_func_t *saved_block = vm->block;
   uint32_t saved_ip = vm->ip;
-  int rc = 0;
   vm->block = fn, vm->ip = 0, vm->running = 1;
+  vm->park.saved_running = saved_running, vm->park.saved_block = saved_block, vm->park.saved_ip = saved_ip;
+  return exec_run(vm, c, saved_running, saved_block, saved_ip);
+}
+
+static int exec_run(ipx_vm_t *vm, ipx_ctx_t *c, int saved_running, const ipx_func_t *saved_block, uint32_t saved_ip) {
+  int rc = 0;
   while (!rc && vm->running && vm->block) {
     const ipx_func_t *b = vm->block;
     if (vm->ip >= b->n) {
@@ -599,6 +618,7 @@ int ipx_exec(ipx_vm_t *vm, const ipx_func_t *fn, ipx_ctx_t *c) {
         vm->block = f, vm->ip = 0;
       } else {
         rc = call_sys(vm, c, in->a2);
+        if (rc == IPX_PENDING) return IPX_PENDING; /* parked: block/ip stay, the frame stays */
         ipx_pop_frame(c);
       }
       break;
@@ -624,6 +644,36 @@ int ipx_exec(ipx_vm_t *vm, const ipx_func_t *fn, ipx_ctx_t *c) {
   }
   vm->running = saved_running, vm->block = saved_block, vm->ip = saved_ip;
   return rc;
+}
+
+
+/* Finish the parked call: the host is asked again with the same arguments (it answers from
+ * what it recorded), the frame pops, and the unit of work runs on from the next instruction. */
+int ipx_resume(ipx_vm_t *vm) {
+  ipx_park_t *p = &vm->park;
+  const ipx_sysfn_t *fn = &vm->table->slots[p->slot];
+  ipx_ctx_t *c = p->c, *prev = vm->cur;
+  vm->cur = c;
+  int b = vm->builtin ? vm->builtin[p->slot] : 0;
+  int rc = b ? ipx_builtin(vm, b, p->args, p->n) : vm->host->sys ? vm->host->sys(vm, p->slot, p->args, p->n) : -1;
+  vm->cur = prev;
+  (void)fn;
+  if (rc == IPX_PENDING) return IPX_PENDING;
+  free_args(p->args, p->n);
+  p->active = 0;
+  if (rc) {
+    vm->running = p->saved_running, vm->block = p->saved_block, vm->ip = p->saved_ip;
+    return rc;
+  }
+  ipx_pop_frame(c);
+  return exec_run(vm, c, p->saved_running, p->saved_block, p->saved_ip);
+}
+
+/* The parked call is abandoned (the script stopped, or the VM is freed). */
+void ipx_park_drop(ipx_vm_t *vm) {
+  if (!vm->park.active) return;
+  free_args(vm->park.args, vm->park.n);
+  vm->park.active = 0;
 }
 
 /* doReturn */
@@ -702,6 +752,7 @@ ipx_vm_t *ipx_vm_new(const ipx_file_t *f, const ipx_systable_t *table, const ipx
 
 void ipx_vm_free(ipx_vm_t *vm) {
   if (!vm) return;
+  ipx_park_drop(vm);
   ipx_sched_free(vm);
   for (uint16_t i = 0; i < vm->n_globals; i++) ipx_slot_release(&vm->globals[i]);
   for (uint16_t i = 0; i < vm->n_consts; i++) ipx_slot_release(&vm->consts[i]);
@@ -709,6 +760,9 @@ void ipx_vm_free(ipx_vm_t *vm) {
   ipx_builtins_free(vm);
   free(vm);
 }
+
+int ipx_vm_parked(const ipx_vm_t *vm) { return vm->park.active; }
+int ipx_vm_can_park(const ipx_vm_t *vm) { return vm->park_ok; }
 
 /* ---- arguments for the host ---- */
 

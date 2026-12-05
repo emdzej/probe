@@ -40,6 +40,20 @@ typedef struct {
   ipx_ctx_t *ctx;
 } ipx_sm_frame_t;
 
+/* A system call parked on IPX_PENDING, and what to do when it finishes. */
+enum { IPX_PARK_NONE = 0, IPX_PARK_INIT, IPX_PARK_MENU, IPX_PARK_SM };
+typedef struct {
+  int active, stage;        /* IPX_PARK_* */
+  ipx_ctx_t *c;             /* the context the call runs in */
+  ipx_ctx_t *bury;          /* freed when the unit of work finishes (a throwaway menu context) */
+  uint16_t slot;
+  uint8_t n;
+  int saved_running;        /* ipx_exec's saved state, restored when the unit finishes */
+  const ipx_func_t *saved_block;
+  uint32_t saved_ip;
+  ipx_arg_t args[16];
+} ipx_park_t;
+
 struct ipx_vm {
   const ipx_file_t *file;
   const ipx_systable_t *table;
@@ -56,6 +70,9 @@ struct ipx_vm {
   const ipx_func_t *block;
   uint32_t ip;
   ipx_ctx_t *cur; /* the context a system function was called from */
+
+  int park_ok;       /* the exec in progress may suspend */
+  ipx_park_t park;
 
   /* the schedulers (sched.c) */
   ipx_screen_exec_t *screen;
@@ -105,7 +122,9 @@ int ipx_pop(ipx_vm_t *vm, ipx_ctx_t *c, ipx_slot_t *out);
 void ipx_pop_frame(ipx_ctx_t *c);
 ipx_slot_t *ipx_by_ref(ipx_vm_t *vm, ipx_ctx_t *c, const ipx_slot_t *ref, ipx_slot_t *tmp);
 int ipx_set_by_ref(ipx_vm_t *vm, ipx_ctx_t *c, const ipx_slot_t *ref, const ipx_slot_t *v);
-int ipx_exec(ipx_vm_t *vm, const ipx_func_t *fn, ipx_ctx_t *c);
+int ipx_exec(ipx_vm_t *vm, const ipx_func_t *fn, ipx_ctx_t *c); /* IPX_PENDING: parked */
+int ipx_resume(ipx_vm_t *vm);                                   /* finish the parked call, run on */
+void ipx_park_drop(ipx_vm_t *vm);
 int ipx_return(ipx_vm_t *vm, ipx_ctx_t *c);
 void ipx_log(ipx_vm_t *vm, const char *fmt, ...);
 void ipx_vm_clear_error(ipx_vm_t *vm);

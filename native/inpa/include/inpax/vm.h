@@ -9,13 +9,24 @@
  * scripts depend on them (docs/vm.md lists where the C differs on
  * purpose).
  *
- * The VM runs synchronously. A system function that waits for the user
- * (input dialogs, message boxes) blocks in the host, which can pump its own
- * events meanwhile, the way INPA's modal dialogs do on Windows.
+ * The VM runs synchronously by default: a system function that waits for the
+ * user (input dialogs, message boxes) blocks in the host, which can pump its
+ * own events meanwhile, the way INPA's modal dialogs do on Windows.
+ *
+ * A host that cannot block (WASM, a browser) returns IPX_PENDING from `sys`
+ * (or from an inpa op) instead: the VM parks the call, ipx_vm_tick() returns
+ * with ipx_vm_parked() set, the host does the work and ticks again. The next
+ * tick calls the same system function again with the same arguments, so the
+ * host answers from what it recorded. Only calls made from a menu item, a
+ * state machine or the startup function may park (ipx_vm_can_park()); screen
+ * functions are synchronous.
  */
 #ifndef INPAX_VM_H
 #define INPAX_VM_H
 #include <inpax/ipo.h>
+
+#define IPX_PENDING 1   /* a host call's "not yet": the VM parks, see above */
+#define IPX_UNHANDLED 2 /* wait_ms only: not provided, use sleep_ms / now_ms */
 
 enum { IPX_IN = 1, IPX_OUT = 2, IPX_INOUT = 3 };       /* parameter directions */
 enum { IPX_K_NULL, IPX_K_BOOL, IPX_K_NUM, IPX_K_STR }; /* a value's JS kind */
@@ -76,6 +87,10 @@ typedef struct {
   void (*set_menu)(ipx_vm_t *vm, uint16_t id);
   void (*set_item)(ipx_vm_t *vm, int item, const char *text, int enabled);
   void (*exited)(ipx_vm_t *vm); /* the script called exit() */
+  /* delay() for a host that cannot block: 0 when done, IPX_PENDING to park (the
+   * next tick calls it again, and it returns 0 once the wait is over), -1.
+   * Tried before sleep_ms. */
+  int (*wait_ms)(ipx_vm_t *vm, uint32_t ms);
 } ipx_host_t;
 
 /* table NULL: by the file, v1.x NCSEXPER CABI, else INPA. */
@@ -85,8 +100,13 @@ void *ipx_vm_user(const ipx_vm_t *vm);
 const ipx_file_t *ipx_vm_file(const ipx_vm_t *vm);
 const ipx_systable_t *ipx_vm_table(const ipx_vm_t *vm);
 
-/* __inpa_startup__ (function 0), then the menu it set. 0 or -1. */
+/* __inpa_startup__ (function 0), then the menu it set. 0 or -1; IPX_PENDING when
+ * it parked (tick to resume). */
 int ipx_vm_run(ipx_vm_t *vm);
+/* A call is parked, waiting for the host; tick again once it has the answer. */
+int ipx_vm_parked(const ipx_vm_t *vm);
+/* The call being made may park (IPX_PENDING); if not, a host must answer it now. */
+int ipx_vm_can_park(const ipx_vm_t *vm);
 /* One scheduler round (the menu key queued, the state machine, the
  * screen); call it every ~16 ms. 1 while the script runs, 0 once stopped. */
 int ipx_vm_tick(ipx_vm_t *vm);

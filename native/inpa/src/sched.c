@@ -326,7 +326,11 @@ static int sm_tick(ipx_vm_t *vm) {
   ipx_sm_frame_t *f = &vm->sm[vm->n_sm - 1];
   const ipx_func_t *st = find_state(f->sm, f->state);
   if (!st) return ipx_vm_fail(vm, "State '%s' not found in state machine '%s'", f->state, f->sm->h.name);
-  return ipx_exec(vm, st, f->ctx);
+  vm->park_ok = 1, vm->park.stage = IPX_PARK_SM, vm->park.bury = NULL;
+  int rc = ipx_exec(vm, st, f->ctx);
+  vm->park_ok = 0;
+  if (rc != IPX_PENDING) vm->park.stage = IPX_PARK_NONE;
+  return rc;
 }
 
 /* ---- the VM's run and the main scheduler ---- */
@@ -336,7 +340,11 @@ int ipx_vm_run(ipx_vm_t *vm) {
   if (!init) return ipx_vm_fail(vm, "__inpa_startup__ function not found");
   ipx_ctx_t *c = ipx_ctx_new(vm);
   if (!c) return -1;
+  vm->park_ok = 1, vm->park.stage = IPX_PARK_INIT, vm->park.bury = c;
   int rc = ipx_exec(vm, init, c);
+  vm->park_ok = 0;
+  if (rc == IPX_PENDING) return rc; /* tick resumes it, then buries c and flushes the menu */
+  vm->park.stage = IPX_PARK_NONE, vm->park.bury = NULL;
   bury(vm, c);
   if (!rc) menu_flush(vm);
   return rc;
@@ -346,22 +354,48 @@ int ipx_vm_running(const ipx_vm_t *vm) { return !vm->stopped; }
 
 int ipx_vm_tick(ipx_vm_t *vm) {
   if (vm->stopped) return 0;
-  dig(vm);
-  menu_flush(vm);
-  int rc = 0;
-  if (vm->menu_action) {
-    const ipx_func_t *item = vm->menu_action;
-    vm->menu_action = NULL;
-    if (vm->screen && vm->screen->running) screen_stop(vm);
-    if (vm->menu_ctx) {
-      rc = ipx_exec(vm, item, vm->menu_ctx);
-    } else {
-      ipx_ctx_t *c = ipx_ctx_new(vm);
-      rc = c ? ipx_exec(vm, item, c) : -1;
-      bury(vm, c);
+  int rc = 0, stage = IPX_PARK_NONE;
+  if (vm->park.active) {
+    /* A call parked on the host: finish it (the host answers from what it recorded), then carry on
+     * with whatever the tick would have done after that unit of work. */
+    vm->park_ok = 1;
+    rc = ipx_resume(vm);
+    vm->park_ok = 0;
+    if (rc == IPX_PENDING) return 1;
+    stage = vm->park.stage;
+    ipx_ctx_t *b = vm->park.bury;
+    vm->park.stage = IPX_PARK_NONE, vm->park.bury = NULL;
+    if (b) bury(vm, b);
+    if (stage == IPX_PARK_INIT) {
+      if (!rc) menu_flush(vm);
+      if (rc) ipx_log(vm, "tick: %s", vm->err), ipx_vm_clear_error(vm);
+      return !vm->stopped;
+    }
+  } else {
+    dig(vm);
+    menu_flush(vm);
+    if (vm->menu_action) {
+      const ipx_func_t *item = vm->menu_action;
+      vm->menu_action = NULL;
+      if (vm->screen && vm->screen->running) screen_stop(vm);
+      ipx_ctx_t *c = vm->menu_ctx, *own = NULL;
+      if (!c) c = own = ipx_ctx_new(vm);
+      if (c) {
+        vm->park_ok = 1, vm->park.stage = IPX_PARK_MENU, vm->park.bury = own;
+        rc = ipx_exec(vm, item, c);
+        vm->park_ok = 0;
+        if (rc == IPX_PENDING) return 1;
+        vm->park.stage = IPX_PARK_NONE, vm->park.bury = NULL;
+      } else {
+        rc = -1;
+      }
+      if (own) bury(vm, own);
     }
   }
-  if (!rc && !vm->stopped) rc = sm_tick(vm);
+  if (!rc && !vm->stopped && stage != IPX_PARK_SM) {
+    rc = sm_tick(vm);
+    if (rc == IPX_PENDING) return 1;
+  }
   if (rc) {
     ipx_log(vm, "tick: %s", vm->err);
     ipx_vm_clear_error(vm);
@@ -372,6 +406,11 @@ int ipx_vm_tick(ipx_vm_t *vm) {
 
 /* VM.stop */
 void ipx_vm_stop(ipx_vm_t *vm) {
+  if (vm->park.active) {
+    if (vm->park.bury) bury(vm, vm->park.bury);
+    vm->park.bury = NULL, vm->park.stage = IPX_PARK_NONE;
+    ipx_park_drop(vm);
+  }
   vm->running = 0;
   vm->stopped = 1;
   screen_stop(vm);

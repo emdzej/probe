@@ -128,6 +128,10 @@ typedef struct {
   void (*sleep_ms)(ipx_inpa_t *in, uint32_t ms);
   void (*clock)(ipx_inpa_t *in, int tm[6]); /* day, month, year, hour, minute, second */
   void (*log)(ipx_inpa_t *in, const char *msg);
+  /* Asynchronous hosts: job, dialog and wait_ms may return IPX_PENDING (vm.h) after recording the
+   * request; the next tick repeats the call and they answer from the reply. Check
+   * ipx_vm_can_park(ipx_inpa_vm(in)) first: outside a menu item / state machine they must block. */
+  int (*wait_ms)(ipx_inpa_t *in, uint32_t ms);
 } ipx_inpa_ops_t;
 
 typedef struct {
@@ -146,6 +150,8 @@ void *ipx_inpa_user(const ipx_inpa_t *in);
 int ipx_inpa_start(ipx_inpa_t *in, const uint8_t *ipo, size_t len);
 /* One round of the script (~16 ms apart). 1 while it runs. */
 int ipx_inpa_tick(ipx_inpa_t *in);
+/* Async hosts: a system call is parked on an op that answered IPX_PENDING; answer it, then tick. */
+int ipx_inpa_parked(const ipx_inpa_t *in);
 /* An F-key: 1..10, Shift+F 11..20. */
 void ipx_inpa_key(ipx_inpa_t *in, int item);
 /* INPA's pager: how many LINEs fit (0: all), and a step up or down. */

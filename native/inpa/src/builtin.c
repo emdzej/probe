@@ -129,15 +129,20 @@ static int hexconvert(ipx_vm_t *vm, ipx_arg_t *a) {
   return ipx_out_num(vm, &a[4], v & 0xff);
 }
 
-static void delay(ipx_vm_t *vm, double ms) {
-  if (!(ms > 0)) return;
+static int delay(ipx_vm_t *vm, double ms) {
+  if (!(ms > 0)) return 0;
+  if (vm->host->wait_ms) {
+    int r = vm->host->wait_ms(vm, (uint32_t)ms); /* 0, IPX_PENDING, -1, IPX_UNHANDLED */
+    if (r != IPX_UNHANDLED) return r;
+  }
   if (vm->host->sleep_ms) {
     vm->host->sleep_ms(vm, (uint32_t)ms);
-    return;
+    return 0;
   }
-  if (!vm->host->now_ms) return;
+  if (!vm->host->now_ms) return 0;
   uint32_t t0 = ipx_now(vm);
   while (ipx_now(vm) - t0 < (uint32_t)ms) { /* busy wait, as the TS */ }
+  return 0;
 }
 
 static int date_time(ipx_vm_t *vm, const ipx_arg_t *out, int time) {
@@ -158,7 +163,7 @@ int ipx_builtin(ipx_vm_t *vm, int b, ipx_arg_t *a, uint8_t n) {
     ipx_vm_stop(vm);
     if (vm->host->exited) vm->host->exited(vm);
     return 0;
-  case B_DELAY: delay(vm, ipx_arg_num(&a[0])); return 0;
+  case B_DELAY: return delay(vm, ipx_arg_num(&a[0]));
   case B_GETDATE: return date_time(vm, &a[0], 0);
   case B_GETTIME: return date_time(vm, &a[0], 1);
   case B_STRCAT: {
