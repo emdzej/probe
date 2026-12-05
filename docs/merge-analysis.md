@@ -29,6 +29,7 @@ Date: 2026-12-05. Scope: how to merge inpax, ncsx, nfsx, tunex (and possibly ms4
 - [x] `apps/web`: shell with lazy module mounts (`src/modules/{inpa,ncs,nfs,tune}`, imported by `tools/migration/import-web.mjs`;
       per-module accent via `.mod-<id>` CSS vars). `apps/cli`: one `probe` binary with `ediabas|inpa|ncs|nfs` groups
       (`tools/migration/import-cli.mjs`), legacy names kept as `bin/*` aliases. Build, typecheck and tests green.
+- [x] Headless Chrome smoke: all four modules mount from the production build.
 - [ ] Unify across modules (follow-up, not a migration blocker): each module still owns its connection panel, install
       picker and state; move them onto `ConnectionBroker` and an `InstallRegistry`, and one logger/settings store.
 - [x] `ConnectionBroker` (`packages/core/session`, `@emdzej/probe-session`): lane queue with priorities, pause, write lock, raw lease; 5 tests.
