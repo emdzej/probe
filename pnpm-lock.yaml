@@ -379,6 +379,18 @@ importers:
         specifier: ^8.5.0
         version: 8.18.2
 
+  packages/ediabas/wasm:
+    dependencies:
+      '@emdzej/probe-ediabas-core':
+        specifier: workspace:*
+        version: link:../core
+      '@emdzej/probe-ediabas-interface-base':
+        specifier: workspace:*
+        version: link:../interface-base
+      '@emdzej/probe-ediabas-interpreter':
+        specifier: workspace:*
+        version: link:../interpreter
+
   packages/ediabas/web-ui:
     dependencies:
       '@emdzej/probe-theme':
