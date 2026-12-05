@@ -1,0 +1,82 @@
+{
+  "name": "@emdzej/probe-cli",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "probe: one CLI for BEST/2 (ediabas), INPA (inpa), NCS-Expert (ncs) and NFS flashing (nfs).",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "bin": {
+    "probe": "dist/index.js",
+    "ediabasx": "bin/ediabasx.js",
+    "inpax": "bin/inpax.js",
+    "ncsx": "bin/ncsx.js",
+    "nfsx": "bin/nfsx.js"
+  },
+  "files": [
+    "dist",
+    "bin"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist .turbo *.tsbuildinfo",
+    "probe": "node dist/index.js"
+  },
+  "dependencies": {
+    "@emdzej/probe-ediabas": "workspace:*",
+    "@emdzej/probe-ediabas-best-decompiler": "workspace:*",
+    "@emdzej/probe-ediabas-best-parser": "workspace:*",
+    "@emdzej/probe-ediabas-client": "workspace:*",
+    "@emdzej/probe-ediabas-core": "workspace:*",
+    "@emdzej/probe-ediabas-host-config": "workspace:*",
+    "@emdzej/probe-ediabas-interface-base": "workspace:*",
+    "@emdzej/probe-ediabas-interface-serial": "workspace:*",
+    "@emdzej/probe-ediabas-interfaces": "workspace:*",
+    "@emdzej/probe-ediabas-server": "workspace:*",
+    "@emdzej/probe-inpa-cli-provider": "workspace:*",
+    "@emdzej/probe-inpa-compiler-core": "workspace:*",
+    "@emdzej/probe-inpa-core": "workspace:*",
+    "@emdzej/probe-inpa-decompiler": "workspace:*",
+    "@emdzej/probe-inpa-dis": "workspace:*",
+    "@emdzej/probe-inpa-ediabasx-provider": "workspace:*",
+    "@emdzej/probe-inpa-ini-parser": "workspace:*",
+    "@emdzej/probe-inpa-interfaces": "workspace:*",
+    "@emdzej/probe-inpa-interpreter": "workspace:*",
+    "@emdzej/probe-inpa-mock-provider": "workspace:*",
+    "@emdzej/probe-inpa-parser": "workspace:*",
+    "@emdzej/probe-inpa-tui": "workspace:*",
+    "@emdzej/probe-inpa-tui-provider": "workspace:*",
+    "@emdzej/probe-logger": "workspace:*",
+    "@emdzej/probe-ncs-patches": "workspace:*",
+    "@emdzej/probe-ncs-trace": "workspace:*",
+    "@emdzej/probe-nfs-bootmode": "workspace:*",
+    "@emdzej/probe-nfs-data-files": "workspace:*",
+    "@emdzej/probe-nfs-directmode": "workspace:*",
+    "@emdzej/probe-nfs-flash": "workspace:*",
+    "@emdzej/probe-nfs-flash-data": "workspace:*",
+    "@emdzej/probe-nfs-ms45": "workspace:*",
+    "@emdzej/probe-nfs-resolver": "workspace:*",
+    "@emdzej/probe-nfs-runtime": "workspace:*",
+    "@emdzej/swsrs-client": "^0.2.1",
+    "chalk": "^5.4.1",
+    "commander": "^14.0.0",
+    "iconv-lite": "^0.6.3",
+    "ink": "^5.1.0",
+    "ink-use-stdout-dimensions": "^1.0.5",
+    "react": "^18.3.1",
+    "yaml": "^2.6.0",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.1",
+    "@types/react": "^18.3.18",
+    "typescript": "^5.7.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emdzej/probe.git",
+    "directory": "apps/cli"
+  }
+}
