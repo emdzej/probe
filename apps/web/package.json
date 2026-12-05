@@ -44,6 +44,7 @@
     "@emdzej/probe-inpa-ui-provider-core": "workspace:*",
     "@emdzej/probe-inpa-web-provider": "workspace:*",
     "@emdzej/probe-logger": "workspace:*",
+    "@emdzej/probe-session": "workspace:*",
     "@emdzej/probe-ncs-cabd": "workspace:*",
     "@emdzej/probe-ncs-chassis": "workspace:*",
     "@emdzej/probe-ncs-coder": "workspace:*",

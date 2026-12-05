@@ -8,8 +8,8 @@ export type BrokerState = "idle" | "ready" | "paused" | "leased" | "closed";
 
 /** What the broker needs from a backend (WebSerial, J2534, gateway, emulator ...). */
 export interface BrokerBackend {
-  /** The one EDIABAS instance (any IEdiabas: JS interpreter, WASM, remote client). */
-  ediabas: IEdiabas;
+  /** The one EDIABAS instance (any IEdiabas: JS interpreter, WASM, remote client). May be absent until a cable is connected. */
+  ediabas?: IEdiabas | undefined;
   /**
    * Hand the byte pipe to an exclusive client. Called with the lane already drained and paused.
    * `release` must restore whatever the EDIABAS interface needs (baud, framing, ...).
@@ -79,6 +79,11 @@ export class ConnectionBroker {
 
   constructor(private readonly backend: BrokerBackend) {}
 
+  /** Attach or detach the shared EDIABAS (on connect / disconnect of the cable). */
+  setEdiabas(e: IEdiabas | undefined): void {
+    this.backend.ediabas = e;
+  }
+
   get state(): BrokerState {
     if (this.closed) return "closed";
     if (this.lease_ || this.leasing) return "leased";
@@ -98,23 +103,27 @@ export class ConnectionBroker {
   /** The shared EDIABAS as seen by one module. Cheap; make one per module/owner. */
   ediabas(opts: LaneClientOptions): IEdiabas {
     const prio = opts.priority ?? Priority.NORMAL;
-    const b = this.backend.ediabas;
+    const get = (): IEdiabas => {
+      const e = this.backend.ediabas;
+      if (!e) throw new BrokerError("unsupported", "no EDIABAS attached (connect first)");
+      return e;
+    };
     const lane = <T>(fn: () => Promise<T>, p: PriorityLevel = prio) => this.submit(opts.owner, p, fn);
     return {
-      init: () => lane(() => b.init()),
-      end: () => lane(() => b.end()),
-      job: (ecu, job, params) => lane<EdiabasJobResponse>(() => b.job(ecu, job, params)),
+      init: () => lane(() => get().init()),
+      end: () => lane(() => get().end()),
+      job: (ecu, job, params) => lane<EdiabasJobResponse>(() => get().job(ecu, job, params)),
       // Result accessors read the last job's results; they stay synchronous and unqueued.
-      resultSets: () => b.resultSets(),
-      resultText: (n, s, f) => b.resultText(n, s, f),
-      resultInt: (n, s) => b.resultInt(n, s),
-      resultReal: (n, s) => b.resultReal(n, s),
-      resultBinary: (n, s) => b.resultBinary(n, s),
-      resultFormat: (n, s) => b.resultFormat(n, s),
-      state: (): EdiabasState => b.state(),
-      break: () => b.break(), // bypasses the queue on purpose
-      errorCode: () => b.errorCode(),
-      errorText: () => b.errorText(),
+      resultSets: () => get().resultSets(),
+      resultText: (n, s, f) => get().resultText(n, s, f),
+      resultInt: (n, s) => get().resultInt(n, s),
+      resultReal: (n, s) => get().resultReal(n, s),
+      resultBinary: (n, s) => get().resultBinary(n, s),
+      resultFormat: (n, s) => get().resultFormat(n, s),
+      state: (): EdiabasState => get().state(),
+      break: () => get().break(), // bypasses the queue on purpose
+      errorCode: () => get().errorCode(),
+      errorText: () => get().errorText(),
     };
   }
 

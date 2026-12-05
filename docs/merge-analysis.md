@@ -30,15 +30,14 @@ Date: 2026-12-05. Scope: how to merge inpax, ncsx, nfsx, tunex (and possibly ms4
       per-module accent via `.mod-<id>` CSS vars). `apps/cli`: one `probe` binary with `ediabas|inpa|ncs|nfs` groups
       (`tools/migration/import-cli.mjs`), legacy names kept as `bin/*` aliases. Build, typecheck and tests green.
 - [x] Headless Chrome smoke: all four modules mount from the production build.
-- [ ] Unify across modules (follow-up, not a migration blocker): each module still owns its connection panel, install
-      picker and state; move them onto `ConnectionBroker` and an `InstallRegistry`, and one logger/settings store.
-- [x] `ConnectionBroker` (`packages/core/session`, `@emdzej/probe-session`): lane queue with priorities, pause, write lock, raw lease; 5 tests.
-- [ ] Spike A (Web Serial in a Worker): page in `docs/spikes/a-worker-serial`, needs a browser run by the owner.
-- [x] ESM everywhere: the 14 CommonJS ediabas packages are now `"type": "module"` with explicit `.js` import
-      extensions (`tools/migration/esm-extensions.mjs`). Build 71/71, tests 104/104 (2101 passed), unchanged.
-- [x] Lint unified: one eslint 9 flat config at the root (`eslint.config.js`); `turbo run lint` 115/115 green.
-- [x] j2534 imports: the module is ESM now, so the workaround reason is gone; the transport imports stay lazy on purpose
-      (optional Node-only native deps must not enter browser bundles). Comment updated, no behaviour change.
+- [x] `InstallRegistry` (`apps/web/src/shared/install-registry.ts`): one IndexedDB record + remote URL for all modules;
+      first read migrates a handle from the legacy per-app databases. INPA/NCS/NFS `install-storage.ts` re-export it.
+- [x] nfsx bootmode runs on the broker: `connectBootmode()` takes `broker.lease("bootmode")` (shared/broker.ts), which drains
+      the lane and closes the NFS EDIABAS cable before opening the port; `disconnectBootmode()` releases the lease.
+      Hardware regression check on MS42 is still the owner's (bench-only).
+- [ ] Remaining unification, deliberately later: INPA and NCS cable sessions attach to the broker lane the same way NFS does
+      (`attachLane`), one connect panel, one logger/settings store. Emulator backend is mounted last (plan step 4).
+- [ ] Spike A result decides whether the broker moves into a Worker.
 
 ## 1. What exists today
 

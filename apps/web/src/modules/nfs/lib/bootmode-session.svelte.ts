@@ -27,6 +27,8 @@ import {
 import { WebBootmodeTransport } from "./bootmode-transport";
 import { createWebBundleLoader } from "./bootmode-bundle-loader";
 import { isEmbedded, embeddedEndpoints } from "./embedded";
+import { broker, type RawOpen } from "../../../shared/broker";
+import type { RawLease } from "@emdzej/probe-session";
 import { RpcUartTransport, UartRevokedError } from "./rpc-uart-transport";
 
 export type BmConnectionStatus =
@@ -59,6 +61,8 @@ export const bm: BmSessionState = $state({
 // `RpcBootmodeTransport` adapter can live here interchangeably.
 let activeTransport: BootmodeTransport | null = null;
 let activeRpc: RpcUartTransport | null = null;
+/** Exclusive lease on the shared port: the EDIABAS lane is drained and the cable released while bootmode runs. */
+let activeLease: RawLease<BootmodeTransport> | null = null;
 let bundleLoader: BundleLoader = createWebBundleLoader();
 
 /**
@@ -131,58 +135,52 @@ export async function connectBootmode(opts: ConnectBootmodeOptions = {}): Promis
   const baud = opts.baudRate ?? 19200;
 
   try {
-    if (isEmbedded) {
-      /* Dongle path — RpcUartTransport with `consumeEcho: true` so
-         the firmware strips the K-line half-duplex echo server-side.
-         The BSL protocol above expects to only see response bytes,
-         which matches. `exclusive: true` because a stray dashboard
-         tab issuing an ediabasx `job` would fight over the same
-         physical wire. */
-      const { uartWsUrl } = embeddedEndpoints();
-      const rpc = new RpcUartTransport({
-        wsUrl: uartWsUrl,
-        exclusive: true,
-        consumeEcho: true,
-        onRevoked: (by) => {
-          bm.status = { kind: "error", message: `K-line taken by ${by}` };
-        },
-      });
-      /* Baud has to be applied via configure() before open — the
-         firmware's `uart.open` accepts a `baud` param, but we want
-         to keep the RpcUartTransport constructor call-site agnostic.
-         Configure here uses the transport's stashed config; open()
-         picks it up. */
-      await rpc.configure({ baudRate: baud, dataBits: 8, parity: "none", stopBits: 1 });
-      const transport = new RpcBootmodeTransport(rpc);
-      await transport.open();
-      activeTransport = transport;
-      activeRpc = rpc;
-      bm.status = { kind: "connected", portInfo: "dongle K-line", baud };
-      return;
-    }
-
-    /* Browser path — port picker + WebBootmodeTransport with the
-       echo-verify layer above the raw Web Serial writes. */
-    if (!isWebSerialAvailable()) {
+    if (!isEmbedded && !isWebSerialAvailable()) {
       bm.status = { kind: "error", message: "Web Serial not available" };
       return;
     }
-    const serial = (
-      navigator as unknown as {
-        serial: { requestPort(): Promise<PortHandle> };
-      }
-    ).serial;
-    const port = await serial.requestPort();
-    const transport = new WebBootmodeTransport(port, {
-      baudRate: baud,
-      hasAdapterEcho: opts.hasAdapterEcho ?? true,
-    });
-    await transport.open();
-    activeTransport = transport;
-    const info = port.getInfo?.();
-    const label = info?.usbVendorId !== undefined
-      ? `USB ${info.usbVendorId.toString(16).padStart(4, "0")}:${(info.usbProductId ?? 0).toString(16).padStart(4, "0")}`
-      : "K-line";
+    let label = "K-line";
+    /* The lease drains the EDIABAS lane and releases the cable (see shared/broker.ts) before `open` runs, so a
+       connected diagnostic session cannot fight bootmode for the wire. */
+    const raw: RawOpen = {
+      async open() {
+        if (isEmbedded) {
+          /* Dongle path: RpcUartTransport with `consumeEcho: true` so the firmware strips the K-line half-duplex
+             echo; `exclusive: true` because a stray dashboard job would fight over the same wire. */
+          const { uartWsUrl } = embeddedEndpoints();
+          const rpc = new RpcUartTransport({
+            wsUrl: uartWsUrl,
+            exclusive: true,
+            consumeEcho: true,
+            onRevoked: (by) => {
+              bm.status = { kind: "error", message: `K-line taken by ${by}` };
+            },
+          });
+          await rpc.configure({ baudRate: baud, dataBits: 8, parity: "none", stopBits: 1 });
+          const transport = new RpcBootmodeTransport(rpc);
+          await transport.open();
+          activeRpc = rpc;
+          label = "dongle K-line";
+          return { transport, close: () => transport.close() };
+        }
+        /* Browser path: port picker + WebBootmodeTransport with the echo-verify layer above Web Serial. */
+        const serial = (navigator as unknown as { serial: { requestPort(): Promise<PortHandle> } }).serial;
+        const port = await serial.requestPort();
+        const transport = new WebBootmodeTransport(port, {
+          baudRate: baud,
+          hasAdapterEcho: opts.hasAdapterEcho ?? true,
+        });
+        await transport.open();
+        const info = port.getInfo?.();
+        if (info?.usbVendorId !== undefined) {
+          label = `USB ${info.usbVendorId.toString(16).padStart(4, "0")}:${(info.usbProductId ?? 0).toString(16).padStart(4, "0")}`;
+        }
+        return { transport, close: () => transport.close() };
+      },
+    };
+    const lease = await broker.lease<BootmodeTransport>("bootmode", raw);
+    activeLease = lease;
+    activeTransport = lease.transport;
     bm.status = { kind: "connected", portInfo: label, baud };
   } catch (err) {
     if (err instanceof DOMException && err.name === "NotFoundError") {
@@ -197,14 +195,15 @@ export async function connectBootmode(opts: ConnectBootmodeOptions = {}): Promis
 }
 
 export async function disconnectBootmode(): Promise<void> {
-  if (activeTransport) {
+  if (activeLease) {
     try {
-      await activeTransport.close();
+      await activeLease.release(); // closes the transport and resumes the lane
     } catch {
       /* best effort */
     }
-    activeTransport = null;
+    activeLease = null;
   }
+  activeTransport = null;
   activeRpc = null;
   bm.status = { kind: "disconnected" };
   bm.progress = null;

@@ -1,3 +1,4 @@
+import { attachLane } from "../../../shared/broker";
 import { EmbeddedEdiabas, EdiabasClient } from "@emdzej/probe-ediabas-client";
 import type { IEdiabas } from "@emdzej/probe-ediabas-core";
 import {
@@ -270,9 +271,11 @@ async function startEmbeddedSession(
     },
   };
   connection.status = { kind: "connected", portInfo };
+  attachLane(connection.session.ediabas, { suspend: disconnect });
 }
 
 export async function disconnect(): Promise<void> {
+  attachLane(undefined);
   if (connection.session) {
     await connection.session.disconnect();
   }
