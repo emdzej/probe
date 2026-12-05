@@ -232,12 +232,7 @@ edxn_error_t edxn_op_string(edxn_vm_t *vm, uint8_t op,
         int bw = edxn_operand_len(vm, a1, true);
         if (bw < 1) bw = 1;
         int32_t raw = edxn_resolve_int(vm, a1);
-        uint32_t mask = edxn_mask(bw);
-        uint32_t sm = edxn_sign_mask(bw);
-        uint32_t uraw = (uint32_t)raw & mask;
-        int32_t signed_val = (uraw & sm)
-            ? (int32_t)(uraw - (1u << (bw * 8)))
-            : (int32_t)uraw;
+        int32_t signed_val = edxn_sext((uint32_t)raw, bw);
         char buf[32];
         snprintf(buf, sizeof(buf), "%" PRId32, signed_val);
         edxn_write_string(vm, a0, buf);

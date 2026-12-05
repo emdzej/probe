@@ -801,6 +801,9 @@ importers:
         specifier: workspace:*
         version: link:../interpreter
     devDependencies:
+      '@emdzej/probe-ediabas-best-parser':
+        specifier: workspace:*
+        version: link:../best-parser
       '@emdzej/probe-native':
         specifier: workspace:*
         version: link:../../../native

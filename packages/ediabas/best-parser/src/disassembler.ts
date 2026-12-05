@@ -67,7 +67,7 @@ type OpcodeDefinition = {
   arg0IsNearAddress?: boolean;
 };
 
-const OpAddrModes = {
+export const OpAddrModes = {
   NONE: 0,
   REG_S: 1,
   REG_AB: 2,
@@ -88,7 +88,7 @@ const OpAddrModes = {
 
 type OpAddrMode = (typeof OpAddrModes)[keyof typeof OpAddrModes];
 
-const REGISTER_NAMES = new Map<number, string>([
+export const REGISTER_NAMES = new Map<number, string>([
   [0x00, "B0"],
   [0x01, "B1"],
   [0x02, "B2"],
@@ -171,7 +171,7 @@ const REGISTER_NAMES = new Map<number, string>([
   [0x9b, "L7"],
 ]);
 
-const OPCODES = new Map<number, OpcodeDefinition>([
+export const OPCODES = new Map<number, OpcodeDefinition>([
   [0x00, { mnemonic: "move" }],
   [0x01, { mnemonic: "clear" }],
   [0x02, { mnemonic: "comp" }],

@@ -35,6 +35,7 @@
     "directory": "packages/ediabas/wasm"
   },
   "devDependencies": {
-    "@emdzej/probe-native": "workspace:*"
+    "@emdzej/probe-native": "workspace:*",
+    "@emdzej/probe-ediabas-best-parser": "workspace:*"
   }
 }

@@ -10,3 +10,4 @@ export {
   type ColorScheme,
   type DisassemblyOptions,
 } from "./disassembler.js";
+export { assemble, AssemblerError } from "./assembler.js";

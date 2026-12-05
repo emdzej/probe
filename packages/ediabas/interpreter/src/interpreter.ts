@@ -738,6 +738,17 @@ function signMaskForLen(len: number): number {
   return (1 << (len * 8 - 1)) >>> 0;
 }
 
+/**
+ * The low `len` bytes of `v` as a signed integer. `1 << 32` is 1 in JS (shift counts are mod 32), so the 32-bit case
+ * must not be written as `v - (1 << (len * 8))`. Mirrors C `edxn_sext`.
+ */
+export function signExtend(v: number, len: number): number {
+  if (len >= 4) return v | 0;
+  const bits = len * 8;
+  const u = v & ((1 << bits) - 1);
+  return u & (1 << (bits - 1)) ? u - (1 << bits) : u;
+}
+
 function updateZS(value: number, len: number): { z: boolean; s: boolean } {
   const mask = maskForLen(len);
   const masked = value & mask;
@@ -1556,10 +1567,9 @@ export class Interpreter {
         const len = Math.max(1, getOperandLen(state, arg0, true));
         const val0 = readPolyValue(state, arg0, len);
         const val1 = readPolyValue(state, arg1, len);
-        const sm = signMaskForLen(len);
         // Sign-extend operands (matching C# SByte/Int16/Int32 cast).
-        const s0 = (val0 & sm) ? val0 - (1 << (len * 8)) : val0;
-        const s1 = (val1 & sm) ? val1 - (1 << (len * 8)) : val1;
+        const s0 = signExtend(val0, len);
+        const s1 = signExtend(val1, len);
         const lowMask = maskForLen(len);
         // 32-bit `result` (un-truncated to len, but truncated to 32-bit width
         // by the C# (EdValueType) cast).
@@ -1702,7 +1712,7 @@ export class Interpreter {
             if (shift >= len * 8) {
               result = signSet ? mask : 0;
             } else {
-              const signed = signSet ? val0 - (1 << (len * 8)) : val0;
+              const signed = signExtend(val0, len);
               result = (signed >> shift) & mask;
             }
           } else if (shift === 0) {
@@ -2477,8 +2487,7 @@ export class Interpreter {
       0x7a: async (state, arg0, arg1) => {
         const len = fixFormatLen(state, arg1);
         const raw = readPolyValue(state, arg1, len);
-        const signMask = 1 << (len * 8 - 1);
-        const signed = (raw & signMask) ? raw - (1 << (len * 8)) : raw;
+        const signed = signExtend(raw, len);
         writePolyString(state, arg0, signed.toString(10));
       },
       // 0x7b: tabset - C# uses GetStringData on arg0.

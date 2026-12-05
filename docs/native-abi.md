@@ -168,6 +168,11 @@ alternative host (sandboxed plugins), not required.
      symbols are linked (OS-9/ESP32 builds that have no files). Test: `test_probe.c` `test_file_ops` (sync loader,
      async WAIT_FILE, refused file).
      Still open: tabsetex's WAIT path has no test (needs a synthetic external-table PRG).
+   - **Assembler:** `assemble()` in `@emdzej/probe-ediabas-best-parser` (inverse of the disassembler, labels for
+     jumps) builds the synthetic code for the differential suite (`packages/ediabas/wasm/test/differential.spec.ts`,
+     one case per opcode family). Its first catch: both VMs sign-extended 32-bit values as `v - (1 << 32)` (= v-1
+     in JS, undefined in C), so `asr`, `mult` and `fix2dez` were wrong for negative longs; fixed in both
+     (`edxn_sext` / `signExtend`) with expected-value cases.
 3. IPO: `IPX_PENDING` for `job`/`dialog`/`sleep`. **DONE (core):** a host `sys` (or an inpa op: `job`, `dialog`,
    new `wait_ms`) may return `IPX_PENDING`; the VM parks the popped arguments (`ipx_park_t`, in the VM struct),
    `ipx_vm_tick` returns with `ipx_vm_parked()` set, and the next tick *repeats the same call* so the host answers
