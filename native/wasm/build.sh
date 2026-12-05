@@ -25,7 +25,7 @@ E_API="probe_abi_version probe_ediabas_free probe_ediabas_load_sgbd probe_ediaba
 I_API="probe_inpa_free probe_inpa_start probe_inpa_tick probe_inpa_running \
   probe_inpa_job_ecu probe_inpa_job_name probe_inpa_job_params probe_inpa_job_results probe_inpa_reply_job \
   probe_inpa_dialog probe_inpa_reply_dialog probe_inpa_req_ms probe_inpa_reply_time probe_inpa_core \
-  ipx_inpa_ui ipx_inpa_key ipx_inpa_error ipx_inpa_next ipx_inpa_set_visible ipx_inpa_scroll"
+  ipx_inpa_key ipx_inpa_error ipx_inpa_next ipx_inpa_set_visible ipx_inpa_scroll"
 
 ED=$(ls "$native"/ediabas/src/*.c)
 IP=$(ls "$native"/inpa/src/*.c)

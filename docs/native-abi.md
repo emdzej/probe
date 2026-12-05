@@ -187,7 +187,13 @@ alternative host (sandboxed plugins), not required.
      the parked wire ops through the existing `CommunicationInterface`, file fetches and delays. A first
      **differential suite** (`test/differential.spec.ts`) runs the same synthetic SGBD and scripted cable through the TS
      interpreter and the C VM and compares data sets and wire traffic (3 cases, equal).
-   - **4c TODO:** the INPA glue (host loop with the lane, UI state, prefetched VFS), an SGBD assembler to grow the
+   - **4c DONE (INPA glue):** `@emdzej/probe-inpa-wasm` (`InpaWasm`): `start/tick/run`, jobs served on any `IEdiabas`
+     (the ONE lane; results go back as the blob), dialogs through `onDialog`, delays through the host, sync
+     `readFile` over a prefetched VFS, UI as JSON + the raw cell grid (`ui()`, `grid()`, `rowText()`), keys, pager,
+     scriptselect tree. Tests drive synthetic IPOs (builder in `test/ipo.ts`) through the real module.
+     Lesson: `IPX_PENDING` must not collide with legitimate op returns (dialog's `1`, a job's error code), it is
+     now `0x4000`.
+   - **4d TODO:** an SGBD assembler to grow the
      differential suite to every opcode family, a browser WASI shim check, `pnpm build` wiring for the .wasm.
 5. Retire TS VM as default only after real-file parity.
 

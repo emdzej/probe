@@ -25,8 +25,9 @@
 #define INPAX_VM_H
 #include <inpax/ipo.h>
 
-#define IPX_PENDING 1   /* a host call's "not yet": the VM parks, see above */
-#define IPX_UNHANDLED 2 /* wait_ms only: not provided, use sleep_ms / now_ms */
+/* Distinct from every value a host op legitimately returns (0, 1, -1, an app's own error codes). */
+#define IPX_PENDING 0x4000   /* a host call's "not yet": the VM parks, see above */
+#define IPX_UNHANDLED 0x4001 /* wait_ms only: not provided, use sleep_ms / now_ms */
 
 enum { IPX_IN = 1, IPX_OUT = 2, IPX_INOUT = 3 };       /* parameter directions */
 enum { IPX_K_NULL, IPX_K_BOOL, IPX_K_NUM, IPX_K_STR }; /* a value's JS kind */

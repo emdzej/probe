@@ -712,6 +712,15 @@ importers:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@25.9.12)
 
+  packages/inpa/wasm:
+    dependencies:
+      '@emdzej/probe-ediabas-core':
+        specifier: workspace:*
+        version: link:../../ediabas/core
+      '@emdzej/probe-ediabas-wasm':
+        specifier: workspace:*
+        version: link:../../ediabas/wasm
+
   packages/inpa/web-provider:
     dependencies:
       '@emdzej/probe-inpa-core':
