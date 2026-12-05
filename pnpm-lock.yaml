@@ -97,6 +97,22 @@ importers:
         specifier: ^5.0.1
         version: 5.1.2(@types/node@22.20.7)(vite@7.3.8(@types/node@22.20.7)(jiti@1.21.7)(tsx@4.23.15)(yaml@2.9.1))
 
+  packages/core/session:
+    dependencies:
+      '@emdzej/probe-ediabas-core':
+        specifier: workspace:*
+        version: link:../../ediabas/core
+    devDependencies:
+      '@types/node':
+        specifier: ^22.13.1
+        version: 22.20.7
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.0.1
+        version: 5.1.2(@types/node@22.20.7)(vite@7.3.8(@types/node@22.20.7)(jiti@1.21.7)(tsx@4.23.15)(yaml@2.9.1))
+
   packages/core/theme:
     devDependencies:
       '@types/node':
@@ -3815,7 +3831,7 @@ snapshots:
 
   '@types/ws@8.18.2':
     dependencies:
-      '@types/node': 25.9.12
+      '@types/node': 22.20.7
 
   '@vitest/expect@2.1.9':
     dependencies:

@@ -1,0 +1,21 @@
+{
+  "name": "@emdzej/probe-session",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "ConnectionBroker: one shared EDIABAS lane (priorities, pause, write lock) plus an exclusive raw-port lease.",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js", "default": "./dist/index.js" } },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist .turbo *.tsbuildinfo"
+  },
+  "dependencies": { "@emdzej/probe-ediabas-core": "workspace:*" },
+  "devDependencies": { "@types/node": "^22.13.1", "typescript": "^5.7.3", "vitest": "^5.0.1" },
+  "publishConfig": { "access": "public" },
+  "repository": { "type": "git", "url": "git+https://github.com/emdzej/probe.git", "directory": "packages/core/session" }
+}
