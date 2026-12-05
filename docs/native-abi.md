@@ -176,7 +176,15 @@ alternative host (sandboxed plugins), not required.
    separate WASM modules. `native/test/test_probe_inpa.c` drives both VMs end to end (script -> job -> wire ->
    results -> script) with programs built in memory. TODO: dialogs/delays through the handle are untested; the IPO
    glue in inpa.c is exercised only via the job path.
-4. WASM target (`platform/wasm`, no-libc) + TS glue; differential suite green.
+4. WASM target + TS glue; differential suite green.
+   - **4a DONE (modules):** `native/wasm/build.sh` builds `probe-ediabas.wasm` (~114 KB) and `probe-inpa.wasm`
+     (~110 KB) from the one C tree with llvm + wasi-libc (`brew install wasi-libc wasi-runtimes`), `-Os`, one module per
+     VM. Exports are the `probe_*` functions by name plus `probe_wasm_{alloc,free,ediabas_new,inpa_new,abi_version}`;
+     the IPO module imports six sync host functions (`probe.read_file|exists|now_ms|clock|log|changed`), nothing that
+     waits. wasi-libc's WASI imports are satisfied by a stub (Node: `node:wasi`; browser: a small shim).
+     `native/wasm/test/smoke.mjs` drives a WAIT_FILE round trip through the real .wasm.
+   - **4b TODO:** the TS glue packages (`IEdiabas` over the module; the INPA host loop with the lane), the
+     differential suite vs the TS interpreters, a browser WASI shim.
 5. Retire TS VM as default only after real-file parity.
 
 ## 9. Open questions

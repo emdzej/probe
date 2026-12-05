@@ -180,7 +180,10 @@ probe_status_t probe_inpa_tick(probe_inpa_t *p) {
     ipx_inpa_tick(p->in);
     return status(p);
 }
-int probe_inpa_running(const probe_inpa_t *p) { return p->in && ipx_vm_running(ipx_inpa_vm(p->in)); }
+int probe_inpa_running(const probe_inpa_t *p) {
+    const ipx_vm_t *vm = p->in ? ipx_inpa_vm(p->in) : NULL;
+    return vm && ipx_vm_running(vm);
+}
 
 const char *probe_inpa_job_ecu(const probe_inpa_t *p) { return p->ecu; }
 const char *probe_inpa_job_name(const probe_inpa_t *p) { return p->job; }
