@@ -25,7 +25,6 @@
   });
 
   import ErrorBanner from "./components/shared/ErrorBanner.svelte";
-  import ConnectButton from "./components/shared/ConnectButton.svelte";
   import SettingsDialog from "./components/shared/SettingsDialog.svelte";
   import AboutDialog from "./components/shared/AboutDialog.svelte";
   import ConnectSessionDialog from "./components/shared/ConnectSessionDialog.svelte";
@@ -241,7 +240,6 @@
       >
         Settings
       </button>
-      <ConnectButton />
     {/if}
   </header>
 

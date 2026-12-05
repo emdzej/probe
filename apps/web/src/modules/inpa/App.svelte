@@ -11,7 +11,6 @@
     classicInpaTheme,
     darkInpaTheme,
   } from "@emdzej/probe-inpa-web-provider";
-  import { ConnectButton } from "@emdzej/probe-ediabas-web-ui";
 
   /* Embedded-mode lifecycle — dongle-hosted inpax auto-connects to the
      same-origin `/rpc/ediabasx` socket once the HTTP-VFS install has
@@ -268,13 +267,6 @@
           </svg>
           {modePill.label}
         </span>
-        <ConnectButton
-          phase={connection.phase}
-          message={connection.message}
-          errorMessage={connection.errorMessage ?? undefined}
-          onconnect={connect}
-          ondisconnect={disconnect}
-        />
       </div>
 
       <ThemeToggle />

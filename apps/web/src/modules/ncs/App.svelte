@@ -31,7 +31,6 @@
   import ModuleList from "./components/ModuleList.svelte";
   import FunctionTree from "./components/FunctionTree.svelte";
   import ErrorBanner from "./components/ErrorBanner.svelte";
-  import ConnectButton from "./components/ConnectButton.svelte";
   import SettingsDialog from "./components/SettingsDialog.svelte";
   import ConnectSessionDialog from "./components/ConnectSessionDialog.svelte";
   import IdentityPanel from "./components/IdentityPanel.svelte";
@@ -246,7 +245,6 @@
       >
         Settings
       </button>
-      <ConnectButton />
     </header>
   {/if}
 
