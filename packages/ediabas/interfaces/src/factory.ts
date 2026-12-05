@@ -74,11 +74,9 @@ function createJ2534Interface(
     throw new Error(`Unknown j2534 protocol "${options.protocol}" (use ds2, kwp, or can)`);
   }
 
-  // We build a TransportSpec instead of constructing the transport now.
-  // The j2534 packages ship as pure ESM with no CJS export, and
-  // `createInterface` lives in a CJS-compiled package — a synchronous
-  // require would throw ERR_PACKAGE_PATH_NOT_EXPORTED. The interface
-  // resolves the spec via `await import()` inside `connect()`.
+  // We build a TransportSpec instead of constructing the transport now. The j2534 transports (usb/serial)
+  // are optional, Node-only dependencies, so the interface resolves the spec with `await import()` inside
+  // `connect()`: browser bundles and installs without the native modules never load them.
   let transportSpec: J2534TransportSpec;
   if (transportKind === "usb") {
     transportSpec = { kind: "usb" };

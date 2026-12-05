@@ -83,6 +83,7 @@ export class EdiabasWasm implements IEdiabas {
   }
 
   static async create(o: EdiabasWasmOptions): Promise<EdiabasWasm> {
+    // eslint-disable-next-line prefer-const -- assigned after instantiation, read by the import closures
     let memory: WebAssembly.Memory | undefined;
     const imports = wasiImports(() => memory!);
     const mod = o.module instanceof WebAssembly.Module ? o.module : await WebAssembly.compile(o.module);
@@ -128,7 +129,9 @@ export class EdiabasWasm implements IEdiabas {
     try {
       await this.drive(this.rt.x.probe_ediabas_exec(this.h, j, a, b, bin.length));
     } finally {
-      this.rt.free(j), this.rt.free(a), this.rt.free(b);
+      this.rt.free(j);
+      this.rt.free(a);
+      this.rt.free(b);
     }
     this.sets = this.exportSets();
     return { sets: this.sets };

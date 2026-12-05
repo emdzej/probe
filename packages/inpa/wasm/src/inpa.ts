@@ -100,8 +100,11 @@ export class InpaWasm {
   }
 
   static async create(o: InpaWasmOptions): Promise<InpaWasm> {
+    // eslint-disable-next-line prefer-const -- assigned after instantiation
     let self: InpaWasm | undefined;
+    // eslint-disable-next-line prefer-const -- assigned after instantiation
     let memory: WebAssembly.Memory | undefined;
+    // eslint-disable-next-line prefer-const -- assigned after instantiation
     let rtRef: Runtime<Exports> | undefined;
     const imports: WebAssembly.Imports = {
       ...wasiImports(() => memory!),
@@ -253,7 +256,8 @@ export class InpaWasm {
       const p = this.rt.put(blob);
       const t = this.rt.cstr("");
       x.probe_inpa_reply_job(this.h, 0, t, p, blob.length);
-      this.rt.free(p), this.rt.free(t);
+      this.rt.free(p);
+      this.rt.free(t);
     } catch (e) {
       const t = this.rt.cstr(e instanceof Error ? e.message : String(e));
       x.probe_inpa_reply_job(this.h, 1, t, 0, 0);
@@ -272,6 +276,7 @@ export class InpaWasm {
     }
     const s1 = this.rt.cstr(a.s1 ?? ""), s2 = this.rt.cstr(a.s2 ?? "");
     x.probe_wasm_dialog_answer(this.h, a.ok ? 1 : 0, s1, s2, a.n1 ?? 0, a.n2 ?? 0, a.b ? 1 : 0);
-    this.rt.free(s1), this.rt.free(s2);
+    this.rt.free(s1);
+    this.rt.free(s2);
   }
 }

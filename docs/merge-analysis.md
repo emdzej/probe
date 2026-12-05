@@ -35,9 +35,9 @@ Date: 2026-12-05. Scope: how to merge inpax, ncsx, nfsx, tunex (and possibly ms4
 - [ ] Spike A (Web Serial in a Worker): page in `docs/spikes/a-worker-serial`, needs a browser run by the owner.
 - [x] ESM everywhere: the 14 CommonJS ediabas packages are now `"type": "module"` with explicit `.js` import
       extensions (`tools/migration/esm-extensions.mjs`). Build 71/71, tests 104/104 (2101 passed), unchanged.
-- [ ] Unify lint: sources used eslint 8 and 9 (lint is not wired up yet).
-- [ ] Cleanup: the lazy `import("@emdzej/j2534-*")` workarounds in `interface-j2534` and `interfaces/factory.ts`
-      existed because the host was CJS; they can become static imports (keep lazy for browser bundle size if wanted).
+- [x] Lint unified: one eslint 9 flat config at the root (`eslint.config.js`); `turbo run lint` 115/115 green.
+- [x] j2534 imports: the module is ESM now, so the workaround reason is gone; the transport imports stay lazy on purpose
+      (optional Node-only native deps must not enter browser bundles). Comment updated, no behaviour change.
 
 ## 1. What exists today
 

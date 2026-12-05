@@ -4,7 +4,9 @@
   "description": "PROBE: BMW diagnostics, coding, flashing and tuning in one suite",
   "license": "PolyForm-Noncommercial-1.0.0",
   "packageManager": "pnpm@10.33.1",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "turbo run build",
     "test": "turbo run test",
@@ -13,9 +15,12 @@
     "clean": "turbo run clean"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@types/node": "^22.13.1",
+    "eslint": "^9.39.5",
     "turbo": "^2.8.10",
     "typescript": "^5.7.3",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^2.1.8"
   }
 }
