@@ -38,7 +38,8 @@ Date: 2026-12-05. Scope: how to merge inpax, ncsx, nfsx, tunex (and possibly ms4
 - [x] INPA, NCS and NFS cable sessions all `attachLane()` their IEdiabas to the one broker (detach on disconnect).
 - [ ] Later (needs product decisions): one shared connect panel and logger/settings store instead of three per-module ones;
       emulator backend (plan step 4, ms43-emu signal hub as a selectable interface) is mounted last, after Spike A.
-- [ ] Spike A result decides whether the broker moves into a Worker.
+- [~] Spike A: capability part done headless (Chrome 158: Web Serial exists in a dedicated Worker, not in a SharedWorker);
+      open/echo/FSA-read need a cable run by the owner. Decision so far: broker per tab, Worker-portable, not cross-tab.
 
 ## 1. What exists today
 

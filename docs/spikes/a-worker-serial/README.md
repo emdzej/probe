@@ -28,4 +28,10 @@ Press 1, then 2 (pick a port), 3, 4 (a USB-serial adapter with TX tied to RX ech
 
 | Date | Browser | dedicated | shared | open | echo | FSA handle |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| 2026-12-05 | Chrome 158 (macOS), headless | `serial` present | `serial` absent | not run (needs port) | not run (needs cable) | not run (needs picker) |
+
+Capability check only (headless, no hardware): `navigator.serial` exists in a dedicated Worker, not in a SharedWorker;
+`showDirectoryPicker` is absent in Workers (handles must come from the page, as designed); `WebAssembly` is available,
+`SharedArrayBuffer` is not (no cross-origin isolation, not needed: the VMs are suspendable). Consequence: a broker per tab in
+a dedicated Worker is viable on the API level; cross-tab sharing is not (use the page that owns the cable). Checks 3 to 5
+(open, echo, FSA read) still need a real run with a cable.
