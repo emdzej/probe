@@ -1,0 +1,9 @@
+packages:
+  - "packages/*/*"
+  - "apps/*"
+
+allowBuilds:
+  "@emdzej/probe-ediabas-mac-ftdi-latency": true
+  "@serialport/bindings-cpp": true
+  esbuild: true
+  usb: true

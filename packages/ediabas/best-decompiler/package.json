@@ -1,0 +1,29 @@
+{
+  "name": "@emdzej/probe-ediabas-best-decompiler",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "BEST/2 near-source decompiler for BMW EDIABAS PRG/GRP files.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@emdzej/probe-ediabas-best-parser": "workspace:*"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsc -p tsconfig.json -w --preserveWatchOutput"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emdzej/probe.git",
+    "directory": "packages/ediabas/best-decompiler"
+  }
+}

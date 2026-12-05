@@ -1,0 +1,21 @@
+{
+  "name": "probe",
+  "private": true,
+  "description": "PROBE: BMW diagnostics, coding, flashing and tuning in one suite",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "packageManager": "pnpm@10.33.1",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "clean": "turbo run clean"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.1",
+    "turbo": "^2.8.10",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  }
+}

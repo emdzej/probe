@@ -1,0 +1,23 @@
+{
+  "name": "@emdzej/probe-inpa-core",
+  "version": "0.1.0",
+  "description": "INPAX core types and definitions",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf dist"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emdzej/probe.git",
+    "directory": "packages/inpa/core"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

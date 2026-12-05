@@ -1,0 +1,54 @@
+{
+  "name": "@emdzej/probe-ediabas",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Main EdiabasX library: load BMW PRG/GRP files, run BEST2 jobs against a configured transport, get back grouped result sets.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsc -p tsconfig.json -w --preserveWatchOutput"
+  },
+  "dependencies": {
+    "@emdzej/probe-ediabas-best-parser": "workspace:*",
+    "@emdzej/probe-ediabas-core": "workspace:*",
+    "@emdzej/probe-ediabas-interface-base": "workspace:*",
+    "@emdzej/probe-ediabas-interface-enet": "workspace:*",
+    "@emdzej/probe-ediabas-interface-serial": "workspace:*",
+    "@emdzej/probe-ediabas-interfaces": "workspace:*",
+    "@emdzej/probe-ediabas-interpreter": "workspace:*",
+    "zod": "^4.3.6"
+  },
+  "peerDependencies": {
+    "@emdzej/probe-logger": "workspace:*"
+  },
+  "devDependencies": {
+    "@emdzej/probe-logger": "workspace:*",
+    "@types/node": "^22.0.0",
+    "vitest": "^3.0.5"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emdzej/probe.git",
+    "directory": "packages/ediabas/ediabas"
+  }
+}

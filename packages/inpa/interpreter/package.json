@@ -1,0 +1,48 @@
+{
+  "name": "@emdzej/probe-inpa-interpreter",
+  "version": "0.1.0",
+  "description": "INPA IPO bytecode interpreter",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "vitest run --passWithNoTests",
+    "lint": "eslint src/",
+    "clean": "rm -rf dist/"
+  },
+  "keywords": [
+    "inpa",
+    "ipo",
+    "interpreter",
+    "bmw",
+    "diagnostics"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@emdzej/probe-inpa-core": "workspace:*",
+    "@emdzej/probe-inpa-dispatcher": "workspace:*",
+    "@emdzej/probe-inpa-interfaces": "workspace:*",
+    "@emdzej/probe-inpa-parser": "workspace:*",
+    "@emdzej/probe-inpa-providers": "workspace:*",
+    "eventemitter3": "^5.0.1"
+  },
+  "peerDependencies": {
+    "@emdzej/probe-logger": "workspace:*"
+  },
+  "devDependencies": {
+    "@emdzej/probe-logger": "workspace:*",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emdzej/probe.git",
+    "directory": "packages/inpa/interpreter"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

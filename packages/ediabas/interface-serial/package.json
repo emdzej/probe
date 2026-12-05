@@ -1,0 +1,45 @@
+{
+  "name": "@emdzej/probe-ediabas-interface-serial",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Serial / K-line / K+DCAN transport (DS2 framing, KWP fast-init, ISO-TP) for the EdiabasX BEST2 interpreter.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsc -p tsconfig.json -w --preserveWatchOutput"
+  },
+  "dependencies": {
+    "@emdzej/probe-ediabas-core": "workspace:*",
+    "@emdzej/probe-ediabas-interface-base": "workspace:*",
+    "@emdzej/probe-ediabas-protocol-uds": "workspace:*",
+    "serialport": "^12.0.0"
+  },
+  "optionalDependencies": {
+    "@emdzej/probe-ediabas-mac-ftdi-latency": "workspace:*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emdzej/probe.git",
+    "directory": "packages/ediabas/interface-serial"
+  }
+}

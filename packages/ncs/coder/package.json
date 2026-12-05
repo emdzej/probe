@@ -1,0 +1,39 @@
+{
+  "name": "@emdzej/probe-ncs-coder",
+  "version": "0.1.0",
+  "description": "Top-level coding orchestrator: chassis + FA + FSW/PSW edits → per-SG netto buffers ready for CODIERDATEN_SCHREIBEN.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist .turbo *.tsbuildinfo"
+  },
+  "dependencies": {
+    "@emdzej/probe-ncs-cabd": "workspace:*",
+    "@emdzej/probe-ncs-chassis": "workspace:*",
+    "@emdzej/probe-ncs-daten": "workspace:*",
+    "@emdzej/probe-ncs-ecu-select": "workspace:*",
+    "@emdzej/probe-ncs-fa-asw": "workspace:*",
+    "@emdzej/probe-ncs-function-list": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.1",
+    "vitest": "^2.1.8"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emdzej/probe.git",
+    "directory": "packages/ncs/coder"
+  }
+}

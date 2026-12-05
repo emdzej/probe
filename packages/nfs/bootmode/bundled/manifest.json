@@ -1,0 +1,50 @@
+{
+  "source": "MiniMon v2.30 (Christian Perschl, distributed by Infineon as freeware)",
+  "extracted_from": "minimon_v230.zip / Minimo[1-3].CAB (InstallShield)",
+  "license": "Freeware — see http://www.perschl.at/minimon/ and Infineon AP16064",
+  "blobs": [
+    {
+      "name": "LOADK.hex",
+      "role": "primary loader, K-line variant (32-byte BSL upload)",
+      "format": "Intel HEX",
+      "sha256": "7ee9fdb85be112a62deb25aebe0ff9f8c4756fd31192d1f3f55276bff0af1243"
+    },
+    {
+      "name": "MINIMONK.hex",
+      "role": "secondary monitor, K-line variant (Minimon kernel running from RAM)",
+      "format": "Intel HEX",
+      "sha256": "e08ab832059b46ca6a0f5f7d9e07135df1648320b99875b159a2a5760c03886e"
+    },
+
+    {
+      "name": "JMG_LOADK.hex",
+      "role": "alternative primary loader (32-byte BSL upload, ack=0xC5, end=0xFDE1)",
+      "format": "Intel HEX",
+      "sha256": "6f17f71187f5b4bc222c9b177b960c032bfa5212ea96fa19dbd66eb1aeec6deb"
+    },
+    {
+      "name": "JMG_BLOB.hex",
+      "role": "alternative monolithic secondary (898 bytes, built-in flash driver, custom single-byte protocol)",
+      "format": "Intel HEX",
+      "sha256": "b08316e73c80004c01ae4566581142e522b07a9f3544ff85dbd00f3fe29810df"
+    },
+    {
+      "name": "ERASE_STUB.hex",
+      "role": "custom C167 erase stub for AM29F400BB (DQ7 poll, single-sector)",
+      "format": "Intel HEX",
+      "sha256": "37e87f328520e27258dd0c423e20307a417c4566abf14eb8a51b4a63c936336f"
+    },
+    {
+      "name": "PROGRAMMER_STUB.hex",
+      "role": "custom C167 programmer stub for AM29F400BB (fixed delay, word-program)",
+      "format": "Intel HEX",
+      "sha256": "38e9a44983b657bbd126e5971eca119e5ebfce5935ad252e8aaae2626011f698"
+    },
+    {
+      "name": "PROBE_STUB.hex",
+      "role": "custom C167 autoselect probe stub (reads manufacturer/device ID)",
+      "format": "Intel HEX",
+      "sha256": "1f46d05a447a5d4b0eeba56bc103dddce8c326390c758a9250b950ef978d192b"
+    }
+  ]
+}

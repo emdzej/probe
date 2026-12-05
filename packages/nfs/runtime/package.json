@@ -1,0 +1,54 @@
+{
+  "name": "@emdzej/probe-nfs-runtime",
+  "version": "0.1.0",
+  "description": "CABI-style IPO runtime for nfsx. Wraps the inpax VM with the NCSEXPER 99-slot CABI surface (via @emdzej/probe-ncs-inpax-cabi-provider) plus NFS-specific overrides for flash/FSC/AIF slots not in the NCSEXPER table.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    }
+  },
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist .turbo *.tsbuildinfo"
+  },
+  "dependencies": {
+    "@emdzej/probe-ediabas-core": "workspace:*",
+    "@emdzej/probe-inpa-parser": "workspace:*",
+    "@emdzej/probe-inpa-interpreter": "workspace:*",
+    "@emdzej/probe-inpa-core": "workspace:*",
+    "@emdzej/probe-inpa-providers": "workspace:*",
+    "@emdzej/probe-inpa-mock-provider": "workspace:*",
+    "@emdzej/probe-inpa-interfaces": "workspace:*",
+    "@emdzej/probe-ncs-inpax-cabi-provider": "workspace:*",
+    "@emdzej/probe-ncs-chassis": "workspace:*",
+    "@emdzej/probe-ncs-fa-asw": "workspace:*",
+    "@emdzej/probe-ncs-wire": "workspace:*",
+    "@emdzej/probe-logger": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.1",
+    "vitest": "^2.1.8"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emdzej/probe.git",
+    "directory": "packages/nfs/runtime"
+  }
+}

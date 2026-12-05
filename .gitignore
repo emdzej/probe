@@ -1,0 +1,14 @@
+node_modules/
+.pnpm-store/
+dist/
+dist-embedded/
+*.tsbuildinfo
+.turbo
+.DS_Store
+.vscode/
+coverage/
+# BMW data never lives in this repo (see AGENTS.md)
+*.ipo
+*.prg
+*.grp
+*.bin

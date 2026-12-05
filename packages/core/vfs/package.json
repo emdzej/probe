@@ -1,0 +1,39 @@
+{
+  "name": "@emdzej/probe-vfs",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "DEPRECATED — use @emdzej/csfs-* instead (MIT). Read-only virtual file system abstraction for bimmerz tools: one interface over the local File System Access API, remote HTTP index.json trees, and an OPFS / IndexedDB cache layer for the HTTP backend.",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "deprecated": "Superseded by @emdzej/csfs-* (MIT, where this is PolyForm Noncommercial). See https://github.com/emdzej/csfs",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist .turbo *.tsbuildinfo"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emdzej/probe.git",
+    "directory": "packages/core/vfs"
+  }
+}

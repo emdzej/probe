@@ -1,0 +1,30 @@
+{
+  "name": "@emdzej/probe-nfs-flash-data",
+  "version": "0.1.0",
+  "description": "Parsers + integrity checks for the firmware payloads winkfpt feeds to ECUs. Motorola S-records (S0/S1/S2/S3/S5/S7/S8/S9), memory-map coalescing, CRC32 verification.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist .turbo *.tsbuildinfo"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.1",
+    "vitest": "^2.1.8"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emdzej/probe.git",
+    "directory": "packages/nfs/flash-data"
+  }
+}

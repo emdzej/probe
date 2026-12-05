@@ -1,0 +1,56 @@
+{
+  "name": "@emdzej/probe-inpa-ediabasx-provider",
+  "version": "0.1.0",
+  "description": "EdiabasX provider for INPA interpreter — uses @emdzej/probe-ediabas for real ECU communication.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "import": "./dist/node.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@emdzej/probe-inpa-core": "workspace:*",
+    "@emdzej/probe-inpa-interfaces": "workspace:*",
+    "eventemitter3": "^5.0.1"
+  },
+  "peerDependencies": {
+    "@emdzej/probe-ediabas-client": "workspace:*",
+    "@emdzej/probe-ediabas-core": "workspace:*",
+    "@emdzej/probe-ediabas": "workspace:*"
+  },
+  "devDependencies": {
+    "@emdzej/probe-ediabas-client": "workspace:*",
+    "@emdzej/probe-ediabas-core": "workspace:*",
+    "@emdzej/probe-ediabas": "workspace:*",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emdzej/probe.git",
+    "directory": "packages/inpa/ediabasx-provider"
+  },
+  "keywords": [
+    "ediabas",
+    "bmw",
+    "diagnostics",
+    "inpa",
+    "obd"
+  ]
+}

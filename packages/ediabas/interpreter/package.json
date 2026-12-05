@@ -1,0 +1,31 @@
+{
+  "name": "@emdzej/probe-ediabas-interpreter",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "BEST2 virtual machine: registers, flags, stacks, 184 opcodes, result sets — a TypeScript port of EdiabasLib`s C# core.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@emdzej/probe-ediabas-best-parser": "workspace:*",
+    "@emdzej/probe-ediabas-core": "workspace:*",
+    "@emdzej/probe-ediabas-interface-base": "workspace:*"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsc -p tsconfig.json -w --preserveWatchOutput"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emdzej/probe.git",
+    "directory": "packages/ediabas/interpreter"
+  }
+}

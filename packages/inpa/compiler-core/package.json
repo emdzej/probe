@@ -1,0 +1,53 @@
+{
+  "name": "@emdzej/probe-inpa-compiler-core",
+  "version": "0.1.0",
+  "description": "INPA IPS to IPO compiler",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "vitest run --passWithNoTests",
+    "clean": "rm -rf dist/"
+  },
+  "keywords": [
+    "inpa",
+    "ips",
+    "ipo",
+    "compiler",
+    "bmw"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@emdzej/probe-inpa-core": "workspace:*",
+    "iconv-lite": "^0.6.3"
+  },
+  "devDependencies": {
+    "@emdzej/probe-inpa-dis": "workspace:*",
+    "@emdzej/probe-inpa-interpreter": "workspace:*",
+    "@emdzej/probe-inpa-parser": "workspace:*",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emdzej/probe.git",
+    "directory": "packages/inpa/compiler-core"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser.js"
+    },
+    "./package.json": "./package.json"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "@emdzej/probe-inpa-tui",
+  "version": "0.1.0",
+  "description": "Terminal UI renderer for INPA runtime using ink",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@emdzej/probe-inpa-tui-provider": "workspace:*",
+    "@mishieck/ink-titled-box": "^0.4.2",
+    "clipboardy": "^5.3.0",
+    "ink": "^5.1.0",
+    "react": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.0",
+    "typescript": "^5.3.3"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emdzej/probe.git",
+    "directory": "packages/inpa/tui"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

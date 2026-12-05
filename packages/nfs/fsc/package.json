@@ -1,0 +1,35 @@
+{
+  "name": "@emdzej/probe-nfs-fsc",
+  "version": "0.1.0",
+  "description": "FSC + cert + identity host orchestrator for nfsx. Wraps @emdzej/probe-nfs-runtime with high-level FscManager operations (checkFsc / getFsc / getVin / getFsStatus / …) over the 00swt*.ipo CABI surface. The TypeScript equivalent of winkfpt's coapiKf* C functions, scoped to the FSC + cert + identity subset.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist .turbo *.tsbuildinfo"
+  },
+  "dependencies": {
+    "@emdzej/probe-nfs-runtime": "workspace:*",
+    "@emdzej/probe-inpa-interfaces": "workspace:*"
+  },
+  "devDependencies": {
+    "@emdzej/probe-inpa-mock-provider": "workspace:*",
+    "@types/node": "^22.13.1",
+    "vitest": "^2.1.8"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emdzej/probe.git",
+    "directory": "packages/nfs/fsc"
+  }
+}

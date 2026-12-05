@@ -1,0 +1,26 @@
+{
+  "name": "@emdzej/probe-ediabas-protocol-uds",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "UDS (ISO 14229) service identifiers, NRCs, and ISO-TP framing helpers.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsc -p tsconfig.json -w --preserveWatchOutput"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emdzej/probe.git",
+    "directory": "packages/ediabas/protocol-uds"
+  }
+}

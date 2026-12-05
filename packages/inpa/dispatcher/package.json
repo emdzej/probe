@@ -1,0 +1,40 @@
+{
+  "name": "@emdzej/probe-inpa-dispatcher",
+  "version": "0.1.0",
+  "description": "System function dispatcher for INPA runtime",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@emdzej/probe-inpa-core": "workspace:*",
+    "@emdzej/probe-inpa-interfaces": "workspace:*"
+  },
+  "peerDependencies": {
+    "@emdzej/probe-logger": "workspace:*"
+  },
+  "devDependencies": {
+    "@emdzej/probe-logger": "workspace:*",
+    "typescript": "^5.3.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emdzej/probe.git",
+    "directory": "packages/inpa/dispatcher"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
