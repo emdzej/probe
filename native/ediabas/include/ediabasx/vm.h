@@ -102,6 +102,9 @@ typedef edxn_error_t (*edxn_table_loader_fn)(void *ctx, const char *file_name,
 /* Data file loader for the fopen opcode: returns the whole file, malloc'd (the VM frees it on fclose/reset).
    May return EDXN_WAIT in async mode (the opcode is replayed after the host's reply). NULL = the stdio default,
    unless the core is built with PROBE_NO_FILE_OPS (then fopen always fails with handle -1). */
+#ifndef EDXN_FILE_MAX_BYTES
+#define EDXN_FILE_MAX_BYTES (1024u * 1024u)   /* fopen refuses larger files (whole file is held in RAM) */
+#endif
 typedef edxn_error_t (*edxn_file_loader_fn)(void *ctx, const char *path, uint8_t **out_bytes, size_t *out_len);
 
 /* Suspension state (see docs/native-abi.md). Owned by the host adapter, referenced by the VM

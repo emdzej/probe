@@ -13,6 +13,9 @@ import { assemble } from "@emdzej/probe-ediabas-best-parser";
 import { buildPrg, eoj, ergb, ergs, xconnect, xsend, type SyntheticJob } from "./prg.js";
 
 const wasmPath = new URL("../../../../native/wasm/dist/probe-ediabas.wasm", import.meta.url);
+// Skips when the module is absent (no llvm/wasi); PROBE_REQUIRE_WASM=1 turns that into a failure.
+if (!existsSync(wasmPath) && process.env.PROBE_REQUIRE_WASM === "1") throw new Error(`PROBE_REQUIRE_WASM=1 but ${wasmPath.pathname} is missing`);
+if (!existsSync(wasmPath)) console.warn(`SKIPPED: ${wasmPath.pathname} not built (run pnpm build with llvm + wasi-libc)`);
 const d = existsSync(wasmPath) ? describe : describe.skip;
 
 /** A scripted ECU: answers every request with its reversed bytes plus a marker, and keeps the traffic. */
@@ -86,6 +89,10 @@ const ASM: Record<string, string> = {
     move S3,"abc"
     scat S3,"def"
     ergs "SCAT",S3
+    move S4,"abc"
+    strcat S4,"def"
+    slen I1,S4
+    ergi "SLEN",I1
     slen I0,S0
     ergi "LEN",I0
     move S1,S0[#$2]#$3
@@ -125,7 +132,10 @@ const ASM: Record<string, string> = {
     ergb "B",B1
     eoj`,
 };
-for (const [name, src] of Object.entries(ASM)) CASES.push({ name: `asm: ${name}`, job: "J", jobs: [{ name: "J", code: [...assemble(src)] }] });
+/* Expected values from the C# reference (EdOperations.cs): strcat joins the NUL-terminated texts, scat raw arrays. */
+const ASM_EXPECT: Record<string, Flat> = { strings: { CAT: "abcdef", SCAT: "abc", SLEN: 7 } };
+for (const [name, src] of Object.entries(ASM))
+  CASES.push({ name: `asm: ${name}`, job: "J", expect: ASM_EXPECT[name], jobs: [{ name: "J", code: [...assemble(src)] }] });
 
 /* Negative 32-bit values: both VMs used to sign-extend with v - (1 << 32), which is v - 1 (JS shift counts are mod 32;
    in C it is undefined). Expected values are checked, not only agreement. */

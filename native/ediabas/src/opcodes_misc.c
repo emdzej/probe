@@ -212,6 +212,7 @@ static edxn_error_t file_load_stdio(const char *path, uint8_t **out, size_t *out
         size_t got = fread(buf + n, 1, cap - n, fp);
         n += got;
         if (got == 0) break;
+        if (n > EDXN_FILE_MAX_BYTES) { free(buf); fclose(fp); return EDXN_ERR_FILE_IO; }
         if (n == cap) {
             uint8_t *bigger = (uint8_t *)realloc(buf, cap * 2);
             if (!bigger) { free(buf); buf = NULL; break; }
@@ -801,6 +802,7 @@ edxn_error_t edxn_op_misc(edxn_vm_t *vm, uint8_t op,
                 ? vm->file_loader(vm->file_loader_ctx, path, &data, &len)
                 : file_load_stdio(path, &data, &len);
             if (e == EDXN_WAIT) return e;     /* replayed after the host's reply */
+            if (e == EDXN_OK && len > EDXN_FILE_MAX_BYTES) e = EDXN_ERR_FILE_IO;   /* host loaders too */
             if (e == EDXN_OK) {
                 vm->files[i].data = data;
                 vm->files[i].len = len;

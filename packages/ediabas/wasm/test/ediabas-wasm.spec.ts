@@ -6,6 +6,9 @@ import { buildPrg, eoj, ergb, ergs, xsend } from "./prg.js";
 
 const wasmPath = new URL("../../../../native/wasm/dist/probe-ediabas.wasm", import.meta.url);
 // The module is built from native/ (native/wasm/build.sh, needs llvm + wasi-libc); skip when absent.
+// Skips when the module is absent (no llvm/wasi); PROBE_REQUIRE_WASM=1 turns that into a failure.
+if (!existsSync(wasmPath) && process.env.PROBE_REQUIRE_WASM === "1") throw new Error(`PROBE_REQUIRE_WASM=1 but ${wasmPath.pathname} is missing`);
+if (!existsSync(wasmPath)) console.warn(`SKIPPED: ${wasmPath.pathname} not built (run pnpm build with llvm + wasi-libc)`);
 const d = existsSync(wasmPath) ? describe : describe.skip;
 
 function fakeCable(sent: Uint8Array[] = []) {

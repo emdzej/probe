@@ -5,6 +5,9 @@ import { InpaWasm, type Dialog } from "../src/index.js";
 import { buildIpo, Op, Scope, Sys, Type, type Insn } from "./ipo.js";
 
 const wasmPath = new URL("../../../../native/wasm/dist/probe-inpa.wasm", import.meta.url);
+// Skips when the module is absent (no llvm/wasi); PROBE_REQUIRE_WASM=1 turns that into a failure.
+if (!existsSync(wasmPath) && process.env.PROBE_REQUIRE_WASM === "1") throw new Error(`PROBE_REQUIRE_WASM=1 but ${wasmPath.pathname} is missing`);
+if (!existsSync(wasmPath)) console.warn(`SKIPPED: ${wasmPath.pathname} not built (run pnpm build with llvm + wasi-libc)`);
 const d = existsSync(wasmPath) ? describe : describe.skip;
 
 /** A lane that answers every job from a table, and records what it was asked. */

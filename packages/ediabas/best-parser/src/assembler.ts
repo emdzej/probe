@@ -13,6 +13,7 @@
  *
  * Register operands use the addressing mode of their class (S/F: REG_S, A/B: REG_AB, I: REG_I, L: REG_L); both VMs
  * take the register type from the register code, so this matches compiler output for every class that matters.
+ * Operand counts are not checked per opcode (the opcode table carries no arity); a wrong count fails at run time.
  */
 import { OPCODES, OpAddrModes, REGISTER_NAMES } from "./disassembler.js";
 
@@ -82,7 +83,9 @@ function reg(text: string, line: number): number {
 /** `#$10` (no suffix: index/length immediates are 16-bit) → int16 bytes. */
 function idxImm(text: string, line: number): number[] {
   if (!text.startsWith("#")) throw new AssemblerError(`expected #immediate, got "${text}"`, line);
-  return le16(parseNumber(text.slice(1), line));
+  const v = parseNumber(text.slice(1), line);
+  if (v < -0x8000 || v > 0xffff) throw new AssemblerError(`${text} does not fit in 16 bits`, line);
+  return le16(v);
 }
 
 const isReg = (t: string) => REGISTERS.has(t.toUpperCase());
@@ -97,7 +100,13 @@ function parseOperand(raw: string, near: boolean, line: number): Operand {
   if (t.startsWith("{")) {
     if (!t.endsWith("}")) throw new AssemblerError(`unterminated byte list ${t}`, line);
     const inner = t.slice(1, -1).trim();
-    const bytes = inner ? inner.split(",").map((b) => parseNumber(b.trim().replace(/\.B$/i, ""), line) & 0xff) : [];
+    const bytes = inner
+      ? inner.split(",").map((b) => {
+          const v = parseNumber(b.trim().replace(/\.B$/i, ""), line);
+          if (v < -0x80 || v > 0xff) throw new AssemblerError(`byte ${b.trim()} out of range`, line);
+          return v & 0xff;
+        })
+      : [];
     return { mode: OpAddrModes.IMM_STR, bytes: [...le16(bytes.length), ...bytes] };
   }
   if (t.startsWith("#'")) {
@@ -110,6 +119,8 @@ function parseOperand(raw: string, near: boolean, line: number): Operand {
     if (!m) throw new AssemblerError(`immediate needs a .B/.I/.L size suffix: ${t}`, line);
     const v = parseNumber(m[1], line);
     const size = m[2].toUpperCase();
+    const bits = size === "B" ? 8 : size === "I" ? 16 : 32;
+    if (v < -(2 ** (bits - 1)) || v >= 2 ** bits) throw new AssemblerError(`${t} does not fit in ${bits} bits`, line);
     if (size === "B") return { mode: OpAddrModes.IMM8, bytes: [v & 0xff] };
     if (size === "I") return { mode: OpAddrModes.IMM16, bytes: le16(v) };
     return { mode: OpAddrModes.IMM32, bytes: le32(v) };

@@ -2519,22 +2519,22 @@ export class Interpreter {
           );
         }
       },
-      // 0x7e: strcat - concatenate strings, silently truncating the source to
-      // fit `ArrayMaxSize`. C# `OpStrcat` uses `arg0.GetDataLen()` (raw byte
-      // length of the destination register, ignoring null trim) as the budget
-      // base, so the truncation budget is in bytes — not in UTF-8 characters.
-      // We compute byte-length via the cp1252 encoding to match.
+      // 0x7e: strcat - C# OpStrcat (EdOperations.cs): string1 = arg0 up to its first NUL, string2 = arg1 up to its
+      // first NUL (GetStringData); string2 is cut to ArrayMaxSize - arg0.GetDataLen() (the raw length, NUL included);
+      // the result is string1 + string2 plus a terminating NUL (SetStringData). Mirrors C opcodes_string.c 0x7E.
       0x7e: async (state, arg0, arg1) => {
         const dest = requireStringRegister(arg0);
-        const leftBytes = getBinaryValue(state.registers, dest);
-        let rightBytes = readPolyBytes(state, arg1);
-        const remaining = ARRAY_MAX_SIZE - leftBytes.length;
-        if (rightBytes.length > Math.max(0, remaining)) {
-          rightBytes = rightBytes.subarray(0, Math.max(0, remaining));
-        }
-        const merged = new Uint8Array(leftBytes.length + rightBytes.length);
-        merged.set(leftBytes);
-        merged.set(rightBytes, leftBytes.length);
+        const leftRaw = getBinaryValue(state.registers, dest);
+        const rightRaw = readPolyBytes(state, arg1);
+        const nul = (b: Uint8Array) => { const i = b.indexOf(0); return i < 0 ? b : b.subarray(0, i); };
+        const left = nul(leftRaw);
+        let right = nul(rightRaw);
+        if (leftRaw.length + right.length > ARRAY_MAX_SIZE) right = right.subarray(0, Math.max(0, ARRAY_MAX_SIZE - leftRaw.length));
+        const total = left.length + right.length;
+        const merged = new Uint8Array(total > 0 ? Math.min(total + 1, ARRAY_MAX_SIZE) : 0);
+        merged.set(left.subarray(0, merged.length));
+        if (merged.length > left.length) merged.set(right.subarray(0, merged.length - left.length), left.length);
+        if (total > 0 && total < ARRAY_MAX_SIZE) merged[total] = 0;
         setBinaryValue(state.registers, dest, merged);
       },
       0x7f: async (state, arg0) => {

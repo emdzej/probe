@@ -336,7 +336,7 @@ void probe_ediabas_reply_file(probe_ediabas_t *p, int err, const uint8_t *data, 
         p->file = (uint8_t *)malloc(len);
         if (p->file) { memcpy(p->file, data, len); p->file_len = len; }
         else err = 1;
-    } else if (!err) err = 1;            /* empty file */
+    }                                    /* !err && !len: a valid empty file (p->file stays NULL) */
     io->log[io->n_done].err = err ? EDXN_ERR_FILE_IO : EDXN_OK;
     io->log[io->n_done].val = 0;
     io->n_done++;

@@ -172,7 +172,12 @@ alternative host (sandboxed plugins), not required.
      jumps) builds the synthetic code for the differential suite (`packages/ediabas/wasm/test/differential.spec.ts`,
      one case per opcode family). Its first catch: both VMs sign-extended 32-bit values as `v - (1 << 32)` (= v-1
      in JS, undefined in C), so `asr`, `mult` and `fix2dez` were wrong for negative longs; fixed in both
-     (`edxn_sext` / `signExtend`) with expected-value cases.
+     (`edxn_sext` / `signExtend`) with expected-value cases. Review then found `strcat` wrong in both: it appended raw
+     bytes after the NUL; the C# reference (OpStrcat) joins the NUL-terminated texts and re-terminates. Fixed, with
+     expected values from the reference (CAT = "abcdef"; `scat` stays a raw-array concat). Known divergence left as
+     is: the string budget is 1023 bytes in TS (ARRAY_MAX_SIZE) and 256 in C (EDXN_S_REG_MAXLEN).
+   - fopen holds the whole file in RAM, capped at `EDXN_FILE_MAX_BYTES` (default 1 MiB, override with -D). An
+     empty file is a valid file in both sync and async mode.
 3. IPO: `IPX_PENDING` for `job`/`dialog`/`sleep`. **DONE (core):** a host `sys` (or an inpa op: `job`, `dialog`,
    new `wait_ms`) may return `IPX_PENDING`; the VM parks the popped arguments (`ipx_park_t`, in the VM struct),
    `ipx_vm_tick` returns with `ipx_vm_parked()` set, and the next tick *repeats the same call* so the host answers

@@ -33,15 +33,18 @@
       "cache": false
     },
     "@emdzej/probe-native#build": {
+      "cache": false,
+      "env": [
+        "PROBE_REQUIRE_WASM",
+        "CLANG",
+        "SYSROOT"
+      ],
       "outputs": [
         "wasm/dist/**"
-      ],
-      "inputs": [
-        "**/*.c",
-        "**/*.h",
-        "wasm/*.sh",
-        "package.json"
       ]
     }
-  }
+  },
+  "globalPassThroughEnv": [
+    "PROBE_REQUIRE_WASM"
+  ]
 }

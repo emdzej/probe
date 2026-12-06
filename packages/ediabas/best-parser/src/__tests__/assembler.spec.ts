@@ -58,5 +58,8 @@ describe("assemble", () => {
     expect(() => assemble("move B0,#1")).toThrow(AssemblerError);
     expect(() => assemble("jump nowhere")).toThrow(/unknown label "nowhere"/);
     expect(() => assemble("move Q9,B0")).toThrow(/cannot parse operand/);
+    expect(() => assemble("move B0,#$100.B")).toThrow(/does not fit in 8 bits/);
+    expect(() => assemble("move I0,#$10000.I")).toThrow(/does not fit in 16 bits/);
+    expect(() => assemble("move S0,{$100.B}")).toThrow(/out of range/);
   });
 });

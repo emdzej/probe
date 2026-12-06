@@ -296,6 +296,26 @@ static void test_file_ops(void) {
     probe_ediabas_reply_file(p, 1, NULL, 0);
     assert(probe_ediabas_resume(p) == PROBE_DONE);
     assert((int32_t)edxn_reg_get_l(&probe_ediabas_vm(p)->vm.regs, 0) == -1);
+
+    /* an empty file is a file (handle 0, reads hit EOF), same as the stdio loader */
+    assert(probe_ediabas_exec(p, "FILE", "", NULL, 0) == PROBE_WAIT_FILE);
+    probe_ediabas_reply_file(p, 0, NULL, 0);
+    assert(probe_ediabas_resume(p) == PROBE_DONE);
+    assert(edxn_reg_get_l(&probe_ediabas_vm(p)->vm.regs, 0) == 0);
+    assert(edxn_reg_get_l(&probe_ediabas_vm(p)->vm.regs, 3) == 0);   /* ftell */
+    probe_ediabas_free(p);
+
+    /* sync stdio default: an empty file opens; a missing one is -1 */
+    FILE *fp = fopen("f.txt", "wb"); assert(fp); fclose(fp);
+    host.async = 0;
+    host.file_loader = NULL;
+    p = probe_ediabas_new(&host);
+    assert(probe_ediabas_load_sgbd(p, "f") == PROBE_DONE);
+    assert(probe_ediabas_exec(p, "FILE", "", NULL, 0) == PROBE_DONE);
+    assert(edxn_reg_get_l(&probe_ediabas_vm(p)->vm.regs, 0) == 0);
+    remove("f.txt");
+    assert(probe_ediabas_exec(p, "FILE", "", NULL, 0) == PROBE_DONE);
+    assert((int32_t)edxn_reg_get_l(&probe_ediabas_vm(p)->vm.regs, 0) == -1);
     probe_ediabas_free(p);
     printf("  PASS: test_file_ops\n");
 }
