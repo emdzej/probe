@@ -10,7 +10,7 @@ import type { CommunicationInterface } from "@emdzej/probe-ediabas-interpreter";
 import { parseResults } from "./results.js";
 import { Runtime, wasiImports } from "./runtime.js";
 
-/** Mirrors native/include/probe/status.h. */
+/** Mirrors native/ediabas/include/probe/status.h. */
 export const Status = { DONE: 0, ERROR: 1, WAIT_EXCHANGE: 2, WAIT_FILE: 3, WAIT_TIME: 4, WAIT_UI: 5, WAIT_JOB: 6 } as const;
 export const Op = {
   CONNECT: 1, DISCONNECT: 2, SET_PARAM: 3, SET_ANSWER_LEN: 4, SEND: 5, SEND_FREQ: 6, RECV_FREQ: 7,

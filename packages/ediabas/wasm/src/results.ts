@@ -1,4 +1,4 @@
-/** Reader for the result-set blob (native/include/probe/results.h). */
+/** Reader for the result-set blob (native/ediabas/include/probe/results.h). */
 import type { EdiabasResultSet } from "@emdzej/probe-ediabas-core";
 
 export function parseResults(blob: Uint8Array): EdiabasResultSet[] {

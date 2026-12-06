@@ -4,6 +4,11 @@
 here=$(cd "$(dirname "$0")" && pwd)
 CLANG=${CLANG:-$(brew --prefix llvm 2>/dev/null)/bin/clang}
 SYSROOT=${SYSROOT:-/opt/homebrew/share/wasi-sysroot}
+native=$(dirname "$here")
+if [ ! -f "$native/ediabas/src/vm.c" ] || [ ! -f "$native/inpa/src/vm.c" ]; then
+  echo "probe-native: VM submodules missing; run: git submodule update --init" >&2
+  exit 1
+fi
 if [ -x "$CLANG" ] && [ -d "$SYSROOT" ]; then
   CLANG=$CLANG SYSROOT=$SYSROOT exec sh "$here/build.sh"
 fi

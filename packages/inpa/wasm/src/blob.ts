@@ -1,4 +1,4 @@
-/** Writer for the result-set blob the IPO VM reads (native/include/probe/results.h). */
+/** Writer for the result-set blob the IPO VM reads (native/ediabas/include/probe/results.h). */
 import type { EdiabasResultSet } from "@emdzej/probe-ediabas-core";
 
 export function encodeResults(sets: EdiabasResultSet[]): Uint8Array {

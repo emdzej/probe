@@ -15,8 +15,10 @@ Date: 2026-12-05. Scope: how to merge inpax, ncsx, nfsx, tunex (and possibly ms4
   both, enforced by differential tests. Browser/Node use the C core as WASM once it reaches parity.
 - C cores are made **resumable** (`step()` returns NEED_TX / NEED_RX / NEED_TIME / DONE) so WASM needs no
   Asyncify/JSPI. Apple platforms link the C core natively; WasmKit stays an optional host (sandboxed plugins).
-- C sources: `native/ediabas` comes from `ediabasx-embedded` (the live fork, 2026-11-30) and **not** from
-  `ediabasx/native` (stale since 2026-06-05). `native/inpa` comes from `inpax-embedded`.
+- C sources: **not copied.** `native/ediabas` is a git submodule of `ediabasx-embedded` (the live fork, 2026-11-30;
+  **not** `ediabasx/native`, stale since 2026-06-05) and `native/inpa` a submodule of `inpax-embedded`. Those two
+  repos are the one source of the C VMs (decided 2026-12-06; the first import had copied them into probe, and
+  probe's changes were moved back: ediabasx-embedded b24aa08, inpax-embedded 46749f6).
 - `ediabasx/reference/` (decompiled BMW DLLs) is **not** copied: it is BMW code and stays in the frozen repo.
 
 ## 0.1 Progress
@@ -25,7 +27,7 @@ Date: 2026-12-05. Scope: how to merge inpax, ncsx, nfsx, tunex (and possibly ms4
 - [x] 71 library packages imported and renamed by `tools/migration/import-packages.mjs` (kept for provenance).
 - [x] `pnpm install`, `turbo build` (71/71) and `turbo test` (104/104 tasks, ~2100 tests) are green.
 - [x] C cores imported: `native/ediabas` (3/3 ctest pass), `native/inpa` (builds; its checks are local-file tools).
-- [x] Host ABI header (resumable step API, `native/include/probe/*`), WASM targets, differential suite (see `docs/native-abi.md`).
+- [x] Host ABI header (resumable step API, `native/ediabas/include/probe/*` + `native/inpa/include/probe/inpa.h`), WASM targets, differential suite (see `docs/native-abi.md`).
 - [x] `apps/web`: shell with lazy module mounts (`src/modules/{inpa,ncs,nfs,tune}`, imported by `tools/migration/import-web.mjs`;
       per-module accent via `.mod-<id>` CSS vars). `apps/cli`: one `probe` binary with `ediabas|inpa|ncs|nfs` groups
       (`tools/migration/import-cli.mjs`), legacy names kept as `bin/*` aliases. Build, typecheck and tests green.

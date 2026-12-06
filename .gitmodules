@@ -1,0 +1,6 @@
+[submodule "native/ediabas"]
+	path = native/ediabas
+	url = ../ediabasx-embedded.git
+[submodule "native/inpa"]
+	path = native/inpa
+	url = ../inpax-embedded.git

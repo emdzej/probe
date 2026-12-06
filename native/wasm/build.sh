@@ -1,5 +1,6 @@
 #!/bin/sh
-# Builds probe-ediabas.wasm and probe-inpa.wasm from the single C tree (native/), one module per VM.
+# Builds probe-ediabas.wasm and probe-inpa.wasm from the VM submodules (native/ediabas = ediabasx-embedded,
+# native/inpa = inpax-embedded), one module per VM.
 # Needs: llvm (clang + wasm-ld) and wasi-libc + wasi-runtimes (brew install wasi-libc wasi-runtimes).
 # Usage: native/wasm/build.sh [outdir]      (default: native/wasm/dist)
 set -eu
@@ -11,7 +12,7 @@ SYSROOT=${SYSROOT:-/opt/homebrew/share/wasi-sysroot}
 TARGET=wasm32-wasip1
 mkdir -p "$out"
 CFLAGS="--target=$TARGET --sysroot=$SYSROOT -Os -std=gnu99 -Wno-unused-parameter -Wall -Wextra \
-  -I$native/include -I$native/ediabas/include -I$native/inpa/include"
+  -I$native/ediabas/include -I$native/inpa/include"
 LDFLAGS="-nostartfiles -Wl,--no-entry -Wl,--gc-sections -Wl,--strip-all -Wl,--export-memory -Wl,--allow-undefined \
   -Wl,--export=malloc -Wl,--export=free"
 
