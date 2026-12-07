@@ -127,9 +127,9 @@ export async function discoverNcsxInstall(
 
   if (!resolvedDaten) {
     throw new NcsxInstallError(
-      `Couldn't find BR_REF.DAT under "${root.name}". Point us at the BMW Standard ` +
-        `Tools install root (the folder containing NCSEXPER/, EDIABAS/, EC-APPS/), ` +
-        `at NCSEXPER/ directly, or at a remote install index URL.`,
+      `Couldn't find NCSEXPER/DATEN/BR_REF.DAT in ${root.name ? `“${root.name}”` : "this data folder"}. ` +
+        `Choose the install root (the folder holding NCSEXPER/, EDIABAS/ and EC-APPS/), or NCSEXPER/ itself; ` +
+        `a remote folder needs the same layout and its csfs-manifest.json.`,
     );
   }
 

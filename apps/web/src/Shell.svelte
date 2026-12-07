@@ -377,7 +377,7 @@
     </div>
   {/if}
   <div class="relative min-h-0 flex-1 {current ? 'overflow-auto' : 'overflow-hidden'}">
-    {#if !current}<Home />{/if}
+    {#if !current}<Home openData={() => (dataMenu = true)} />{/if}
     <ModuleLoader {loading} label={current?.label ?? ""} />
     {#if failure}<p class="p-4 text-sm text-red-500">Could not load module: {failure}</p>{/if}
     <div bind:this={host} class="h-full"></div>

@@ -392,15 +392,17 @@
       const x = line.col * cell.w;
       const y = line.row * cell.h;
 
-      // Wipe the cell-grid glyph for the area this sized text will
-      // occupy so the small font doesn't bleed through.
-      const approxW = line.text.length * cell.w;
-      ctx.fillStyle = theme.background;
-      ctx.fillRect(x, y, approxW, cell.h);
-
-      ctx.fillStyle = paletteColor(theme, line.fg);
       ctx.font = `${fontPx}px ${theme.font.family}`;
       ctx.textBaseline = "top";
+
+      // Wipe the whole box the sized text covers, not just its cell count: the larger font runs past
+      // `text.length` cells, and an unwiped tail gets drawn over itself on every repaint until the
+      // anti-aliasing piles up and it looks bold. The wipe also hides the cell-grid glyphs underneath.
+      const w = Math.max(line.text.length * cell.w, Math.ceil(ctx.measureText(line.text).width) + 2);
+      ctx.fillStyle = theme.background;
+      ctx.fillRect(x, y, w, Math.max(cell.h, fontPx + 2));
+
+      ctx.fillStyle = paletteColor(theme, line.fg);
       ctx.fillText(line.text, x, y);
     }
   }

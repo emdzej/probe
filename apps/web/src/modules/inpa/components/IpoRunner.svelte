@@ -375,7 +375,8 @@
              `darkInpaTheme` (dark) via `isDarkTheme()`; the script's
              explicit colour codes get mapped through the active
              palette so both themes stay readable. -->
-        <div class="relative h-full w-full" style="background: {canvasTheme.background};">
+        <!-- The padding keeps the INPA grid off the card edges (the canvas fits itself into the content box). -->
+        <div class="relative h-full w-full px-6 py-5" style="background: {canvasTheme.background};">
           <ScreenCanvas
             screen={runtime.screen}
             ui={runtime.ui}

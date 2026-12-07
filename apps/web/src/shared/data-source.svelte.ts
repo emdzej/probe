@@ -117,7 +117,27 @@ async function openRemote(url: string): Promise<CsDirectory> {
 
 let restored: Promise<void> | null = null;
 
-/** Restore the last source on startup (no prompts). Idempotent. */
+/**
+ * A data folder handed over in the page URL: `?data=<url>` (absolute, or relative to the page), so whoever hosts
+ * their own tree can link straight to PROBE with it. The parameter is taken off the address bar right away (the
+ * choice is saved like picking it in the menu, so a reload doesn't need it). Only http(s).
+ */
+function takeDataParam(): string | null {
+  const params = new URLSearchParams(window.location.search);
+  const raw = params.get("data");
+  if (raw === null) return null;
+  params.delete("data");
+  const query = params.toString();
+  window.history.replaceState(window.history.state, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
+  try {
+    const url = new URL(raw, window.location.href);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Restore the last source on startup. Idempotent. The one prompt: a `?data=` link that would replace a source. */
 export function restoreDataSource(): Promise<void> {
   restored ??= run("Loading data…", async () => {
     const preset = presetDataUrl();
@@ -126,6 +146,23 @@ export function restoreDataSource(): Promise<void> {
       return;
     }
     const marker = getInstallSource();
+    const linked = takeDataParam();
+    if (linked) {
+      const saved = loadRemoteInstallUrl();
+      const hasOther = (marker !== null && !(marker.source === "remote" && saved === linked)) || (saved !== null && saved !== linked);
+      // A link must not silently swap out the data someone already uses: its scripts would run against their car.
+      const ok =
+        !hasOther ||
+        window.confirm(`This link opens PROBE with the data folder at\n${linked}\n\nUse it instead of your current data?`);
+      if (ok) {
+        const root = await openRemote(linked);
+        saveRemoteInstallUrl(linked);
+        await clearInstallHandle();
+        setInstallSource({ source: "remote" });
+        set(root, "remote", linked);
+        return;
+      }
+    }
     const url = loadRemoteInstallUrl();
     if (url && marker?.source !== "bundled" && marker?.source !== "fs-access") {
       set(await openRemote(url), "remote", url);

@@ -1,8 +1,8 @@
 <script lang="ts">
   /**
    * Faint outline drawing in a tile's bottom-right corner, like the home screen's blueprints. The parent must be
-   * `relative overflow-hidden`; tile text should sit above it (`relative`). The drawing is white-on-black and used
-   * as a luminance mask over a theme-coloured layer, so one file works in light and dark.
+   * `relative overflow-hidden`; tile text should sit above it (`relative`). The drawing's lines are its alpha channel; it masks a
+   * theme-coloured layer, so one file works in light and dark.
    */
   let { src }: { src: string | null } = $props();
 </script>
@@ -16,11 +16,16 @@
 {/if}
 
 <style>
+  /* The drawings carry their lines in the alpha channel: a plain alpha mask, which Safari supports (it has no
+     luminance masks), with the -webkit- forms it still wants. Static, so masking costs nothing per frame. */
   .wm {
+    -webkit-mask-image: var(--wm);
     mask-image: var(--wm);
-    mask-mode: luminance;
+    -webkit-mask-size: contain;
     mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
     mask-repeat: no-repeat;
+    -webkit-mask-position: right bottom;
     mask-position: right bottom;
   }
 </style>
