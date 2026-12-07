@@ -1,6 +1,6 @@
 <script lang="ts">
   import { mount, unmount } from "svelte";
-  import { MODULES, UTILITIES, moduleFromHash, type ModuleDef } from "./modules";
+  import { MODULES, UTILITIES, UTILITY_LINKS, moduleFromHash, type ModuleDef } from "./modules";
   import { openSettings, settingsUi, sharedConfig } from "./shared/settings.svelte";
   import { currentLane, onLaneChange, type LaneInfo } from "./shared/broker";
   import { cable, cancelConnectToken, setCableData, submitConnectToken } from "./shared/cable.svelte";
@@ -249,6 +249,26 @@
                 onclick={() => (utilitiesMenu = false)}
                 ><span class="block font-medium text-foreground">{t.label}</span><span class="block text-xs text-faint">{t.about}</span></a
               >
+            {/each}
+            <div class="mx-2 my-1 border-t border-divider"></div>
+            <p class="px-3 pb-0.5 pt-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-faint">Community</p>
+            {#each UTILITY_LINKS as l (l.href)}
+              <a
+                role="menuitem"
+                href={l.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group flex items-start gap-2 rounded-lg px-3 py-2 hover:bg-elevated"
+                onclick={() => (utilitiesMenu = false)}
+              >
+                <span class="min-w-0 flex-1"
+                  ><span class="block font-medium text-foreground">{l.label}</span><span class="block text-xs text-faint">{l.about}</span></span
+                >
+                <!-- external-link arrow -->
+                <svg viewBox="0 0 24 24" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-faint group-hover:text-foreground" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                  ><path d="M7 17 17 7M9 7h8v8" /></svg
+                >
+              </a>
             {/each}
           </div>
         {/if}

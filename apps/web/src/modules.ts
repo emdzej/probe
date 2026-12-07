@@ -26,6 +26,20 @@ export const UTILITIES: ModuleDef[] = [
   },
 ];
 
+/** Outside resources listed under the Utilities menu's tools; they open in a new tab. */
+export const UTILITY_LINKS: Array<{ label: string; about: string; href: string }> = [
+  {
+    label: "IPO Community Patches",
+    about: "Translations, label fixes and constant tweaks for INPA scripts (.IPO)",
+    href: "https://github.com/emdzej/ipo-community-patches",
+  },
+  {
+    label: "NCSX Community Patches",
+    about: "Coding patches (.ncsxpatch.yaml) for retrofits and tweaks; Code applies them",
+    href: "https://github.com/emdzej/ncsx-community-patches",
+  },
+];
+
 export function moduleFromHash(hash: string): ModuleDef | undefined {
   const id = hash.replace(/^#\/?/, "").split("/")[0];
   return [...MODULES, ...UTILITIES].find((m) => m.id === id);
