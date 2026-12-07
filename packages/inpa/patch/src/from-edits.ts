@@ -7,10 +7,11 @@
  * patch describes a delta rather than a snapshot.
  */
 
-import type { ConstValue, WalkResult } from '../lib/walker.js';
+import type { ConstValue, WalkResult } from './walker.js';
 import { computeChecksum } from './checksum.js';
 import { constantTypeFor } from './value-type.js';
-import type { PatchDocument, PatchEntry, PatchValue } from './types.js';
+import type { HeaderEntry, PatchDocument, PatchEntry, PatchValue } from './types.js';
+import { headerKey } from './apply.js';
 
 export interface FromEditsOptions {
   /** IPO basename — stored on the patch as `original.name`. */
@@ -23,6 +24,11 @@ export interface FromEditsOptions {
   targetEncoding: string;
   /** Optional free-form description. */
   description?: string;
+  /**
+   * Edited header strings (menu item labels, LINE names), keyed by `headerKey` (`menu_item <menu> <slot>` /
+   * `line <screen> <index>`). Only values that differ from the loaded header are emitted.
+   */
+  headerEdits?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -50,6 +56,18 @@ export function patchFromEdits(
     });
   }
 
+  const headers: HeaderEntry[] = [];
+  if (options.headerEdits?.size) {
+    const seen = new Set<string>();
+    for (const h of walk.headers ?? []) {
+      const key = headerKey(h);
+      const value = options.headerEdits.get(key);
+      if (value === undefined || value === h.value || seen.has(key)) continue;
+      seen.add(key);
+      headers.push({ kind: h.kind, parent: h.parent, slot: h.slot, value });
+    }
+  }
+
   return {
     inpax_patch_version: 1,
     original: {
@@ -61,5 +79,6 @@ export function patchFromEdits(
     description: options.description,
     created_at: new Date().toISOString(),
     patches,
+    ...(headers.length ? { headers } : {}),
   };
 }

@@ -1,8 +1,8 @@
 import React from 'react';
 import { Box, Text } from 'ink';
 import { ValueType } from '@emdzej/probe-inpa-core';
-import type { ConstantRecord } from '../lib/walker.js';
-import { formatValue, looksLikeFfiDescriptor, truncate, typeLabel } from '../lib/format.js';
+import type { ConstantRecord } from '@emdzej/probe-inpa-patch';
+import { formatValue, looksLikeFfiDescriptor, truncate, typeLabel } from '@emdzej/probe-inpa-patch';
 
 const COL_INDEX = 6;
 const COL_MOD = 2;

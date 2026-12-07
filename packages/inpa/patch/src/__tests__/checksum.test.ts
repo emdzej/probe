@@ -40,3 +40,14 @@ describe('computeChecksum', () => {
     expect(c.value).toMatch(/^[0-9a-f]{64}$/);
   });
 });
+
+describe('sha256Hex vs node:crypto', () => {
+  it('agrees across block-boundary lengths and a large input', async () => {
+    const { createHash } = await import('node:crypto');
+    const lengths = [1, 55, 56, 57, 63, 64, 65, 119, 120, 128, 1000, 300_000];
+    for (const n of lengths) {
+      const buf = new Uint8Array(n).map((_, i) => (i * 131 + (i >> 7)) & 0xff);
+      expect(sha256Hex(buf), `length ${n}`).toBe(createHash('sha256').update(buf).digest('hex'));
+    }
+  });
+});

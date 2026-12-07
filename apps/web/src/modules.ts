@@ -1,7 +1,7 @@
 import type { Component } from "svelte";
 
 export interface ModuleDef {
-  id: "inpa" | "ncs" | "nfs" | "tune" | "ips-editor";
+  id: "inpa" | "ncs" | "nfs" | "tune" | "ips-editor" | "ipo-patcher";
   label: string;
   about: string;
   /** Lazy chunk: the module's whole app (its own state; data, cable and settings come from the shell). */
@@ -23,6 +23,12 @@ export const UTILITIES: ModuleDef[] = [
     label: "INPA script editor",
     about: "Write and compile INPA scripts (.IPS); run them on the Diagnose tab",
     load: () => import("./modules/inpa/EditorApp.svelte"),
+  },
+  {
+    id: "ipo-patcher",
+    label: "INPA script patcher",
+    about: "Apply community patches and edit an .IPO's texts and constants; try it in Diagnose",
+    load: () => import("./modules/inpa/PatcherApp.svelte"),
   },
 ];
 

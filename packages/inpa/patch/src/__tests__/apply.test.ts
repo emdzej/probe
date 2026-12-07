@@ -13,8 +13,8 @@ import { ValueType } from '@emdzej/probe-inpa-core';
 import { applyPatches } from '../apply.js';
 import { initPatch } from '../init.js';
 import { computeChecksum } from '../checksum.js';
-import type { ConstantRecord, WalkResult } from '../../lib/walker.js';
-import type { BlockRecord } from '../../lib/walker.js';
+import type { ConstantRecord, WalkResult } from '../walker.js';
+import type { BlockRecord } from '../walker.js';
 import type { PatchDocument } from '../types.js';
 
 // Bytes the walker would have read off disk. The content beyond what

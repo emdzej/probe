@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Text, useInput } from 'ink';
-import { encode as encodeCp, findUnmappable } from '../lib/codepage.js';
+import { encode as encodeCp, findUnmappable } from '@emdzej/probe-inpa-patch';
 import { TextField } from './TextField.js';
 
 export interface EditStringProps {

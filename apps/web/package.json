@@ -43,6 +43,7 @@
     "@emdzej/probe-inpa-interfaces": "workspace:*",
     "@emdzej/probe-inpa-interpreter": "workspace:*",
     "@emdzej/probe-inpa-parser": "workspace:*",
+    "@emdzej/probe-inpa-patch": "workspace:*",
     "@emdzej/probe-inpa-providers": "workspace:*",
     "@emdzej/probe-inpa-ui-provider-core": "workspace:*",
     "@emdzej/probe-inpa-web-provider": "workspace:*",

@@ -19,9 +19,9 @@
  *      entry — never silent corruption.
  */
 
-import { canonicalCodepage, encode, findUnmappable } from '../lib/codepage.js';
-import { encodeConstantPayload } from '../lib/encode.js';
-import type { ConstantRecord, ConstValue, HeaderRecord, WalkResult } from '../lib/walker.js';
+import { canonicalCodepage, encode, findUnmappable } from './codepage.js';
+import { encodeConstantPayload } from './encode.js';
+import type { ConstantRecord, ConstValue, HeaderRecord, WalkResult } from './walker.js';
 import { computeChecksum } from './checksum.js';
 import type {
   ConflictPolicy,
@@ -132,7 +132,8 @@ function validateEntry(
   }
 }
 
-const headerKey = (h: { kind: string; parent: string; slot: number }): string => `${h.kind} ${h.parent} ${h.slot}`;
+/** The key a header string goes by in `effectiveHeaderEdits` and `patchFromEdits`: `menu_item <menu> <slot>` / `line <screen> <index>`. */
+export const headerKey = (h: { kind: string; parent: string; slot: number }): string => `${h.kind} ${h.parent} ${h.slot}`;
 
 /** A header entry against the IPO: the label must exist and its value encode without the separator. */
 function validateHeader(entry: HeaderEntry, byKey: Map<string, HeaderRecord>, encoding: string, origin: string): HeaderRecord {

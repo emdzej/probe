@@ -6,10 +6,12 @@
 import { describe, it, expect } from 'vitest';
 import { compile } from '@emdzej/probe-inpa-compiler-core';
 import { parseIpo } from '@emdzej/probe-inpa-parser';
-import { walkIpo } from '../../lib/walker.js';
+import { walkIpo } from '../walker.js';
 import { applyPatches } from '../apply.js';
 import { initPatch } from '../init.js';
 import { analyseUsage } from '../usage.js';
+import { patchFromEdits } from '../from-edits.js';
+import { headerKey } from '../apply.js';
 
 const SRC = `
 string sgbd = "TESTSG";
@@ -144,5 +146,31 @@ describe('usage', () => {
   it("follows concatenation into a user function's parameter", () => {
     expect(kind('Hilfe')).toBe('ui');
     expect(kind(' anzeigen')).toBe('ui');
+  });
+});
+
+describe('patchFromEdits with header edits', () => {
+  it('emits changed headers only, and applying the patch writes them', () => {
+    const w = walkIpo(ipo);
+    const fehler = (w.headers ?? []).find((h) => h.kind === 'menu_item' && h.slot === 1)!;
+    const doc = patchFromEdits(w, new Map(), {
+      name: 'TEST.IPO',
+      location: 'inpa',
+      targetEncoding: 'cp1252',
+      headerEdits: new Map([
+        [headerKey(fehler), 'Faults'],
+        ['line s_main 0', 'Spannung'], // unchanged: not emitted
+      ]),
+    });
+    expect(doc.headers).toEqual([{ kind: 'menu_item', parent: 'm_main', slot: 1, value: 'Faults' }]);
+
+    const out = applyPatches(w, { patches: [doc] });
+    const items = (walkIpo(out.bytes).headers ?? []).filter((h) => h.kind === 'menu_item').map((h) => h.value);
+    expect(items).toEqual(['Faults', 'Steuern', 'Ende']);
+  });
+
+  it('leaves headers out when none changed', () => {
+    const doc = patchFromEdits(walkIpo(ipo), new Map(), { name: 'T', location: 'inpa', targetEncoding: 'cp1252' });
+    expect(doc.headers).toBeUndefined();
   });
 });

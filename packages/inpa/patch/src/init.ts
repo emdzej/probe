@@ -6,7 +6,7 @@
  * or opt into notes via `InitOptions`.
  */
 
-import type { WalkResult } from '../lib/walker.js';
+import type { WalkResult } from './walker.js';
 import { computeChecksum } from './checksum.js';
 import { constantTypeFor } from './value-type.js';
 import { usageNote, type ConstUsage } from './usage.js';

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { ValueType } from '@emdzej/probe-inpa-core';
 import { patchFromEdits } from '../from-edits.js';
-import type { ConstantRecord, ConstValue, WalkResult } from '../../lib/walker.js';
+import type { ConstantRecord, ConstValue, WalkResult } from '../walker.js';
 
 function makeWalk(bytes: Uint8Array, constants: ConstantRecord[]): WalkResult {
   return { bytes, blocks: [], constantsBlock: null, constants, codepage: 'cp1252' };

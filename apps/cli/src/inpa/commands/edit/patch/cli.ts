@@ -8,14 +8,14 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, resolve as resolvePath } from 'node:path';
 import chalk from 'chalk';
-import { canonicalCodepage, isCodepageSupported } from '../lib/codepage.js';
-import { walkIpo } from '../lib/walker.js';
+import { canonicalCodepage, isCodepageSupported } from '@emdzej/probe-inpa-patch';
+import { walkIpo } from '@emdzej/probe-inpa-patch';
 import { parseIpo } from '@emdzej/probe-inpa-parser';
-import { initPatch } from './init.js';
-import { analyseUsage } from './usage.js';
-import { applyPatches } from './apply.js';
-import { patchToYaml, patchFromYaml } from './serialize.js';
-import type { ConflictPolicy, ConstantType } from './types.js';
+import { initPatch } from '@emdzej/probe-inpa-patch';
+import { analyseUsage } from '@emdzej/probe-inpa-patch';
+import { applyPatches } from '@emdzej/probe-inpa-patch';
+import { patchToYaml, patchFromYaml } from '@emdzej/probe-inpa-patch';
+import type { ConflictPolicy, ConstantType } from '@emdzej/probe-inpa-patch';
 
 export interface InitFlags {
   output?: string;

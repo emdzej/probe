@@ -13,8 +13,8 @@ import React from 'react';
 import { render } from 'ink';
 import { Command } from 'commander';
 import chalk from 'chalk';
-import { canonicalCodepage, isCodepageSupported } from './edit/lib/codepage.js';
-import { looksLikeCp125x, walkIpo } from './edit/lib/walker.js';
+import { canonicalCodepage, isCodepageSupported } from '@emdzej/probe-inpa-patch';
+import { looksLikeCp125x, walkIpo } from '@emdzej/probe-inpa-patch';
 import { App } from './edit/components/App.js';
 import { runPatchInit, runPatchApply } from './edit/patch/cli.js';
 

@@ -1,6 +1,6 @@
 import { copyFileSync, writeFileSync } from 'node:fs';
-import type { ConstValue, WalkResult } from './walker.js';
-import { encodeConstantPayload } from './encode.js';
+import type { ConstValue, WalkResult } from '@emdzej/probe-inpa-patch';
+import { encodeConstantPayload } from '@emdzej/probe-inpa-patch';
 
 export interface SaveOptions {
   filePath: string;
