@@ -33,7 +33,14 @@ export type ConstValue = boolean | number | string;
 
 export interface ConstantRecord {
   readonly index: number;
+  /** The canonical (v5) value type; a v1 file's type byte is translated (see `rawType`). */
   readonly type: ValueType;
+  /**
+   * The type byte as stored in the file. Differs from `type` in v1 IPOs (NCS Expert's), whose constants use their
+   * own numbering (STRING is 0x04 there, LONG 0x05…); the encoder writes this back so a v1 file stays v1.
+   * Absent: same as `type`.
+   */
+  readonly rawType?: number;
   /** Offset of the type byte (first byte of this constant). */
   readonly offset: number;
   /** Byte length of this constant including its type byte. */
@@ -63,6 +70,8 @@ export interface HeaderRecord {
 
 export interface WalkResult {
   readonly bytes: Uint8Array;
+  /** The header's major version: 5 for INPA's IPOs, 1 for NCS Expert's (NCSEXPER/SGDAT). */
+  readonly version?: number;
   readonly blocks: BlockRecord[];
   /** Menu item labels and LINE names, in file order. */
   readonly headers?: HeaderRecord[];
@@ -132,13 +141,26 @@ class Reader {
  * Parse the file's block layout. Stops as soon as the byte stream is
  * exhausted — IPO has no per-file footer or checksum.
  */
+/**
+ * v1 constant type bytes → canonical ValueType: the same table as the parser's (`@emdzej/probe-inpa-parser`,
+ * NCSEXPERT.exe's constants reader). BYTE / ULONG / NUMERIC / OBJECT don't exist in v1.
+ */
+const V1_CONSTANT_TYPE_TO_VALUE_TYPE: Record<number, ValueType> = {
+  0x01: ValueType.Bool,
+  0x02: ValueType.Int,
+  0x03: ValueType.Real,
+  0x04: ValueType.String,
+  0x05: ValueType.Long,
+};
+
 export function walkIpo(bytes: Uint8Array, codepage = 'cp1252'): WalkResult {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const r = new Reader(bytes, view);
 
   // Header: version_hi, version_lo, magic, separator.
+  const version = r.u8();
   r.u8();
-  r.u8();
+  const isV1 = version === 1;
   const magic = decode(r.bytesUntilSep(), codepage);
   if (magic !== MAGIC) {
     throw new Error(`not an IPO file (magic "${magic}" ≠ "${MAGIC}")`);
@@ -186,7 +208,13 @@ export function walkIpo(bytes: Uint8Array, codepage = 'cp1252'): WalkResult {
       // Parse each constant in-place, tracking its byte offset.
       for (let i = 0; i < size; i++) {
         const cStart = r.pos;
-        const cType = r.u8() as ValueType;
+        const raw = r.u8();
+        // v1 (NCS Expert) numbers constant types its own way; translate to the canonical type, keep the raw byte.
+        const mapped = isV1 ? V1_CONSTANT_TYPE_TO_VALUE_TYPE[raw] : (raw as ValueType);
+        if (mapped === undefined) {
+          throw new Error(`unknown v1 constant type 0x${raw.toString(16)} at offset 0x${cStart.toString(16)}`);
+        }
+        const cType = mapped;
         let value: ConstValue;
         switch (cType) {
           case ValueType.Bool:
@@ -220,6 +248,7 @@ export function walkIpo(bytes: Uint8Array, codepage = 'cp1252'): WalkResult {
         constants.push({
           index: i,
           type: cType,
+          ...(raw !== cType ? { rawType: raw } : {}),
           offset: cStart,
           byteLength: r.pos - cStart,
           value,
@@ -241,7 +270,7 @@ export function walkIpo(bytes: Uint8Array, codepage = 'cp1252'): WalkResult {
     if (type === BlockType.ConstantData) constantsBlock = record;
   }
 
-  return { bytes, blocks, headers, constantsBlock, constants, codepage };
+  return { bytes, version, blocks, headers, constantsBlock, constants, codepage };
 }
 
 function payloadSizeBytes(type: BlockType, size: number): number {

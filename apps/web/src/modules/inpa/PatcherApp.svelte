@@ -97,8 +97,17 @@
       limit = 300;
     } catch (err) {
       loaded = null;
-      note = { kind: "err", text: `Can't read ${name}: ${err instanceof Error ? err.message : String(err)}` };
+      note = { kind: "err", text: `Can't open ${name}: ${why(bytes, err)}` };
     }
+  }
+
+  /** The cases real installs have, in words; anything else as the walker said it. */
+  function why(bytes: Uint8Array, err: unknown): string {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (bytes.length < 16) return `the file is empty (${bytes.length} bytes), a placeholder in the install.`;
+    if (/not an IPO file/.test(msg)) return "it isn't a compiled INPA or NCS script (no IPO header); some installs have text files named .ipo.";
+    if (/no Constant Data block/.test(msg)) return "it has no constants to edit.";
+    return msg;
   }
 
   async function openEntry(e: IpoEntry): Promise<void> {

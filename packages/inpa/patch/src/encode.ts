@@ -38,13 +38,14 @@ export function encodeConstantPayload(
   const out: number[] = [];
   for (const c of constants) {
     const value = opts.edits.has(c.index) ? opts.edits.get(c.index)! : c.value;
-    encodeOne(out, c.type, value, opts.codepage);
+    encodeOne(out, c.type, value, opts.codepage, c.rawType ?? c.type);
   }
   return Uint8Array.from(out);
 }
 
-function encodeOne(out: number[], type: ValueType, value: ConstValue, codepage: string): void {
-  out.push(type);
+/** `typeByte`: what the file stores for the type (a v1 IPO's own numbering); the payload follows `type`. */
+function encodeOne(out: number[], type: ValueType, value: ConstValue, codepage: string, typeByte: number): void {
+  out.push(typeByte);
   switch (type) {
     case ValueType.Bool:
       out.push(value ? 1 : 0);
