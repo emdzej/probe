@@ -75,7 +75,7 @@
       </div>
     {/if}
     {#if app.view === "picker"}
-      <NoData title="Code" needs="NCS reads the chassis catalogue from NCSEXPER/DATEN, the SGBDs from EDIABAS/Ecu and the A_*.IPO dispatchers from EC-APPS/INPA/SGDAT." error={app.error} />
+      <NoData title="Code" needs="NCS reads the chassis catalogue from NCSEXPER/DATEN, the SGBDs from EDIABAS/Ecu and the A_*.IPO dispatchers from NCSEXPER/SGDAT." error={app.error} />
     {:else if app.view === "browse-chassis"}
       <ChassisList />
     {:else if app.view === "browse-modules"}

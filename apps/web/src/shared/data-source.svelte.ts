@@ -16,6 +16,7 @@ import {
   pickInstallFolder,
   queryHandlePermission,
   requestHandlePermission,
+  saveInstallHandle,
   saveRemoteInstallUrl,
 } from "./install-registry";
 import {
@@ -201,6 +202,16 @@ export function grantSavedFolder(): Promise<void> {
 export function chooseDataFolder(): Promise<void> {
   return run("Opening folder…", async () => {
     const handle = await pickInstallFolder();
+    clearRemoteInstallUrl();
+    setInstallSource({ source: "fs-access" });
+    set(await openLocal(handle), "folder", handle.name);
+  });
+}
+
+/** Use a folder the app already has a handle to (a bundle just written): saved like one picked in the menu. */
+export function useDataFolder(handle: FileSystemDirectoryHandle): Promise<void> {
+  return run("Opening folder…", async () => {
+    await saveInstallHandle(handle);
     clearRemoteInstallUrl();
     setInstallSource({ source: "fs-access" });
     set(await openLocal(handle), "folder", handle.name);

@@ -25,6 +25,8 @@
   "dependencies": {
     "@emdzej/csfs-manifest": "^0.3.0",
     "@emdzej/csfs-node": "^0.3.0",
+    "@emdzej/csfs-zip": "^0.3.0",
+    "@emdzej/probe-data-bundle": "workspace:*",
     "@emdzej/probe-ediabas": "workspace:*",
     "@emdzej/probe-ediabas-best-decompiler": "workspace:*",
     "@emdzej/probe-ediabas-best-parser": "workspace:*",

@@ -1,0 +1,43 @@
+{
+  "name": "@emdzej/probe-data-bundle",
+  "license": "AGPL-3.0-only",
+  "version": "0.1.0",
+  "description": "Build a minimal PROBE data bundle from BMW installs and SP-Daten sets: plan, then write or clean up in place.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "NOTICE.md",
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "vitest run",
+    "clean": "rm -rf dist/"
+  },
+  "dependencies": {
+    "@emdzej/csfs-core": "^0.3.0",
+    "@emdzej/csfs-manifest": "^0.3.0"
+  },
+  "devDependencies": {
+    "@emdzej/csfs-node": "^0.3.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emdzej/probe.git",
+    "directory": "packages/core/data-bundle"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
