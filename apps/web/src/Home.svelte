@@ -5,6 +5,7 @@
    * uses the shared cable. It stays compact so the chassis blueprints crossfading below it (shared/Blueprints.svelte)
    * remain visible.
    */
+  import { Credit } from "@emdzej/bimmerz-ui";
   import { Blueprints } from "@emdzej/bimmerz-ui/blueprints";
   import { dataSource, grantSavedFolder } from "./shared/data-source.svelte";
   import { cable } from "./shared/cable.svelte";
@@ -114,9 +115,9 @@
 
   <!-- NOTICE.md's attribution stays visible. The AGPL-3.0 §13 source offer is the header's GitHub link (every screen). -->
   <footer class="relative flex flex-wrap gap-x-4 gap-y-1 px-8 py-4 text-xs text-slate-500">
-    <span>Designed and built in Poland by <a class="underline hover:text-slate-300" href="https://emdzej.pl">Michał Jaskólski</a></span>
+    <Credit />
     <span>
-      Free software under the <a class="underline hover:text-slate-300" href="https://www.gnu.org/licenses/agpl-3.0.html">AGPL-3.0</a>
+      Free software under the <a class="underline hover:text-foreground" href="https://www.gnu.org/licenses/agpl-3.0.html">AGPL-3.0</a>
     </span>
   </footer>
 </div>

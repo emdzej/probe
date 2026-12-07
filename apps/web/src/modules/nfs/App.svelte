@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { useEmbeddedAutoConnect } from "@emdzej/bimmerz-ui";
+  import { SideNav, useEmbeddedAutoConnect, type SideNavGroup } from "@emdzej/bimmerz-ui";
   import { getLogger } from "@emdzej/probe-logger";
   import { app } from "./lib/state.svelte";
   import { connection, connect, disconnect } from "./lib/ediabas-session.svelte";
@@ -90,23 +90,26 @@
     },
   ];
 
-  const isOn = (it: Item): boolean =>
-    it.kind === "oem"
-      ? app.scope === "oem" && (app.oemView === it.id || (it.id === "browse" && app.oemView === "picker"))
-      : app.scope === "flashing" && app.flashingTab === it.id;
   const isDisabled = (it: Item): boolean => it.kind === "oem" && !!it.needsHwnr && !app.selectedHwnr;
 
-  /* Collapsed = icons only; remembered across visits. */
-  const COLLAPSE_KEY = "probe.web.flash.sidebarCollapsed";
-  let collapsed = $state(localStorage.getItem(COLLAPSE_KEY) === "1");
-  function toggleCollapsed(): void {
-    collapsed = !collapsed;
-    try {
-      localStorage.setItem(COLLAPSE_KEY, collapsed ? "1" : "0");
-    } catch {
-      /* storage blocked: state just won't persist */
-    }
-  }
+  /* The sidebar's current section: OEM views and tools share one id space. */
+  const current = $derived(
+    app.scope === "oem" ? (app.oemView === "picker" ? "browse" : app.oemView) : app.flashingTab,
+  );
+  const allItems = groups.flatMap((g) => g.items);
+  const navGroups = $derived<SideNavGroup[]>(
+    groups.map((g) => ({
+      title: g.title,
+      items: g.items.map((it) => ({
+        id: it.id,
+        label: it.label,
+        icon: it.icon,
+        disabled: isDisabled(it),
+        disabledReason: `${it.label}: pick an HWNR in Modules first`,
+        detail: it.kind === "oem" && it.id === "plan" && app.selectedHwnr ? app.selectedHwnr : undefined,
+      })),
+    })),
+  );
 
   function pick(it: Item): void {
     app.error = null;
@@ -136,59 +139,16 @@
 <div class="flex h-full flex-col bg-base text-foreground">
 
   <div class="flex min-h-0 flex-1">
-    <!-- A floating island like the header: same inset, corners, border and shadow, aligned to its left edge. -->
-    <div class="flex shrink-0 py-3 pl-3">
-    <nav
-      class="flex flex-col overflow-hidden rounded-xl border border-divider bg-surface text-[13px] shadow-card transition-[width] duration-200 {collapsed ? 'w-14' : 'w-52'}"
-      aria-label="Flash"
-    >
-      <div class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-3">
-        {#each groups as g, gi (g.title)}
-          {#if collapsed}
-            {#if gi > 0}<hr class="mx-1 my-2 border-divider" />{/if}
-          {:else}
-            <p class="mb-1.5 mt-5 truncate px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint first:mt-1">{g.title}</p>
-          {/if}
-          <ul>
-            {#each g.items as it (it.id)}
-              {@const on = isOn(it)}
-              {@const disabled = isDisabled(it)}
-              <li>
-                <button
-                  type="button"
-                  class="relative flex w-full items-center gap-2.5 rounded-lg py-2 text-left font-medium transition disabled:cursor-not-allowed disabled:opacity-40 {collapsed
-                    ? 'justify-center px-0'
-                    : 'px-2.5'} {on ? 'bg-accent/10 font-medium text-accent' : 'text-muted hover:bg-elevated hover:text-foreground'}"
-                  aria-current={on ? "page" : undefined}
-                  aria-label={collapsed ? it.label : undefined}
-                  {disabled}
-                  title={disabled ? `${it.label}: pick an HWNR in Modules first` : collapsed ? it.label : undefined}
-                  onclick={() => pick(it)}
-                >
-                  {#if on && !collapsed}<span class="absolute left-0 bottom-2 top-2 w-[3px] rounded-r bg-accent" aria-hidden="true"></span>{/if}
-                  <svg viewBox="0 0 24 24" class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={it.icon} /></svg>
-                  {#if !collapsed}
-                    <span class="min-w-0 truncate">{it.label}{#if it.kind === "oem" && it.id === "plan" && app.selectedHwnr}<span class="ml-1 font-mono text-xs text-faint">{app.selectedHwnr}</span>{/if}</span>
-                  {/if}
-                </button>
-              </li>
-            {/each}
-          </ul>
-        {/each}
-      </div>
-      <button
-        type="button"
-        class="flex items-center gap-2.5 border-t border-divider py-2.5 text-faint transition hover:bg-elevated/60 hover:text-foreground {collapsed ? 'justify-center' : 'px-4'}"
-        aria-expanded={!collapsed}
-        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        onclick={toggleCollapsed}
-      >
-        <svg viewBox="0 0 24 24" class="h-[18px] w-[18px] shrink-0 transition-transform {collapsed ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16 M18 7l-5 5 5 5 M13 12h-5" /></svg>
-        {#if !collapsed}<span class="text-xs">Collapse</span>{/if}
-      </button>
-    </nav>
-    </div>
+    <SideNav
+      label="Flash"
+      groups={navGroups}
+      value={current}
+      storageKey="probe.web.flash.sidebar"
+      onchange={(id) => {
+        const it = allItems.find((x) => x.id === id);
+        if (it) pick(it);
+      }}
+    />
 
   <main class="min-w-0 flex-1 overflow-y-auto">
     {#if app.scope === "oem"}
