@@ -26,17 +26,43 @@ export const UTILITIES: ModuleDef[] = [
   },
 ];
 
-/** Outside resources listed under the Utilities menu's tools; they open in a new tab. */
-export const UTILITY_LINKS: Array<{ label: string; about: string; href: string }> = [
+export interface UtilityLink {
+  label: string;
+  about: string;
+  href: string;
+}
+
+/** Outside resources listed under the Utilities menu's tools, in groups; they open in a new tab. */
+export const UTILITY_LINK_GROUPS: Array<{ title: string; links: UtilityLink[] }> = [
   {
-    label: "IPO Community Patches",
-    about: "Translations, label fixes and constant tweaks for INPA scripts (.IPO)",
-    href: "https://github.com/emdzej/ipo-community-patches",
+    title: "More bimmerz tools",
+    links: [
+      {
+        label: "xbusx",
+        about: "I-Bus / K-Bus reference: observe, decode and send bus messages",
+        href: "https://xbusx.bimmerz.app",
+      },
+      {
+        label: "MS43 emulator",
+        about: "The real MS43 firmware on an emulated C167, for tune and patch testing",
+        href: "https://ms43-emu.bimmerz.app",
+      },
+    ],
   },
   {
-    label: "NCSX Community Patches",
-    about: "Coding patches (.ncsxpatch.yaml) for retrofits and tweaks; Code applies them",
-    href: "https://github.com/emdzej/ncsx-community-patches",
+    title: "Community",
+    links: [
+      {
+        label: "IPO Community Patches",
+        about: "Translations, label fixes and constant tweaks for INPA scripts (.IPO)",
+        href: "https://github.com/emdzej/ipo-community-patches",
+      },
+      {
+        label: "NCSX Community Patches",
+        about: "Coding patches (.ncsxpatch.yaml) for retrofits and tweaks; Code applies them",
+        href: "https://github.com/emdzej/ncsx-community-patches",
+      },
+    ],
   },
 ];
 

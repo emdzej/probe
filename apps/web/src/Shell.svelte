@@ -1,6 +1,6 @@
 <script lang="ts">
   import { mount, unmount } from "svelte";
-  import { MODULES, UTILITIES, UTILITY_LINKS, moduleFromHash, type ModuleDef } from "./modules";
+  import { MODULES, UTILITIES, UTILITY_LINK_GROUPS, moduleFromHash, type ModuleDef } from "./modules";
   import { openSettings, settingsUi, sharedConfig } from "./shared/settings.svelte";
   import { currentLane, onLaneChange, type LaneInfo } from "./shared/broker";
   import { cable, cancelConnectToken, setCableData, submitConnectToken } from "./shared/cable.svelte";
@@ -250,9 +250,10 @@
                 ><span class="block font-medium text-foreground">{t.label}</span><span class="block text-xs text-faint">{t.about}</span></a
               >
             {/each}
+            {#each UTILITY_LINK_GROUPS as g (g.title)}
             <div class="mx-2 my-1 border-t border-divider"></div>
-            <p class="px-3 pb-0.5 pt-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-faint">Community</p>
-            {#each UTILITY_LINKS as l (l.href)}
+            <p class="px-3 pb-0.5 pt-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-faint">{g.title}</p>
+            {#each g.links as l (l.href)}
               <a
                 role="menuitem"
                 href={l.href}
@@ -269,6 +270,7 @@
                   ><path d="M7 17 17 7M9 7h8v8" /></svg
                 >
               </a>
+            {/each}
             {/each}
           </div>
         {/if}
