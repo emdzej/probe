@@ -9,7 +9,8 @@
   import { filterScriptMenus, indexScriptMenus, type ScriptMenu } from "../lib/script-index";
   import { Favourites } from "../../../shared/favourites.svelte";
   import FavouriteStar from "../../../shared/FavouriteStar.svelte";
-  import { TileWatermark, blueprintFor as watermarkFor, Notice } from "@emdzej/bimmerz-ui";
+  import { Notice } from "@emdzej/bimmerz-ui";
+  import { TileWatermark, blueprintFor as watermarkFor } from "@emdzej/bimmerz-ui/blueprints";
   
   let menus = $state<ScriptMenu[]>([]);
   let loading = $state(false);

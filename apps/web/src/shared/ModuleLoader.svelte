@@ -4,7 +4,7 @@
    * stays at least MIN_VISIBLE ms and fades out, so a fast load shows nothing and a slow one never flickers.
    */
   import { fade } from "svelte/transition";
-  import { Blueprints } from "@emdzej/bimmerz-ui";
+  import { Blueprints } from "@emdzej/bimmerz-ui/blueprints";
 
   let { loading, label }: { loading: boolean; label: string } = $props();
 

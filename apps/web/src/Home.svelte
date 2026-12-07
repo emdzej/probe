@@ -5,7 +5,7 @@
    * uses the shared cable. It stays compact so the chassis blueprints crossfading below it (shared/Blueprints.svelte)
    * remain visible.
    */
-  import { Blueprints } from "@emdzej/bimmerz-ui";
+  import { Blueprints } from "@emdzej/bimmerz-ui/blueprints";
   import { dataSource, grantSavedFolder } from "./shared/data-source.svelte";
   import { cable } from "./shared/cable.svelte";
   import { isDataPreset } from "./shared/embedded";

@@ -1,6 +1,6 @@
 {
   "name": "@emdzej/probe-web",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
@@ -21,8 +21,8 @@
     "@codemirror/search": "^6.7.3",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
-    "@emdzej/bimmerz-theme": "^0.4.0",
-    "@emdzej/bimmerz-ui": "^0.4.0",
+    "@emdzej/bimmerz-theme": "^0.5.0",
+    "@emdzej/bimmerz-ui": "^0.5.0",
     "@emdzej/csfs-core": "^0.3.0",
     "@emdzej/csfs-fsa": "^0.3.0",
     "@emdzej/csfs-http": "^0.3.0",

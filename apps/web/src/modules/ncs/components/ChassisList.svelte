@@ -4,7 +4,7 @@
   import { app } from "../lib/state.svelte";
   import { Favourites } from "../../../shared/favourites.svelte";
   import FavouriteStar from "../../../shared/FavouriteStar.svelte";
-  import { TileWatermark, blueprintFor as watermarkFor } from "@emdzej/bimmerz-ui";
+  import { TileWatermark, blueprintFor as watermarkFor } from "@emdzej/bimmerz-ui/blueprints";
   
   const log = getLogger("NCSX.web.chassis-list");
 
