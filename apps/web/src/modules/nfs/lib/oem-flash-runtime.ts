@@ -5,7 +5,7 @@
  * to `@emdzej/probe-nfs-flash`; here we mirror the same interfaces against
  * the mounted SP-Daten VFS + a Blob-download for the backup JSON.
  */
-import { drillPath, type VirtualDirectory } from "@emdzej/probe-vfs";
+import { resolveDirectory, type CsDirectory } from "@emdzej/csfs-core";
 import {
   startNfsRuntime,
   type IpoRuntimeStart,
@@ -15,14 +15,14 @@ import type { BackupEmitter } from "@emdzej/probe-nfs-flash";
 
 /**
  * Build an `IpoRuntimeStart` that resolves IPO basenames against
- * `<spDaten>/sgdat/`, reads bytes from the VFS, and delegates to the
+ * `<spDaten>/sgdat/`, reads bytes from the csfs tree, and delegates to the
  * browser-safe `startNfsRuntime`. Case-insensitive lookup handled by
- * `drillPath` + `dir.file`, matching how CheckView loads IPOs.
+ * `resolveDirectory` + `dir.file`, matching how CheckView loads IPOs.
  *
  * The BACKUP / PRECHECK dispatches don't touch fileopen — no
  * `fileBackend` wired. PROGRAM would need one; see FlashView.
  */
-export function createVfsStartRuntime(spDaten: VirtualDirectory): IpoRuntimeStart {
+export function createVfsStartRuntime(spDaten: CsDirectory): IpoRuntimeStart {
   return async (ipoPath: string, options): Promise<NfsRuntimeHandle> => {
     const bytes = await loadIpoBytes(spDaten, ipoPath);
     return startNfsRuntime({ ...options, ipoPath, ipoBytes: bytes });
@@ -58,10 +58,10 @@ export const browserBackupEmitter: BackupEmitter = {
 };
 
 async function loadIpoBytes(
-  spDaten: VirtualDirectory,
+  spDaten: CsDirectory,
   ipoFileName: string,
 ): Promise<Uint8Array> {
-  const sgdat = await drillPath(spDaten, "sgdat");
+  const sgdat = await resolveDirectory(spDaten, "sgdat");
   if (!sgdat) {
     throw new Error(
       "sgdat/ directory not found under the SP-Daten root — cannot load IPO",

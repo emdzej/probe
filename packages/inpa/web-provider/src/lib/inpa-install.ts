@@ -9,31 +9,29 @@
  *     EDIABAS/Ecu/            — SGBD files (.prg / .grp) the scripts use
  *     EDIABAS/Bin/            — INI / config (optional)
  *
- * The install is now backed by `@emdzej/probe-vfs`'s `VirtualDirectory`
+ * The install is now backed by `@emdzej/csfs-core`'s `CsDirectory`
  * — one read-only interface, three backings: File System Access API,
- * OPFS (both via `FsaDirectory`), and remote HTTP servers with
- * `index.json` listings (via `HttpDirectory`). Consumers see a single
- * shape regardless of where the bytes live.
+ * OPFS (both via `@emdzej/csfs-fsa`), and remote HTTP servers with a
+ * `csfs-manifest.json` (via `@emdzej/csfs-http`). Consumers see a
+ * single shape regardless of where the bytes live.
  *
  * Browser support: any modern browser. FSA needs Chromium; OPFS works
  * almost everywhere; HTTP works everywhere. The UI layer picks one,
- * wraps the source in a `VirtualDirectory`, and hands it here.
+ * wraps the source in a `CsDirectory`, and hands it here.
  */
-
-import type { VirtualDirectory } from "@emdzej/probe-vfs";
-import { drillPath } from "@emdzej/probe-vfs";
+import { resolveDirectory, type CsDirectory } from "@emdzej/csfs-core";
 
 export interface InpaInstall {
   /** The root the user mounted (folder pick / OPFS bundle / remote URL). */
-  root: VirtualDirectory;
+  root: CsDirectory;
   /** `<root>/EC-APPS/INPA/CFGDAT` — top-level INPA scripts + INPA.INI. */
-  cfgdat: VirtualDirectory | null;
+  cfgdat: CsDirectory | null;
   /** `<root>/EC-APPS/INPA/SGDAT` — variant scripts. */
-  sgdat: VirtualDirectory | null;
+  sgdat: CsDirectory | null;
   /** `<root>/EDIABAS/Ecu` — SGBD files. */
-  ecu: VirtualDirectory | null;
+  ecu: CsDirectory | null;
   /** `<root>/EDIABAS/Bin` — EDIABAS.INI lives here. */
-  ediabasBin: VirtualDirectory | null;
+  ediabasBin: CsDirectory | null;
 }
 
 /**
@@ -47,17 +45,18 @@ export function isCompleteInstall(install: InpaInstall): boolean {
 
 /**
  * Drill into `root` and find the four canonical INPA subdirectories.
- * VFS's `drillPath` walks case-insensitively, so installs rsynced
- * from Windows (mixed casing like `EC-APPS` vs `ec-apps`) just work.
+ * The host opens the tree case-insensitively (csfs `caseInsensitive`),
+ * so installs rsynced from Windows (mixed casing like `EC-APPS` vs
+ * `ec-apps`) just work.
  */
 export async function discoverInpaInstall(
-  root: VirtualDirectory,
+  root: CsDirectory,
 ): Promise<InpaInstall> {
   const [cfgdat, sgdat, ecu, ediabasBin] = await Promise.all([
-    drillPath(root, "EC-APPS", "INPA", "CFGDAT"),
-    drillPath(root, "EC-APPS", "INPA", "SGDAT"),
-    drillPath(root, "EDIABAS", "Ecu"),
-    drillPath(root, "EDIABAS", "Bin"),
+    resolveDirectory(root, "EC-APPS/INPA/CFGDAT"),
+    resolveDirectory(root, "EC-APPS/INPA/SGDAT"),
+    resolveDirectory(root, "EDIABAS/Ecu"),
+    resolveDirectory(root, "EDIABAS/Bin"),
   ]);
 
   return { root, cfgdat, sgdat, ecu, ediabasBin };

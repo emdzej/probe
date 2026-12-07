@@ -22,12 +22,7 @@ export async function loadSpDatenIntoState(install: NfsxInstall): Promise<void> 
   }
   app.spDatenLoading = true;
   try {
-    /* The SP-Daten dir the install exposes is `<root>/EC-APPS/NFS/DATA`,
-       which contains `gdaten/` and `kmmData/` — the SAME layout the
-       CLI's `--sp-daten` flag points at. The source is rooted there,
-       so relative paths line up with the resolver's defaults. But the
-       ncsx-style install may point one level up; try both to be
-       tolerant. */
+    // `install.spDaten` is a drop root (install-discovery.ts), so the resolver's default relative paths line up.
     const source = createVfsSpDatenSource(install.spDaten);
     const sp = await loadSpDatenFromSource(source);
     app.spDaten = sp;

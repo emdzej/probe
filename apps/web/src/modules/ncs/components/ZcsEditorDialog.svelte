@@ -674,7 +674,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
-    class="fixed inset-0 z-30 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+    class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-[2px] dark:bg-black/60"
     role="dialog"
     aria-modal="true"
     tabindex="-1"
@@ -683,13 +683,13 @@
   >
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
-      class="flex max-h-[90vh] w-full max-w-3xl flex-col rounded border border-rule bg-surface shadow-2xl"
+      class="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl border border-divider bg-surface shadow-lift"
       role="document"
       tabindex="-1"
       onclick={(e) => e.stopPropagation()}
       onkeydown={(e) => e.stopPropagation()}
     >
-      <header class="flex items-baseline justify-between gap-4 border-b border-divider px-4 py-3">
+      <header class="flex items-baseline justify-between gap-4 border-b border-divider px-5 py-3.5">
         <div>
           <h2 class="text-sm font-bold uppercase tracking-wider text-muted">
             Edit ZCS
@@ -740,14 +740,14 @@
                 type="text"
                 list={gmOptions.length > 0 ? "gm-options" : undefined}
                 maxlength="8"
-                class="min-w-0 flex-1 rounded border border-rule bg-base px-2 py-1 font-mono text-sm text-foreground focus:border-accent focus:outline-none"
+                class="min-w-0 flex-1 rounded-md border border-divider bg-base px-2 py-1 font-mono text-sm text-foreground focus:border-accent focus:outline-none"
                 bind:value={gm}
                 spellcheck="false"
                 autocomplete="off"
                 disabled={editingDisabled}
               />
               <span
-                class="inline-flex w-6 items-center justify-center rounded border border-divider bg-elevated px-1 font-mono text-sm text-muted"
+                class="inline-flex w-6 items-center justify-center rounded-lg border border-divider bg-elevated px-1 font-mono text-sm text-muted"
                 title="Mod-36 check char — auto-computed"
               >
                 {gmCheck ?? "—"}
@@ -767,14 +767,14 @@
               <input
                 type="text"
                 maxlength="16"
-                class="min-w-0 flex-1 rounded border border-rule bg-base px-2 py-1 font-mono text-sm text-foreground focus:border-accent focus:outline-none"
+                class="min-w-0 flex-1 rounded-md border border-divider bg-base px-2 py-1 font-mono text-sm text-foreground focus:border-accent focus:outline-none"
                 bind:value={saHex}
                 spellcheck="false"
                 autocomplete="off"
                 disabled={editingDisabled}
               />
               <span
-                class="inline-flex w-6 items-center justify-center rounded border border-divider bg-elevated px-1 font-mono text-sm text-muted"
+                class="inline-flex w-6 items-center justify-center rounded-lg border border-divider bg-elevated px-1 font-mono text-sm text-muted"
                 title="Mod-36 check char — auto-computed"
               >
                 {saCheck ?? "—"}
@@ -788,14 +788,14 @@
                 type="text"
                 list={vnOptions.length > 0 ? "vn-options" : undefined}
                 maxlength="10"
-                class="min-w-0 flex-1 rounded border border-rule bg-base px-2 py-1 font-mono text-sm text-foreground focus:border-accent focus:outline-none"
+                class="min-w-0 flex-1 rounded-md border border-divider bg-base px-2 py-1 font-mono text-sm text-foreground focus:border-accent focus:outline-none"
                 bind:value={vn}
                 spellcheck="false"
                 autocomplete="off"
                 disabled={editingDisabled}
               />
               <span
-                class="inline-flex w-6 items-center justify-center rounded border border-divider bg-elevated px-1 font-mono text-sm text-muted"
+                class="inline-flex w-6 items-center justify-center rounded-lg border border-divider bg-elevated px-1 font-mono text-sm text-muted"
                 title="Mod-36 check char — auto-computed"
               >
                 {vnCheck ?? "—"}
@@ -818,7 +818,7 @@
             length-checks before doing anything else, so a wrong length is
             guaranteed to fail. Surfacing it here saves a write attempt.
           -->
-          <p class="rounded border border-rose-500/40 bg-rose-500/10 p-2 text-xs">
+          <p class="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-xs">
             <span class="font-semibold">Invalid length:</span> {lengthError}.
             Check chars compute automatically; you only enter the bodies.
           </p>
@@ -832,7 +832,7 @@
             the user understands what'll actually land on the ECU even
             if they don't pick the new values manually.
           -->
-          <p class="rounded border border-sky-500/40 bg-sky-500/10 p-2 text-xs">
+          <p class="rounded-lg border border-sky-500/40 bg-sky-500/10 p-2 text-xs">
             <span class="font-semibold">Migration available:</span>
             ZCSUT lists a conversion from
             <span class="font-mono">{migrationHint.fromGm}</span>/<span
@@ -845,7 +845,7 @@
         {/if}
 
         {#if unknownBits}
-          <p class="rounded border border-amber-500/40 bg-amber-500/10 p-2 text-xs">
+          <p class="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-xs">
             <span class="font-semibold">Heads up:</span> the SA bit-set has bits
             set that don't map to any ZST row for
             <span class="font-mono">{app.chassis?.code}</span>:
@@ -864,10 +864,10 @@
             type="search"
             placeholder="Search code, comment, or FSW…"
             bind:value={search}
-            class="mb-2 w-full rounded border border-rule bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
+            class="mb-2 w-full rounded-md border border-divider bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
             disabled={editingDisabled}
           />
-          <ul class="min-h-[10rem] flex-1 overflow-y-auto rounded border border-divider bg-base text-xs">
+          <ul class="min-h-[10rem] flex-1 overflow-y-auto rounded-lg border border-divider bg-base text-xs">
             {#if filteredEntries.length === 0}
               <li class="p-2 text-faint italic">No SA codes match "{search}".</li>
             {:else}
@@ -924,19 +924,19 @@
         />
 
         {#if writeError}
-          <p class="rounded border border-rose-500/40 bg-rose-500/10 p-2 text-xs text-rose-700 dark:text-rose-300">
+          <p class="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-xs text-rose-700 dark:text-rose-300">
             {writeError}
           </p>
         {/if}
 
         {#if allOk}
-          <p class="rounded border border-emerald-500/40 bg-emerald-500/10 p-2 text-xs text-emerald-700 dark:text-emerald-300">
+          <p class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-2 text-xs text-emerald-700 dark:text-emerald-300">
             All ECUs accepted the write. Dialog closing…
           </p>
         {/if}
       </div>
 
-      <footer class="flex items-center justify-between gap-2 border-t border-divider bg-elevated/50 px-4 py-2">
+      <footer class="flex items-center justify-between gap-2 border-t border-divider bg-elevated/40 px-5 py-3">
         <span class="text-xs text-faint">
           {#if writing}
             writing…
@@ -954,14 +954,14 @@
         </span>
         <div class="flex items-center gap-2">
           <button
-            class="rounded border border-rule px-2 py-0.5 text-xs text-muted hover:bg-elevated hover:text-foreground"
+            class="rounded-lg border border-rule px-2 py-0.5 text-xs text-muted hover:bg-elevated hover:text-foreground"
             onclick={close}
             disabled={writing}
           >
             Cancel
           </button>
           <button
-            class="rounded bg-accent px-3 py-1 text-sm font-medium text-zinc-950 hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
+            class="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
             onclick={commit}
             disabled={writing || !hasChanges || zcsTargets === undefined || zcsTargets.length === 0 || selectedCount === 0 || connection.status.kind !== "connected" || lengthError !== null}
             title={connection.status.kind !== "connected"

@@ -1,11 +1,13 @@
 {
   "name": "@emdzej/probe-ncs-property-formulas",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "description": "Per-FSW property-value decoders, ported from NCS Dummy's Classes/Formulas/Formulas.cs. Renders raw CABD bytes as human-readable values (km/h, °C, V, percentages, …).",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

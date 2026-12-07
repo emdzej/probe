@@ -95,9 +95,9 @@ export async function loadIpoBytes(basename: string): Promise<Uint8Array> {
   if (!app.install?.ncsSgdat) {
     throw new Error("No NCSEXPER/SGDAT directory in the picked install");
   }
-  /* VFS `dir.file()` is case-insensitive by contract (FsaDirectory
-     scans `entries()` for a case-insensitive match; HttpDirectory's
-     `index.json` listings preserve on-disk casing and the impl
+  /* `dir.file()` is case-insensitive: the data source opens every
+     csfs tree with `caseInsensitive` (csfs-fsa matches against the
+     listing; csfs-http's manifest preserves on-disk casing and the impl
      compares via toLowerCase). One lookup, no manual enumeration. */
   const file = await app.install.ncsSgdat.file(`${basename}.IPO`);
   if (!file) {

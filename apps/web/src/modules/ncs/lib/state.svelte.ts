@@ -3,9 +3,9 @@ import type { FunctionList } from "@emdzej/probe-ncs-function-list";
 import type { ZcsRead } from "@emdzej/probe-ncs-identity";
 import type { SgfamRow } from "@emdzej/probe-ncs-text-tables";
 import type { TranslationFile } from "@emdzej/probe-ncs-translations";
-import { loadConfig, type WebConfig } from "./config";
+import { type WebConfig } from "./config";
+import { sharedConfig } from "../../../shared/settings.svelte";
 import type { NcsxInstall } from "./daten-install";
-import { getInstallSource, type InstallSource } from "./bundled-install";
 
 /**
  * Result of reading the chassis-identity payload. FA and ZCS are
@@ -121,15 +121,6 @@ interface AppState {
   /** Bimmerz Connect: transient initiator token (not persisted). */
   connectToken: string | null;
   install: NcsxInstall | null;
-  /**
-   * Where the currently-loaded install came from — FSA folder pick,
-   * OPFS bundle import (reserved — not yet shipped), or remote VFS
-   * URL. Reactive mirror of the localStorage marker
-   * (`getInstallSource()`); the top-bar source pill reads from here
-   * so the chip updates mid-session when the user switches sources
-   * without reloading the page.
-   */
-  installSource: InstallSource | null;
   chassis: Chassis | null;
   /** Display label of the currently-viewed module (formatted as `KMB_E46.C06`). */
   selectedSg: string | null;
@@ -164,11 +155,13 @@ interface AppState {
    */
   availableJobs: string[] | null;
   /**
-   * Community-maintained NCSDummy-style keyword→English dictionary. Loaded once on app
-   * startup from `/translations.csv`; null until the fetch settles. UI components fall
-   * back to raw keywords when the lookup is unavailable.
+   * Community-maintained NCSDummy-style keyword→English dictionary, read from the data source's
+   * `Translations.csv` (lib/translations.ts) when the install mounts; null while loading or when
+   * the data has none. UI components fall back to raw keywords then.
    */
   translations: TranslationFile | null;
+  /** Data-root path `translations` came from, or null. */
+  translationsPath: string | null;
   error: string | null;
   busy: boolean;
 }
@@ -179,7 +172,7 @@ interface AppState {
  */
 export const app: AppState = $state({
   view: "picker",
-  config: loadConfig(),
+  config: sharedConfig, // the one live settings object (shell Settings pane)
   showSettings: false,
   showFaEditor: false,
   showZcsEditor: false,
@@ -189,7 +182,6 @@ export const app: AppState = $state({
   connectSessionId: null,
   connectToken: null,
   install: null,
-  installSource: getInstallSource(),
   chassis: null,
   selectedSg: null,
   selectedModule: null,
@@ -198,6 +190,7 @@ export const app: AppState = $state({
   lastReadNetto: null,
   availableJobs: null,
   translations: null,
+  translationsPath: null,
   error: null,
   busy: false,
 });

@@ -11,6 +11,12 @@
   submodule is bumped here.
 - Never run `git tag`. Tagging is the owner's action.
 - Every README/about screen carries the author credit (see README footer).
+- Licence: AGPL-3.0-only plus a commercial licence (dual). `LICENSE` is the verbatim AGPL text; `NOTICE.md` holds the
+  copyright and the section 7(b) attribution; `COMMERCIAL.md`, `CONTRIBUTING.md` explain the rest. Never add terms
+  that restrict use (no "noncommercial" clauses): the AGPL forbids further restrictions. Every package ships
+  `LICENSE` + `NOTICE.md` and `"license": "AGPL-3.0-only"`; after editing either file or adding a package run
+  `pnpm license:sync` (`pnpm license:check` verifies). The submodules carry their own copy. The web app must keep
+  offering its source (AGPL section 13: the header's GitHub link, on every screen) and showing the attribution.
 
 ## Canonical core
 
@@ -26,7 +32,11 @@ C (`native/ediabas`, `native/inpa`) is the canonical VM. TS interpreters (`packa
 ## Layout
 
 - `packages/<group>/<pkg>` published as `@emdzej/probe-<group>-<pkg>` (core: `probe-<pkg>`; `ediabas/ediabas` is `@emdzej/probe-ediabas`).
-- Groups: `core` (logger/ui/theme/vfs/rpc), `ediabas` (BEST/2 VM + interfaces), `inpa` (IPO VM), `ncs`, `nfs`, `tune`.
+- Groups: `core` (logger/ui/theme/rpc/session/ignore), `ediabas` (BEST/2 VM + interfaces), `inpa` (IPO VM), `ncs`, `nfs`, `tune`.
+- File access goes through [csfs](https://github.com/emdzej/csfs) (`@emdzej/csfs-*`, MIT): `csfs-fsa` for local
+  folders and OPFS bundles, `csfs-http` for remote trees, always opened with `caseInsensitive` (BMW installs mix
+  `EC-APPS`/`ec-apps`). A remote tree needs a `csfs-manifest.json` at its root: `probe data manifest <dir>`. The old
+  `@emdzej/probe-vfs` and its per-folder `index.json` listings are gone.
 - `apps/web` is the single SPA, `apps/cli` the single `probe` CLI.
 - `docs/merge-analysis.md` is the design record. `tools/migration/` is the one-time import script.
 

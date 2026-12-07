@@ -171,7 +171,7 @@
   }
 </script>
 
-<section class="rounded border border-divider bg-surface p-3">
+<section class="rounded-xl border border-divider bg-surface p-3 shadow-card">
   <div class="mb-2 flex items-baseline justify-between gap-2">
     <h3 class="text-sm font-semibold text-foreground">Process ECU</h3>
     <span class="text-xs text-faint">
@@ -213,12 +213,12 @@
         onfocus={() => (open = true)}
         onblur={onBlur}
         disabled={reading}
-        class="w-full rounded border border-rule bg-base px-3 py-1.5 text-sm text-foreground placeholder:text-faint focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+        class="w-full rounded-lg border border-rule bg-base px-3 py-1.5 text-sm text-foreground placeholder:text-faint focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
       />
 
       {#if open && filtered.length > 0}
         <ul
-          class="absolute left-0 right-0 top-full z-10 mt-1 max-h-72 overflow-y-auto rounded border border-divider bg-surface shadow-lg"
+          class="absolute left-0 right-0 top-full z-10 mt-1 max-h-72 overflow-y-auto rounded-xl border border-divider bg-surface shadow-lift"
         >
           {#each filtered as row (row.sgName)}
             {@const disabled = !row.sgbd || !row.cabd}
@@ -245,7 +245,7 @@
         </ul>
       {:else if open && filtered.length === 0}
         <div
-          class="absolute left-0 right-0 top-full z-10 mt-1 rounded border border-divider bg-surface px-3 py-2 text-xs text-faint shadow-lg"
+          class="absolute left-0 right-0 top-full z-10 mt-1 rounded-xl border border-divider bg-surface px-3 py-2 text-xs text-faint shadow-lift"
         >
           No SGs match "{query}".
         </div>

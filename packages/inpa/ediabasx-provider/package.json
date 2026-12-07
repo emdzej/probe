@@ -1,5 +1,6 @@
 {
   "name": "@emdzej/probe-inpa-ediabasx-provider",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "description": "EdiabasX provider for INPA interpreter — uses @emdzej/probe-ediabas for real ECU communication.",
   "type": "module",

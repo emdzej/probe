@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FileDrop from "../../../../shared/FileDrop.svelte";
   /**
    * Offline BIN tune editor — mirrors `nfsx tune read | apply`.
    *
@@ -104,18 +105,9 @@
     s.uif = readUif(s.buffer, s.layout);
   }
 
-  async function pickFile(): Promise<void> {
+  async function loadFile(file: File): Promise<void> {
     reset();
     try {
-      const [handle] = await window.showOpenFilePicker({
-        types: [
-          {
-            description: "Firmware BIN",
-            accept: { "application/octet-stream": [".bin"] },
-          },
-        ],
-      });
-      const file = await handle.getFile();
       const buf = new Uint8Array(await file.arrayBuffer());
 
       s.fileName = file.name;
@@ -139,7 +131,6 @@
       s.buffer = buf;
       refreshFieldsFromBuffer();
     } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") return;
       s.error = err instanceof Error ? err.message : String(err);
     }
   }
@@ -195,62 +186,50 @@
   }
 </script>
 
-<div class="mx-auto max-w-3xl p-6">
-  <h2 class="text-lg font-bold text-foreground">MS42 / MS43 Tune</h2>
-  <p class="mt-1 text-sm text-muted">
+<div class="mx-auto max-w-3xl px-8 py-7">
+  <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Flash · BIN file</p>
+  <h2 class="mt-1 text-2xl font-semibold tracking-tight text-foreground">Patches</h2>
+  <p class="mt-1.5 text-[13px] leading-relaxed text-muted">
     Read firmware fields (VIN, immobilizer, ISN, ECU #, software version,
     full UIF), rewrite the VIN, or virginize immobilizer data. All offline
     — nothing leaves the browser. Every apply recomputes CRC-16 + add-32
     checksums automatically.
   </p>
 
-  <div class="mt-4 flex items-center gap-3">
-    <button
-      class="rounded bg-accent px-4 py-2 text-sm font-medium text-white transition hover:bg-accent-muted"
-      onclick={pickFile}
-    >
-      Pick .bin file
-    </button>
-    {#if s.buffer}
-      <button
-        class="rounded border border-rule px-3 py-1.5 text-xs text-muted hover:bg-elevated hover:text-foreground"
-        onclick={reset}
-      >
-        Close file
-      </button>
-    {/if}
-    {#if s.dirty}
-      <button
-        class="rounded bg-accent px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-muted"
-        onclick={download}
-      >
-        Download patched .bin
-      </button>
-    {/if}
+  <div class="mt-5">
+    <FileDrop
+      accept=".bin,.ori"
+      label="Drop an MS42 / MS43 image"
+      hint="512 KB .bin"
+      name={s.fileName}
+      size={s.fileSize}
+      onfile={(f) => void loadFile(f)}
+      onclear={reset}
+    />
   </div>
 
-  {#if s.error}
-    <div class="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-600/40 dark:bg-red-950/40 dark:text-red-300">
-      {s.error}
+  {#if s.fileName && (s.variant || s.dirty)}
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+      {#if s.variant}
+        <span class="rounded-md bg-elevated px-2 py-0.5 font-mono text-xs font-medium text-foreground">{s.variant}</span>
+      {/if}
+      {#if s.dirty}
+        <span class="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+          modified, not saved
+        </span>
+        <button
+          class="ml-auto rounded-lg bg-accent px-3.5 py-1.5 text-[13px] font-medium text-white shadow-card transition hover:bg-accent-muted"
+          onclick={download}
+        >
+          Download patched .bin
+        </button>
+      {/if}
     </div>
   {/if}
 
-  {#if s.fileName}
-    <div class="mt-4 rounded border border-divider bg-surface p-4 text-sm">
-      <div class="flex items-baseline gap-4">
-        <span class="font-mono text-foreground">{s.fileName}</span>
-        <span class="text-xs text-faint">{s.fileSize?.toLocaleString()} bytes</span>
-        {#if s.variant}
-          <span class="rounded bg-elevated px-2 py-0.5 text-xs font-medium text-foreground">
-            {s.variant}
-          </span>
-        {/if}
-        {#if s.dirty}
-          <span class="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-            modified (unsaved)
-          </span>
-        {/if}
-      </div>
+  {#if s.error}
+    <div class="mt-4 rounded-xl border border-red-300 bg-red-50 px-4 py-2.5 text-[13px] text-red-800 dark:border-red-500/30 dark:bg-red-950/30 dark:text-red-300">
+      {s.error}
     </div>
   {/if}
 

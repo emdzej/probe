@@ -344,7 +344,7 @@
 
 </script>
 
-<section class="rounded border border-divider bg-surface p-3">
+<section class="rounded-xl border border-divider bg-surface px-4 py-3.5 shadow-card">
   <div class="mb-2 flex items-baseline justify-between gap-2">
     <h3 class="text-sm font-semibold text-foreground">Vehicle identity</h3>
     {#if app.identity}
@@ -471,7 +471,7 @@
         and any community-provided English description. Resolution
         chain documented on `decodedFa`'s `$derived` above.
       -->
-      <div class="mt-3 rounded border border-divider bg-base p-2 text-xs">
+      <div class="mt-3 rounded-xl border border-divider bg-base p-2 text-xs">
         <div class="mb-2 flex items-baseline justify-between gap-2 text-faint">
           <span class="font-semibold uppercase tracking-wider">
             Decoded FA · {decodedFa.length} token{decodedFa.length === 1 ? "" : "s"}
@@ -542,7 +542,7 @@
         are scalar identifiers — already rendered raw above; no
         bit-decoding needed.
       -->
-      <div class="mt-3 rounded border border-divider bg-base p-2 text-xs">
+      <div class="mt-3 rounded-xl border border-divider bg-base p-2 text-xs">
         <div class="mb-2 flex items-baseline justify-between gap-2 text-faint">
           <span class="font-semibold uppercase tracking-wider">
             Decoded ZCS · {decodedZcs.length} active code{decodedZcs.length === 1 ? "" : "s"}
@@ -626,7 +626,7 @@
             </span>
             <span class="flex gap-1.5">
               <button
-                class="rounded border border-divider bg-base px-2 py-0.5 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-40"
+                class="rounded-lg border border-divider bg-base px-2 py-0.5 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-40"
                 onclick={() => faRow && onReadFaFromSg(faRow)}
                 disabled={reading || faRow === null || !faRow.cabd}
                 title={faRow
@@ -636,7 +636,7 @@
                 {activeOnThisGroup && activeSgName === faRow?.sgName ? "Reading…" : "Read FA"}
               </button>
               <button
-                class="rounded border border-divider bg-base px-2 py-0.5 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-40"
+                class="rounded-lg border border-divider bg-base px-2 py-0.5 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-40"
                 onclick={() => zcsRow && onReadZcsFromSg(zcsRow)}
                 disabled={reading || zcsRow === null || !zcsRow.cabd}
                 title={zcsRow

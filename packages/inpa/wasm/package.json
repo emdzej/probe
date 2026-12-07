@@ -1,5 +1,6 @@
 {
   "name": "@emdzej/probe-inpa-wasm",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "type": "module",
   "description": "Host for probe-inpa.wasm (the canonical C IPO VM): runs INPA scripts, serving their jobs on a shared IEdiabas lane.",
@@ -12,6 +13,7 @@
     }
   },
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

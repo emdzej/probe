@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "type": "module",
   "description": "probe: one CLI for BEST/2 (ediabas), INPA (inpa), NCS-Expert (ncs) and NFS flashing (nfs).",
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "AGPL-3.0-only",
   "bin": {
     "probe": "dist/index.js",
     "ediabasx": "bin/ediabasx.js",
@@ -12,6 +12,7 @@
     "nfsx": "bin/nfsx.js"
   },
   "files": [
+    "NOTICE.md",
     "dist",
     "bin"
   ],
@@ -22,6 +23,8 @@
     "probe": "node dist/index.js"
   },
   "dependencies": {
+    "@emdzej/csfs-manifest": "^0.3.0",
+    "@emdzej/csfs-node": "^0.3.0",
     "@emdzej/probe-ediabas": "workspace:*",
     "@emdzej/probe-ediabas-best-decompiler": "workspace:*",
     "@emdzej/probe-ediabas-best-parser": "workspace:*",
@@ -32,6 +35,7 @@
     "@emdzej/probe-ediabas-interface-serial": "workspace:*",
     "@emdzej/probe-ediabas-interfaces": "workspace:*",
     "@emdzej/probe-ediabas-server": "workspace:*",
+    "@emdzej/probe-ignore": "workspace:*",
     "@emdzej/probe-inpa-cli-provider": "workspace:*",
     "@emdzej/probe-inpa-compiler-core": "workspace:*",
     "@emdzej/probe-inpa-core": "workspace:*",

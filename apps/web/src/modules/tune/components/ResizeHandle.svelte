@@ -60,8 +60,9 @@
   aria-valuemax={SIDEBAR_MAX}
   aria-label="Resize sidebar"
   tabindex="0"
-  class="group relative w-1 shrink-0 cursor-col-resize select-none bg-divider transition hover:bg-accent"
-  class:bg-accent={dragging}
+  class="group relative w-3 shrink-0 cursor-col-resize select-none before:absolute before:inset-y-6 before:left-1/2 before:w-[3px] before:-translate-x-1/2 before:rounded-full before:transition hover:before:bg-accent/60 focus-visible:outline-none focus-visible:before:bg-accent {dragging
+    ? 'before:bg-accent'
+    : 'before:bg-transparent'}"
   onpointerdown={onPointerDown}
   onpointermove={onPointerMove}
   onpointerup={onPointerUp}

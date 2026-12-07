@@ -240,10 +240,23 @@
    * right of the gauge bar. */
   const GAUGE_VALUE_CELLS = 8;
 
+  /** Rounded rectangle path (falls back to a plain rect where `roundRect` is missing). */
+  function pill(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
+    ctx.beginPath();
+    if (typeof ctx.roundRect === "function") ctx.roundRect(x, y, w, h, Math.min(r, h / 2, w / 2));
+    else ctx.rect(x, y, w, h);
+  }
+
+  /**
+   * Analog gauge: a rounded track, the valid range as a band, a light fill up to the value and a needle at the
+   * value. Out of range, the needle and the value turn red. Geometry is the same cell slot as before, so scripts
+   * that place text around a gauge keep their layout.
+   */
   function drawAnalogGauges(ctx: CanvasRenderingContext2D, cell: { w: number; h: number }): void {
     if (!ui) return;
     const values = ui.getAnalogValues();
     if (values.length === 0) return;
+    const g = theme.gauge;
 
     for (const v of values) {
       const x0 = v.col * cell.w;
@@ -251,67 +264,72 @@
       const totalCells = Math.min(GAUGE_WIDTH_CELLS, screen.width - v.col);
       const barCells = Math.max(2, totalCells - GAUGE_VALUE_CELLS);
       const barW = barCells * cell.w;
-      const barH = Math.max(6, cell.h - 4);
-      const barY = y0 + Math.floor((cell.h - barH) / 2);
+      const barH = Math.max(5, Math.round(cell.h * 0.42));
+      const barY = y0 + Math.round((cell.h - barH) / 2);
+      const r = barH / 2;
 
       // Hide whatever cell-grid text the provider wrote for this slot.
       ctx.fillStyle = theme.background;
       ctx.fillRect(x0, y0, totalCells * cell.w, cell.h);
 
-      // Zone backdrop: red invalid bookends, green valid mid. Each
-      // zone is mapped from the value range (`min..max`) into the bar
-      // pixel range.
-      const span = v.max - v.min;
-      if (span > 0) {
-        const px = (val: number) => x0 + Math.round(((val - v.min) / span) * barW);
+      // Track.
+      pill(ctx, x0, barY, barW, barH, r);
+      ctx.fillStyle = g.track;
+      ctx.fill();
 
-        // min .. minValid (low invalid)
+      const span = v.max - v.min;
+      const outOfRange = v.value < v.minValid || v.value > v.maxValid;
+      if (span > 0) {
+        const px = (val: number) => x0 + Math.round(((Math.min(Math.max(val, v.min), v.max) - v.min) / span) * barW);
+        const xValue = px(v.value);
+
+        // Valid band and fill, clipped to the track's rounded shape.
+        ctx.save();
+        pill(ctx, x0, barY, barW, barH, r);
+        ctx.clip();
         const xMinValid = px(v.minValid);
-        if (xMinValid > x0) {
-          ctx.fillStyle = theme.gauge.invalid;
-          ctx.fillRect(x0, barY, xMinValid - x0, barH);
-        }
-        // minValid .. maxValid (valid)
         const xMaxValid = px(v.maxValid);
         if (xMaxValid > xMinValid) {
-          ctx.fillStyle = theme.gauge.valid;
+          ctx.fillStyle = g.valid;
           ctx.fillRect(xMinValid, barY, xMaxValid - xMinValid, barH);
         }
-        // maxValid .. max (high invalid)
-        const xMax = x0 + barW;
-        if (xMax > xMaxValid) {
-          ctx.fillStyle = theme.gauge.invalid;
-          ctx.fillRect(xMaxValid, barY, xMax - xMaxValid, barH);
+        if (xValue > x0) {
+          ctx.fillStyle = outOfRange ? withAlpha(g.invalid, 0.22) : g.fill;
+          ctx.fillRect(x0, barY, xValue - x0, barH);
         }
+        ctx.restore();
 
-        // Needle / fill: clamp the value into the bar range, then
-        // paint the theme's gauge-needle colour from x0 to the
-        // value's pixel position. Needle contrast is tuned against
-        // the zone backdrop in each theme — black against vibrant
-        // red/green in light mode; near-white against saturated
-        // dark-red/dark-green zones in dark mode.
-        const clamped = Math.min(Math.max(v.value, v.min), v.max);
-        const xValue = px(clamped);
-        ctx.fillStyle = theme.gauge.needle;
-        ctx.fillRect(x0, barY, xValue - x0, barH);
+        // Needle: a short rounded bar standing proud of the track, with a halo so it reads on any band.
+        const nW = Math.max(2, Math.round(cell.w * 0.3));
+        const nH = Math.min(cell.h - 2, barH + 8);
+        const nY = y0 + Math.round((cell.h - nH) / 2);
+        const nX = Math.min(Math.max(xValue - nW / 2, x0), x0 + barW - nW);
+        pill(ctx, nX - 1.5, nY - 1.5, nW + 3, nH + 3, (nW + 3) / 2);
+        ctx.fillStyle = g.halo;
+        ctx.fill();
+        pill(ctx, nX, nY, nW, nH, nW / 2);
+        ctx.fillStyle = outOfRange ? g.invalid : g.needle;
+        ctx.fill();
       }
 
-      // Outline so the bar boundary reads against the canvas
-      // background even when fully red or fully green.
-      ctx.strokeStyle = theme.gauge.outline;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x0 + 0.5, barY + 0.5, barW - 1, barH - 1);
-
-      // Numeric value to the right of the bar. Uses the gauge
-      // outline colour so label + outline stay visually paired.
+      // Numeric value to the right of the bar.
       const formatted = formatAnalogValue(v.value, v.format);
-      ctx.fillStyle = theme.gauge.outline;
-      ctx.font = `${Math.max(8, cell.h - 2)}px ${theme.font.family}`;
+      ctx.fillStyle = outOfRange ? g.invalid : g.outline;
+      ctx.font = `600 ${Math.max(8, cell.h - 3)}px ${theme.font.family}`;
+      ctx.textBaseline = "middle";
+      ctx.fillText(formatted, x0 + barW + Math.floor(cell.w * 0.75), y0 + cell.h / 2 + 0.5);
       ctx.textBaseline = "top";
-      ctx.fillText(formatted, x0 + barW + Math.floor(cell.w / 2), y0 + 1);
     }
   }
 
+  /** `#rrggbb` → `rgba(r, g, b, a)`; other CSS colours pass through unchanged. */
+  function withAlpha(color: string, alpha: number): string {
+    const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
+    if (!m) return color;
+    return `rgba(${parseInt(m[1]!, 16)}, ${parseInt(m[2]!, 16)}, ${parseInt(m[3]!, 16)}, ${alpha})`;
+  }
+
+  /** Digital LED: a soft dot, green with a glow ring when on, a muted disc when off. */
   function drawDigitalLEDs(ctx: CanvasRenderingContext2D, cell: { w: number; h: number }): void {
     if (!ui) return;
     const values = ui.getDigitalValues();
@@ -322,35 +340,28 @@
       const y0 = v.row * cell.h;
       const label = v.value ? v.trueText : v.falseText;
       // Indicator footprint: one cell for the LED + the label width.
-      const indicatorCells = 1;
-      const labelCells = label.length + 1;
-      const totalCells = indicatorCells + labelCells;
+      const totalCells = 1 + label.length + 1;
 
-      // Hide the cell-grid `●/○` glyph + label the provider already
-      // wrote so we don't double-draw.
+      // Hide the cell-grid `●/○` glyph + label the provider already wrote so we don't double-draw.
       ctx.fillStyle = theme.background;
       ctx.fillRect(x0, y0, totalCells * cell.w, cell.h);
 
-      // LED disc — green when on, dim red when off; matches the
-      // green/red convention real INPA uses (and ediabasx's xignit
-      // semantics — see SerialInterface.ts ignitionVoltage getter).
-      const radius = Math.floor(Math.min(cell.w, cell.h) / 2) - 1;
+      const radius = Math.max(3, Math.min(cell.w, cell.h) * 0.36);
       const cx = x0 + cell.w / 2;
       const cy = y0 + cell.h / 2;
+      if (v.value) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius + 3, 0, Math.PI * 2);
+        ctx.fillStyle = theme.led.ring;
+        ctx.fill();
+      }
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.fillStyle = v.value
-        ? paletteColor(theme, 10 /* green */)
-        : paletteColor(theme, 5 /* dark red */);
+      ctx.fillStyle = v.value ? theme.led.on : theme.led.off;
       ctx.fill();
-      ctx.strokeStyle = paletteColor(theme, 1 /* default text colour */);
-      ctx.lineWidth = 1;
-      ctx.stroke();
 
-      // Label to the right of the disc, in the theme's default text
-      // colour. Empty labels (the UTILITY case where the script writes
-      // its own "on"/"off" via ftextout) leave the slot blank — the
-      // ftextout text still renders via the regular text pass.
+      // Label to the right of the dot. Empty labels (the UTILITY case where the script writes its own
+      // "on"/"off" via ftextout) leave the slot blank; the ftextout text still renders via the regular text pass.
       if (label) {
         ctx.fillStyle = paletteColor(theme, 1);
         ctx.font = `${Math.max(8, cell.h - 2)}px ${theme.font.family}`;
@@ -433,6 +444,10 @@
     // no active cycle (paused script, no cable connected, …) leaves
     // the canvas displaying its pre-toggle frame with the wrong
     // colours until the next runtime cycle.
+    // Canvas text uses the bundled screen font only once it has loaded; repaint when it (or any font) arrives.
+    const fonts = typeof document !== "undefined" ? document.fonts : undefined;
+    fonts?.addEventListener?.("loadingdone", schedule);
+    void fonts?.load?.(`14px ${theme.font.family}`).then(schedule, () => {});
     const sizeWatcher = $effect.root(() => {
       $effect(() => {
         void containerSize;
@@ -443,6 +458,7 @@
     return () => {
       cancelled = true;
       unsubscribe?.();
+      fonts?.removeEventListener?.("loadingdone", schedule);
       sizeWatcher();
     };
   });

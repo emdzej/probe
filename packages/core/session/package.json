@@ -3,11 +3,11 @@
   "version": "0.1.0",
   "type": "module",
   "description": "ConnectionBroker: one shared EDIABAS lane (priorities, pause, write lock) plus an exclusive raw-port lease.",
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "AGPL-3.0-only",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js", "default": "./dist/index.js" } },
-  "files": ["dist"],
+  "files": ["NOTICE.md", "dist"],
   "scripts": {
     "build": "tsc",
     "test": "vitest run --passWithNoTests",

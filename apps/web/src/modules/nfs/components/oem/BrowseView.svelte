@@ -8,7 +8,16 @@
    * All lookups run against the parsed SP-Daten snapshot in
    * `app.spDaten` — no wire access.
    */
-  import { app } from "../../lib/state.svelte";
+  import { app, type SpDatenDrop } from "../../lib/state.svelte";
+  import { loadSpDatenIntoState } from "../../lib/sp-daten-loader";
+
+  const drops = $derived(app.install?.spDatenDrops ?? []);
+
+  function useDrop(drop: SpDatenDrop): void {
+    if (!app.install || app.install.spDaten === drop.dir) return;
+    app.install.spDaten = drop.dir;
+    void loadSpDatenIntoState(app.install);
+  }
 
   let query = $state("");
 
@@ -54,20 +63,37 @@
   }
 </script>
 
-<div class="mx-auto max-w-4xl p-6">
-  <h2 class="text-lg font-bold text-foreground">Browse SP-Daten</h2>
+<div class="mx-auto max-w-5xl px-8 py-7">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">
+        SP-Daten{#if drops.length >= 1}&nbsp;· <span class="font-mono normal-case tracking-normal">{drops.find((d) => d.dir === app.install?.spDaten)?.path ?? drops[0]!.path}</span>{/if}
+      </p>
+      <h2 class="mt-1 text-2xl font-semibold tracking-tight text-foreground">Modules</h2>
+    </div>
+    {#if drops.length > 1}
+      <label class="flex items-center gap-2 text-[13px] text-muted">
+        Drop
+        <select
+          class="rounded-lg border border-divider bg-surface px-2.5 py-1.5 text-[13px] text-foreground shadow-card"
+          value={drops.find((d) => d.dir === app.install?.spDaten)?.path}
+          onchange={(e) => {
+            const d = drops.find((x) => x.path === e.currentTarget.value);
+            if (d) useDrop(d);
+          }}
+        >
+          {#each drops as d (d.path)}<option value={d.path}>{d.path}</option>{/each}
+        </select>
+      </label>
+    {/if}
+  </div>
 
   {#if !app.install?.spDaten}
     <div class="mt-4 rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-600/40 dark:bg-amber-950/40 dark:text-amber-300">
-      No SP-Daten folder found in the mounted install. Expected
-      <code class="font-mono">EC-APPS/NFS/DATA/</code> inside the picked root.
-      Pick a different install via
-      <button
-        class="underline underline-offset-2 hover:no-underline"
-        onclick={() => (app.showSettings = true)}
-      >
-        Settings › Data
-      </button>.
+      No SP-Daten found in the data folder. Put a chassis drop (a folder with
+      <code class="font-mono">data/gdaten/HWNR.DA2</code>, <code class="font-mono">kmmData/</code> and
+      <code class="font-mono">sgdat/</code>, e.g. <code class="font-mono">E46_v74/</code>) at the top level of the data
+      folder or under <code class="font-mono">EC-APPS/NFS/DATA/</code>.
     </div>
   {:else if app.spDatenLoading}
     <p class="mt-4 text-sm text-faint">Loading SP-Daten…</p>
@@ -87,20 +113,6 @@
       </ul>
     {/if}
   {:else}
-    <p class="mt-1 text-sm text-muted">
-      {totalRows.toLocaleString()} rows · {distinctHwnrs.toLocaleString()}
-      distinct HWNRs · {distinctSgTyps.toLocaleString()} SG variants
-    </p>
-
-    <div class="mt-4">
-      <input
-        type="text"
-        class="w-full rounded border border-rule bg-base px-3 py-1.5 font-mono text-sm text-foreground placeholder:text-faint focus:border-accent focus:outline-none"
-        placeholder="Search by HWNR (e.g. 7544721) or SG_TYP (e.g. GD20)"
-        bind:value={query}
-      />
-    </div>
-
     {#if app.spDaten.parseErrors.length > 0}
       <details class="mt-3 rounded border border-amber-300 bg-amber-50/60 px-3 py-2 text-xs dark:border-amber-600/40 dark:bg-amber-950/20">
         <summary class="cursor-pointer text-amber-800 dark:text-amber-300">
@@ -117,9 +129,18 @@
       </details>
     {/if}
 
-    <div class="mt-4">
+    <!-- Search, rows and a quiet footnote with the data size, in one card. -->
+    <div class="mt-5 overflow-hidden rounded-xl border border-divider bg-surface shadow-card">
+      <div class="border-b border-divider p-3">
+        <input
+          type="search"
+          class="w-full rounded-lg bg-elevated py-2 pr-3 text-[13px] text-foreground placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-accent/20"
+          placeholder="Search by HWNR (e.g. 7544721) or SG_TYP (e.g. GD20)"
+          bind:value={query}
+        />
+      </div>
       {#if filtered.length === 0}
-        <p class="text-sm text-faint">
+        <p class="px-4 py-6 text-[13px] text-faint">
           {#if query.trim()}
             No matches for <code class="font-mono">{query}</code>.
           {:else}
@@ -127,30 +148,30 @@
           {/if}
         </p>
       {:else}
-        <table class="w-full text-xs">
+        <table class="w-full text-[13px]">
           <thead>
-            <tr class="border-b border-divider text-left text-faint">
-              <th class="px-2 py-1.5 font-medium">HWNR</th>
-              <th class="px-2 py-1.5 font-medium">SG_TYP</th>
-              <th class="px-2 py-1.5 font-medium">AT-HWNR</th>
-              <th class="px-2 py-1.5 font-medium">EP-TSNR</th>
-              <th class="px-2 py-1.5 font-medium"></th>
+            <tr class="text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">
+              <th class="px-4 py-2.5">HWNR</th>
+              <th class="px-4 py-2.5">SG_TYP</th>
+              <th class="px-4 py-2.5">AT-HWNR</th>
+              <th class="px-4 py-2.5">EP-TSNR</th>
+              <th class="px-4 py-2.5"></th>
             </tr>
           </thead>
           <tbody>
             {#each filtered as row (row.hwnr + "|" + row.sgTyp)}
-              <tr class="border-b border-divider/50 hover:bg-elevated">
-                <td class="px-2 py-1.5 font-mono text-foreground">{row.hwnr}</td>
-                <td class="px-2 py-1.5 font-mono text-foreground">{row.sgTyp}</td>
-                <td class="px-2 py-1.5 font-mono text-muted">
+              <tr class="group border-t border-divider hover:bg-elevated/60">
+                <td class="px-4 py-2.5 font-mono tabular-nums text-foreground">{row.hwnr}</td>
+                <td class="px-4 py-2.5"><span class="rounded-md bg-elevated px-1.5 py-0.5 font-mono text-[12px] text-foreground">{row.sgTyp}</span></td>
+                <td class="px-4 py-2.5 font-mono tabular-nums text-muted">
                   {row.atHwnr === "0000000" ? "—" : row.atHwnr}
                 </td>
-                <td class="px-2 py-1.5 font-mono text-muted">
+                <td class="px-4 py-2.5 font-mono tabular-nums text-muted">
                   {row.epTsnr === "0000000" ? "—" : row.epTsnr}
                 </td>
-                <td class="px-2 py-1.5 text-right">
+                <td class="px-4 py-2 text-right">
                   <button
-                    class="rounded border border-rule px-2 py-0.5 text-xs text-muted hover:border-accent hover:bg-elevated hover:text-foreground"
+                    class="rounded-md px-2.5 py-1 text-[12px] font-medium text-accent opacity-60 transition hover:bg-accent/10 group-hover:opacity-100 focus:opacity-100"
                     onclick={() => pick(row.hwnr)}
                   >
                     Plan →
@@ -160,16 +181,19 @@
             {/each}
           </tbody>
         </table>
-        {#if query.trim() === "" && totalRows > 50}
-          <p class="mt-2 text-xs text-faint">
-            Showing first 50 of {totalRows.toLocaleString()} — type to filter.
-          </p>
-        {:else if filtered.length >= 200}
-          <p class="mt-2 text-xs text-faint">
-            Showing first 200 — narrow the query for a full listing.
-          </p>
-        {/if}
       {/if}
+      <div class="flex flex-wrap justify-between gap-2 border-t border-divider px-4 py-2 text-[11px] text-faint">
+        <span>
+          {#if query.trim() === "" && totalRows > filtered.length}
+            Showing {filtered.length} of {totalRows.toLocaleString()}, type to filter
+          {:else if filtered.length >= 200}
+            Showing the first 200, narrow the search
+          {:else}
+            {filtered.length.toLocaleString()} {filtered.length === 1 ? "row" : "rows"}
+          {/if}
+        </span>
+        <span class="tabular-nums">{distinctHwnrs.toLocaleString()} HWNRs · {distinctSgTyps.toLocaleString()} SG variants</span>
+      </div>
     </div>
   {/if}
 </div>

@@ -1,5 +1,6 @@
 {
   "name": "@emdzej/probe-ediabas",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "type": "module",
   "description": "Main EdiabasX library: load BMW PRG/GRP files, run BEST2 jobs against a configured transport, get back grouped result sets.",
@@ -16,6 +17,7 @@
     }
   },
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

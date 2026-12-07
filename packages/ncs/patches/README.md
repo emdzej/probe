@@ -49,5 +49,4 @@ writeFileSync('out.ncsxpatch.yaml', serializePatch(patch));
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](../../LICENSE) — free for personal,
-research, and hobby use.
+[GNU AGPL-3.0](LICENSE), with the attribution terms in [NOTICE.md](NOTICE.md). A commercial licence is available for use the AGPL does not suit (closed source, hosted without publishing source): see [COMMERCIAL.md](https://github.com/emdzej/probe/blob/main/COMMERCIAL.md).

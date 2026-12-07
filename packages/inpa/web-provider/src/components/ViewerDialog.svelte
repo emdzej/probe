@@ -44,7 +44,7 @@
 
 {#if viewer}
   <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-[2px] dark:bg-black/60"
     role="presentation"
   >
     <!-- Backdrop button absorbs clicks outside the dialog so a stray
@@ -57,12 +57,12 @@
       onclick={close}
     ></button>
     <div
-      class="relative flex max-h-[80vh] w-full max-w-3xl flex-col rounded border border-rule bg-surface shadow-xl"
+      class="relative flex max-h-[80vh] w-full max-w-3xl flex-col rounded-2xl border border-divider bg-surface shadow-lift"
       role="dialog"
       aria-modal="true"
       tabindex="-1"
     >
-      <header class="flex items-center justify-between border-b border-divider px-4 py-2">
+      <header class="flex items-center justify-between border-b border-divider px-5 py-3.5">
         <h2 class="text-sm font-semibold text-foreground">
           {viewer.title || viewer.fileName}
         </h2>

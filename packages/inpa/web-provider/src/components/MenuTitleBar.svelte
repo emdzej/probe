@@ -29,7 +29,7 @@
 </script>
 
 {#if title}
-  <div class="border-t border-divider bg-surface px-3 py-1 text-xs font-medium uppercase tracking-wider text-muted">
+  <div class="bg-surface px-4 pb-0 pt-2 text-[11px] font-semibold uppercase tracking-wider text-faint">
     {title}
   </div>
 {/if}

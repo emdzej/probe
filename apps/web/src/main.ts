@@ -1,3 +1,6 @@
+// Bundled fonts (OFL-1.1): no CDN, so the dongle build works offline.
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
 import "./app.css";
 import { mount } from "svelte";
 import Shell from "./Shell.svelte";

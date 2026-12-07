@@ -32,6 +32,12 @@ importers:
 
   apps/cli:
     dependencies:
+      '@emdzej/csfs-manifest':
+        specifier: ^0.3.0
+        version: 0.3.0
+      '@emdzej/csfs-node':
+        specifier: ^0.3.0
+        version: 0.3.0
       '@emdzej/probe-ediabas':
         specifier: workspace:*
         version: link:../../packages/ediabas/ediabas
@@ -62,6 +68,9 @@ importers:
       '@emdzej/probe-ediabas-server':
         specifier: workspace:*
         version: link:../../packages/ediabas/server
+      '@emdzej/probe-ignore':
+        specifier: workspace:*
+        version: link:../../packages/core/ignore
       '@emdzej/probe-inpa-cli-provider':
         specifier: workspace:*
         version: link:../../packages/inpa/cli-provider
@@ -195,6 +204,15 @@ importers:
       '@codemirror/view':
         specifier: ^6.44.2
         version: 6.44.2
+      '@emdzej/csfs-core':
+        specifier: ^0.3.0
+        version: 0.3.0
+      '@emdzej/csfs-fsa':
+        specifier: ^0.3.0
+        version: 0.3.0
+      '@emdzej/csfs-http':
+        specifier: ^0.3.0
+        version: 0.3.0
       '@emdzej/j2534-driver':
         specifier: ^0.3.0
         version: 0.3.0
@@ -351,12 +369,15 @@ importers:
       '@emdzej/probe-ui':
         specifier: workspace:*
         version: link:../../packages/core/ui
-      '@emdzej/probe-vfs':
-        specifier: workspace:*
-        version: link:../../packages/core/vfs
       '@emdzej/swsrs-client':
         specifier: ^0.2.2
         version: 0.2.2
+      '@fontsource-variable/inter':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/jetbrains-mono':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@lezer/highlight':
         specifier: ^1.2.5
         version: 1.2.5
@@ -529,15 +550,6 @@ importers:
         version: 4.7.9(picomatch@4.0.7)(svelte@5.60.2(@typescript-eslint/types@8.74.0))(typescript@5.9.3)
       typescript:
         specifier: ^5.6.0
-        version: 5.9.3
-
-  packages/core/vfs:
-    devDependencies:
-      '@types/node':
-        specifier: ^22.0.0
-        version: 22.20.7
-      typescript:
-        specifier: ^5.7.3
         version: 5.9.3
 
   packages/ediabas/best-decompiler:
@@ -1141,6 +1153,9 @@ importers:
 
   packages/inpa/web-provider:
     dependencies:
+      '@emdzej/csfs-core':
+        specifier: ^0.3.0
+        version: 0.3.0
       '@emdzej/probe-inpa-core':
         specifier: workspace:*
         version: link:../core
@@ -1153,9 +1168,6 @@ importers:
       '@emdzej/probe-inpa-ui-provider-core':
         specifier: workspace:*
         version: link:../ui-provider-core
-      '@emdzej/probe-vfs':
-        specifier: workspace:*
-        version: link:../../core/vfs
     devDependencies:
       '@tsconfig/svelte':
         specifier: ^5.0.4
@@ -2157,6 +2169,26 @@ packages:
   '@codemirror/view@6.44.2':
     resolution: {integrity: sha512-7yxTh7+iCbxIV9QCJAVlkYjWV/TCHD0zmLIaIR3NOb47YpCWwVUuFUnHwkRC3z+8cXNgeJzrCy4QtlR3fVt5kg==}
 
+  '@emdzej/csfs-core@0.3.0':
+    resolution: {integrity: sha512-iz/io4LGx+sA9ozHDd/ljrw2ZLN/rSbl4wZiFCuZCTVwlxYfoUk0okSdcHDvT+Y9Fg6wX5Z0SeAgUzNF6qDqjg==}
+    engines: {node: '>=22'}
+
+  '@emdzej/csfs-fsa@0.3.0':
+    resolution: {integrity: sha512-qw786ifR/N0nF8txCRk9Z4bb0k6VRbMiA9zWThXQjBtUP/wupkklOJcPtihRKUhxrqcDP0t4cAX1ta+kquKKTA==}
+    engines: {node: '>=22'}
+
+  '@emdzej/csfs-http@0.3.0':
+    resolution: {integrity: sha512-nu+NC0eUpKfez2BH0Vqp72Nm+ANwAGNltmAzQfbKfsf/65FO2hfmi0IpEIWsO7opkIKnT8yUoI4p/KinoJfN3w==}
+    engines: {node: '>=22'}
+
+  '@emdzej/csfs-manifest@0.3.0':
+    resolution: {integrity: sha512-kM+ZtrBauWTXnHKZ8/Hkju+s1ixJbJZgj2g9ehgJ0XB1bmkmRJdYrAQBrSZfBgGF798sEv8MiVGVXDj5KVAJZA==}
+    engines: {node: '>=22'}
+
+  '@emdzej/csfs-node@0.3.0':
+    resolution: {integrity: sha512-aM4rEfUkkuKTpGdXKGSDIU0c//QPUJriRuL69DEktwck/uUqGcEGZH78BHunSEmKZrZQvPThhbqNcqxRevczEQ==}
+    engines: {node: '>=22'}
+
   '@emdzej/j2534-core@0.3.0':
     resolution: {integrity: sha512-w4mcWWRToceEzWGwEj1kyiQpItaN0n4PHnvrPuxs5iBKv/reqjiGXNkm0BLn02Zlx9Yn2erxzHgrXCNsT0b0Pg==}
 
@@ -2513,6 +2545,12 @@ packages:
   '@eslint/plugin-kit@0.4.1':
     resolution: {integrity: sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+
+  '@fontsource-variable/inter@5.3.1':
+    resolution: {integrity: sha512-McJ04rv2/XRd98ijTMKdCTKTDn3DLEiKQ3ZwZ2/DZ+SZPLDVyBkmECYEOV322SwIljiiUzis+IZ6NxZ7+bUPQQ==}
+
+  '@fontsource-variable/jetbrains-mono@5.3.1':
+    resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -6658,6 +6696,25 @@ snapshots:
       style-mod: 4.1.5
       w3c-keyname: 2.2.8
 
+  '@emdzej/csfs-core@0.3.0': {}
+
+  '@emdzej/csfs-fsa@0.3.0':
+    dependencies:
+      '@emdzej/csfs-core': 0.3.0
+
+  '@emdzej/csfs-http@0.3.0':
+    dependencies:
+      '@emdzej/csfs-core': 0.3.0
+      '@emdzej/csfs-manifest': 0.3.0
+
+  '@emdzej/csfs-manifest@0.3.0':
+    dependencies:
+      '@emdzej/csfs-core': 0.3.0
+
+  '@emdzej/csfs-node@0.3.0':
+    dependencies:
+      '@emdzej/csfs-core': 0.3.0
+
   '@emdzej/j2534-core@0.3.0':
     dependencies:
       '@emdzej/j2534-types': 0.3.0
@@ -6884,6 +6941,10 @@ snapshots:
     dependencies:
       '@eslint/core': 0.17.0
       levn: 0.4.1
+
+  '@fontsource-variable/inter@5.3.1': {}
+
+  '@fontsource-variable/jetbrains-mono@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -7611,6 +7672,14 @@ snapshots:
       magic-string: 0.30.21
     optionalDependencies:
       vite: 5.4.21(@types/node@22.20.7)(terser@5.51.4)
+
+  '@vitest/mocker@3.2.7(vite@5.4.21(@types/node@25.9.12)(terser@5.51.4))':
+    dependencies:
+      '@vitest/spy': 3.2.7
+      estree-walker: 3.0.3
+      magic-string: 0.30.21
+    optionalDependencies:
+      vite: 5.4.21(@types/node@25.9.12)(terser@5.51.4)
 
   '@vitest/mocker@5.1.2(vite@7.3.8(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))':
     dependencies:
@@ -10325,7 +10394,7 @@ snapshots:
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/expect': 3.2.7
-      '@vitest/mocker': 3.2.7(vite@5.4.21(@types/node@22.20.7)(terser@5.51.4))
+      '@vitest/mocker': 3.2.7(vite@5.4.21(@types/node@25.9.12)(terser@5.51.4))
       '@vitest/pretty-format': 3.2.7
       '@vitest/runner': 3.2.7
       '@vitest/snapshot': 3.2.7

@@ -6,8 +6,9 @@
  *   - `bm` is a `$state` object holding connection status, progress,
  *     last error, plus the last integrity report so the view can
  *     render pass/fail per blob.
- *   - `connectBootmode()` / `disconnectBootmode()` manage the Web
- *     Serial port + `WebBootmodeTransport` lifecycle.
+ *   - There is no connect of its own: each operation borrows the header
+ *     cable's line (shared/broker.ts lease; EDIABAS pauses) at the chosen
+ *     baud, and `releaseBootmode()` hands it back when the view is left.
  *   - `probeBootmodeSession()` / `readBootmodeFlash()` /
  *     `writeBootmodeFlash()` wrap the package's transport-injected
  *     session functions.
@@ -26,8 +27,8 @@ import {
 } from "@emdzej/probe-nfs-bootmode";
 import { WebBootmodeTransport } from "./bootmode-transport";
 import { createWebBundleLoader } from "./bootmode-bundle-loader";
-import { isEmbedded, embeddedEndpoints } from "./embedded";
-import { broker, type RawOpen } from "../../../shared/broker";
+import { isEmbedded } from "./embedded";
+import { broker, setLineActivity, type KLine, type RawOpen } from "../../../shared/broker";
 import type { RawLease } from "@emdzej/probe-session";
 import { RpcUartTransport, UartRevokedError } from "./rpc-uart-transport";
 
@@ -60,9 +61,12 @@ export const bm: BmSessionState = $state({
 // the Web Serial-backed `WebBootmodeTransport` or the dongle-path
 // `RpcBootmodeTransport` adapter can live here interchangeably.
 let activeTransport: BootmodeTransport | null = null;
-let activeRpc: RpcUartTransport | null = null;
-/** Exclusive lease on the shared port: the EDIABAS lane is drained and the cable released while bootmode runs. */
-let activeLease: RawLease<BootmodeTransport> | null = null;
+/** The header cable's line, borrowed while bootmode runs (EDIABAS is closed meanwhile; shared/broker.ts). */
+let activeLease: RawLease | null = null;
+let activeLine: KLine | null = null;
+let activeBaud = 0;
+/** The view was left mid-operation: hand the line back once the operation ends. */
+let releaseWhenIdle = false;
 let bundleLoader: BundleLoader = createWebBundleLoader();
 
 /**
@@ -122,144 +126,130 @@ export function isWebSerialSupported(): boolean {
 
 // ── connection lifecycle ───────────────────────────────────────────
 
-export interface ConnectBootmodeOptions {
-  /** Baud rate for the K-line link. Default 19200 (matches CLI default). */
-  baudRate?: number;
-  /** Cable echoes TX bytes back on RX. Default true. */
-  hasAdapterEcho?: boolean;
-}
-
-export async function connectBootmode(opts: ConnectBootmodeOptions = {}): Promise<void> {
-  bm.status = { kind: "connecting" };
-  bm.lastError = null;
-  const baud = opts.baudRate ?? 19200;
-
-  try {
-    if (!isEmbedded && !isWebSerialAvailable()) {
-      bm.status = { kind: "error", message: "Web Serial not available" };
-      return;
-    }
-    let label = "K-line";
-    /* The lease drains the EDIABAS lane and releases the cable (see shared/broker.ts) before `open` runs, so a
-       connected diagnostic session cannot fight bootmode for the wire. */
-    const raw: RawOpen = {
-      async open() {
-        if (isEmbedded) {
-          /* Dongle path: RpcUartTransport with `consumeEcho: true` so the firmware strips the K-line half-duplex
-             echo; `exclusive: true` because a stray dashboard job would fight over the same wire. */
-          const { uartWsUrl } = embeddedEndpoints();
-          const rpc = new RpcUartTransport({
-            wsUrl: uartWsUrl,
-            exclusive: true,
-            consumeEcho: true,
-            onRevoked: (by) => {
-              bm.status = { kind: "error", message: `K-line taken by ${by}` };
-            },
-          });
-          await rpc.configure({ baudRate: baud, dataBits: 8, parity: "none", stopBits: 1 });
-          const transport = new RpcBootmodeTransport(rpc);
-          await transport.open();
-          activeRpc = rpc;
-          label = "dongle K-line";
-          return { transport, close: () => transport.close() };
-        }
-        /* Browser path: port picker + WebBootmodeTransport with the echo-verify layer above Web Serial. */
-        const serial = (navigator as unknown as { serial: { requestPort(): Promise<PortHandle> } }).serial;
-        const port = await serial.requestPort();
-        const transport = new WebBootmodeTransport(port, {
-          baudRate: baud,
-          hasAdapterEcho: opts.hasAdapterEcho ?? true,
-        });
-        await transport.open();
-        const info = port.getInfo?.();
-        if (info?.usbVendorId !== undefined) {
-          label = `USB ${info.usbVendorId.toString(16).padStart(4, "0")}:${(info.usbProductId ?? 0).toString(16).padStart(4, "0")}`;
-        }
-        return { transport, close: () => transport.close() };
+/** Bootmode transport on the borrowed line at `baud` 8N1. */
+async function openOn(line: KLine, baud: number, hasAdapterEcho = true): Promise<BootmodeTransport> {
+  if (line.kind === "dongle") {
+    /* `consumeEcho: true`: the firmware strips the K-line half-duplex echo; `exclusive: true` because a stray
+       dashboard job would fight over the same wire. */
+    const rpc = new RpcUartTransport({
+      wsUrl: line.uartWsUrl,
+      exclusive: true,
+      consumeEcho: true,
+      onRevoked: (by) => {
+        bm.status = { kind: "error", message: `K-line taken by ${by}` };
       },
-    };
-    const lease = await broker.lease<BootmodeTransport>("bootmode", raw);
-    activeLease = lease;
-    activeTransport = lease.transport;
-    bm.status = { kind: "connected", portInfo: label, baud };
-  } catch (err) {
-    if (err instanceof DOMException && err.name === "NotFoundError") {
-      bm.status = { kind: "disconnected" };
-      return;
-    }
-    const message = err instanceof UartRevokedError
-      ? `K-line revoked by ${err.by}`
-      : (err as Error).message;
-    bm.status = { kind: "error", message };
+    });
+    await rpc.configure({ baudRate: baud, dataBits: 8, parity: "none", stopBits: 1 });
+    const t = new RpcBootmodeTransport(rpc);
+    await t.open();
+    return t;
   }
+  /* Header's Web Serial port, with the echo-verify layer for K+DCAN cables. */
+  const t = new WebBootmodeTransport(line.port as unknown as PortHandle, { baudRate: baud, hasAdapterEcho });
+  await t.open();
+  return t;
 }
 
-export async function disconnectBootmode(): Promise<void> {
-  if (activeLease) {
-    try {
-      await activeLease.release(); // closes the transport and resumes the lane
-    } catch {
-      /* best effort */
-    }
-    activeLease = null;
+/**
+ * Borrow the header's cable (no Connect button of our own) and make sure it runs at `baud`. A baud change reopens
+ * the transport on the same line without giving it back.
+ */
+async function ensureLine(baud: number): Promise<BootmodeTransport> {
+  if (activeTransport && activeLine && activeBaud === baud) return activeTransport;
+  if (activeTransport && activeLine) {
+    await activeTransport.close();
+    activeTransport = await openOn(activeLine, baud);
+    activeBaud = baud;
+    bm.status = { kind: "connected", portInfo: lineLabel(), baud };
+    return activeTransport;
   }
-  activeTransport = null;
-  activeRpc = null;
+  bm.status = { kind: "connecting" };
+  const raw: RawOpen = {
+    by: "Bootmode",
+    async open(line) {
+      activeLine = line;
+      activeTransport = await openOn(line, baud);
+      activeBaud = baud;
+      return { transport: null, close: () => activeTransport?.close() };
+    },
+    revoke: () => dropLine(),
+    busy: () => bm.busy,
+  };
+  try {
+    activeLease = await broker.lease("bootmode", raw);
+  } catch (err) {
+    activeTransport = null;
+    activeLine = null;
+    const message = err instanceof UartRevokedError ? `K-line revoked by ${err.by}` : (err as Error).message;
+    bm.status = { kind: "error", message };
+    throw new Error(message);
+  }
+  bm.status = { kind: "connected", portInfo: lineLabel(), baud };
+  return activeTransport!;
+}
+
+function lineLabel(): string {
+  return isEmbedded ? "dongle K-line" : "header cable";
+}
+
+async function dropLine(): Promise<void> {
+  const l = activeLease;
+  activeLease = null;
+  releaseWhenIdle = false;
   bm.status = { kind: "disconnected" };
   bm.progress = null;
+  try {
+    await l?.release(); // closes the transport, then EDIABAS reconnects on the same line
+  } catch {
+    /* best effort */
+  }
+  activeTransport = null;
+  activeLine = null;
+  activeBaud = 0;
+}
+
+/** Hand the line back to EDIABAS (view left). Waits for a running operation to finish first. */
+export async function releaseBootmode(): Promise<void> {
+  if (bm.busy) {
+    releaseWhenIdle = true;
+    return;
+  }
+  await dropLine();
+}
+
+/** One operation on the borrowed line at `baud`; errors land in `bm.lastError`. */
+async function run<T>(baud: number, op: (cfg: BootmodeSessionConfig) => Promise<T>): Promise<T | null> {
+  bm.busy = true;
+  bm.lastError = null;
+  bm.progress = null;
+  try {
+    const transport = await ensureLine(baud);
+    setLineActivity(true);
+    return await op({ transport, bundle: bundleLoader });
+  } catch (err) {
+    bm.lastError = (err as Error).message;
+    return null;
+  } finally {
+    bm.busy = false;
+    setLineActivity(false);
+    if (releaseWhenIdle) void dropLine();
+  }
 }
 
 function onProgress(p: BootmodeProgress): void {
   bm.progress = { ...p };
 }
 
-function requireTransport(): BootmodeTransport {
-  if (!activeTransport) {
-    throw new Error("bootmode: not connected — call connectBootmode() first");
-  }
-  return activeTransport;
-}
-
-function baseCfg(): BootmodeSessionConfig {
-  return {
-    transport: requireTransport(),
-    bundle: bundleLoader,
-  };
-}
-
 // ── operations ─────────────────────────────────────────────────────
 
-/** Run the BSL handshake + comms probe. Does NOT close the transport. */
-export async function probeBootmodeSession(): Promise<boolean> {
-  if (!activeTransport) return false;
-  bm.busy = true;
-  bm.lastError = null;
-  bm.progress = null;
-  try {
-    const result = await pkgProbe(baseCfg(), onProgress);
-    return result.ready;
-  } catch (err) {
-    bm.lastError = (err as Error).message;
-    return false;
-  } finally {
-    bm.busy = false;
-  }
+/** Run the BSL handshake + comms probe at `baud`. Keeps the line. */
+export async function probeBootmodeSession(baud: number): Promise<boolean> {
+  return (await run(baud, async (cfg) => (await pkgProbe(cfg, onProgress)).ready)) ?? false;
 }
 
 /** Read the full 512 KB flash image. Returns null on error. */
-export async function readBootmodeFlash(): Promise<Uint8Array | null> {
-  if (!activeTransport) return null;
-  bm.busy = true;
-  bm.lastError = null;
-  bm.progress = null;
-  try {
-    return await pkgReadFullFlash(baseCfg(), onProgress);
-  } catch (err) {
-    bm.lastError = (err as Error).message;
-    return null;
-  } finally {
-    bm.busy = false;
-  }
+export async function readBootmodeFlash(baud: number): Promise<Uint8Array | null> {
+  return run(baud, (cfg) => pkgReadFullFlash(cfg, onProgress));
 }
 
 export interface WriteBootmodeFlashOptions {
@@ -272,21 +262,11 @@ export interface WriteBootmodeFlashOptions {
  * skip the post-write readback compare.
  */
 export async function writeBootmodeFlash(
+  baud: number,
   image: Uint8Array,
   opts: WriteBootmodeFlashOptions = {},
 ): Promise<{ verified: boolean } | null> {
-  if (!activeTransport) return null;
-  bm.busy = true;
-  bm.lastError = null;
-  bm.progress = null;
-  try {
-    return await pkgWriteFullFlash(image, baseCfg(), { skipVerify: opts.skipVerify }, onProgress);
-  } catch (err) {
-    bm.lastError = (err as Error).message;
-    return null;
-  } finally {
-    bm.busy = false;
-  }
+  return run(baud, (cfg) => pkgWriteFullFlash(image, cfg, { skipVerify: opts.skipVerify }, onProgress));
 }
 
 /**

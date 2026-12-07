@@ -90,12 +90,12 @@
 
 {#if dialog}
   <div
-    class="fixed inset-0 z-30 flex items-center justify-center bg-black/70 backdrop-blur-sm"
+    class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-[2px] dark:bg-black/60"
     role="dialog"
     aria-modal="true"
   >
-    <div class="w-full max-w-md rounded border border-rule bg-surface shadow-2xl">
-      <header class="border-b border-divider px-4 py-3">
+    <div class="w-full max-w-md rounded-2xl border border-divider bg-surface shadow-lift">
+      <header class="border-b border-divider px-5 py-3.5">
         <h2 class="text-sm font-bold uppercase tracking-wider text-muted">
           {isErrorDialog ? "EDIABAS connection failed" : "EDIABAS connection"}
         </h2>
@@ -108,7 +108,7 @@
 
       {#if isErrorDialog}
         <section class="space-y-3 px-4 py-4 text-sm text-muted">
-          <p class="rounded border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/40 p-3 text-xs text-red-800 dark:text-red-300">
+          <p class="rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/40 p-3 text-xs text-red-800 dark:text-red-300">
             {dialog.text}
           </p>
           <p class="text-xs text-faint">
@@ -120,24 +120,24 @@
           </p>
         </section>
 
-        <footer class="flex items-center justify-end gap-2 border-t border-divider bg-elevated/50 px-4 py-2">
+        <footer class="flex items-center justify-end gap-2 border-t border-divider bg-elevated/40 px-5 py-3">
           <button
             type="button"
-            class="rounded px-3 py-1 text-sm text-red-700 hover:bg-red-100 hover:text-red-900 dark:text-red-400 dark:hover:bg-red-900/40 dark:hover:text-red-300"
+            class="rounded-lg px-3 py-1.5 text-sm text-red-700 hover:bg-red-100 hover:text-red-900 dark:text-red-400 dark:hover:bg-red-900/40 dark:hover:text-red-300"
             onclick={stopScript}
           >
             Stop script
           </button>
           <button
             type="button"
-            class="rounded px-3 py-1 text-sm text-muted hover:bg-elevated hover:text-foreground"
+            class="rounded-lg px-3 py-1.5 text-sm text-muted hover:bg-elevated hover:text-foreground"
             onclick={continueAnyway}
           >
             Continue
           </button>
           <button
             type="button"
-            class="rounded bg-accent px-4 py-1 text-sm font-medium text-zinc-950 hover:bg-accent-muted"
+            class="rounded-lg bg-accent px-4 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-accent-muted"
             onclick={retry}
           >
             Retry
@@ -182,16 +182,16 @@
             </span>
           </div>
           {#if connection.errorMessage}
-            <p class="rounded border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/40 p-2 text-xs text-red-800 dark:text-red-300">
+            <p class="rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/40 p-2 text-xs text-red-800 dark:text-red-300">
               {connection.errorMessage}
             </p>
           {/if}
         </section>
 
-        <footer class="flex items-center justify-between gap-2 border-t border-divider bg-elevated/50 px-4 py-2">
+        <footer class="flex items-center justify-between gap-2 border-t border-divider bg-elevated/40 px-5 py-3">
           <button
             type="button"
-            class="rounded border border-rule px-3 py-1 text-xs text-muted hover:border-rule"
+            class="rounded-lg border border-rule px-3 py-1 text-xs text-muted hover:border-rule"
             onclick={openSettings}
           >
             Settings…
@@ -199,7 +199,7 @@
           <div class="flex gap-2">
             <button
               type="button"
-              class="rounded px-3 py-1 text-sm text-muted hover:bg-elevated hover:text-foreground"
+              class="rounded-lg px-3 py-1.5 text-sm text-muted hover:bg-elevated hover:text-foreground"
               onclick={skip}
             >
               Skip

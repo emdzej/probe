@@ -1,5 +1,6 @@
 {
   "name": "@emdzej/probe-inpa-tui",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "description": "Terminal UI renderer for INPA runtime using ink",
   "type": "module",
@@ -12,6 +13,7 @@
     }
   },
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

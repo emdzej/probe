@@ -1,5 +1,6 @@
 {
   "name": "@emdzej/probe-ediabas-wasm",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "type": "module",
   "description": "Host for probe-ediabas.wasm (the canonical C BEST/2 VM): runs jobs through the suspension protocol over any EdiabasInterface.",
@@ -12,6 +13,7 @@
     }
   },
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

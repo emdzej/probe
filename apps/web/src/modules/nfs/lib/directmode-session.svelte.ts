@@ -2,10 +2,10 @@ import {
   WebSerialTransport,
   Ds2Session,
   sendFastInit,
-  type WebSerialPortLike,
   type Ds2SessionOptions,
   type SerialTransport,
 } from "@emdzej/probe-ediabas-interface-serial";
+import type { RawLease } from "@emdzej/probe-session";
 import {
   probe,
   readFlash,
@@ -17,7 +17,8 @@ import {
   type EcuVariant,
   type FlashMode,
 } from "@emdzej/probe-nfs-directmode";
-import { isEmbedded, embeddedEndpoints } from "./embedded";
+import { isEmbedded } from "./embedded";
+import { broker, setLineActivity, type KLine, type RawOpen } from "../../../shared/broker";
 import { RpcUartTransport, UartRevokedError } from "./rpc-uart-transport";
 
 export type DmConnectionStatus =
@@ -43,34 +44,27 @@ export const dm: DmSessionState = $state({
 });
 
 /**
- * Module-scope handles for the active transport chain. Both live
- * outside the reactive state — proxying a class instance breaks
- * `this` bindings inside its methods.
- *
- * `activePort` is only used on the Web Serial path (we hold it so
- * we can close it on disconnect); the dongle path leaves it null.
+ * The line borrowed from the header cable (shared/broker.ts) and the DS2 transport on it. Both live outside the
+ * reactive state: proxying a class instance breaks `this` bindings inside its methods.
  */
-let activePort: WebSerialPortLike | null = null;
-let activeSerial: SerialTransport | null = null;
-/* Typed as the concrete local class so `close()` is reachable —
-   `DirectModeTransport` (the flash package's interface) is
-   intentionally narrow (transact / reconfigureBaud /
-   setSessionTimeout) and doesn't include a close hook. */
+let lease: RawLease | null = null;
 let activeTransport: Ds2DirectModeTransport | null = null;
+/** The view was left mid-operation: hand the line back once the operation ends. */
+let releaseWhenIdle = false;
+const BY = "Direct DS2";
 
 /**
  * DS2-backed `DirectModeTransport` implementation. Takes a bare
  * `SerialTransport` and layers the DS2 session (framing + timing) on
  * top. Two callers today:
  *
- *   • Web Serial path — `WebSerialTransport` around a
- *     `navigator.serial.requestPort()`-selected FTDI K+DCAN cable.
+ *   • Web Serial path — `WebSerialTransport` around the port the
+ *     header cable opened (lent through the broker, no second picker).
  *   • Dongle path (embedded) — `RpcUartTransport` around the Bimmerz
  *     Box's `/rpc/uart/0` WebSocket.
  *
- * Both are constructed here so the mode-switching lives in
- * `connectDirectmode()` below rather than being pushed into the
- * transport class itself.
+ * Both are built in `serialFor()` below rather than in the transport
+ * class itself.
  */
 class Ds2DirectModeTransport implements DirectModeTransport {
   private readonly serial: SerialTransport;
@@ -169,86 +163,91 @@ export function isWebSerialSupported(): boolean {
   return isEmbedded || isWebSerialAvailable();
 }
 
-export async function connectDirectmode(): Promise<void> {
-  dm.status = { kind: "connecting" };
-  dm.lastError = null;
-
-  try {
-    if (isEmbedded) {
-      /* Dongle path — build the byte-pipe against `/rpc/uart/0`.
-         Exclusive: true because a stray dashboard tab issuing an
-         ediabasx `job` would fight for the same physical wire. The
-         firmware refuses the cooperative open in that case, which
-         surfaces here as a rejected `uart.open`. */
-      const { uartWsUrl } = embeddedEndpoints();
-      const serial: SerialTransport = new RpcUartTransport({
-        wsUrl: uartWsUrl,
-        exclusive: true,
-        /* DS2 expects to see the K-line echo on rx (hasAdapterEcho:
-           true in the session opts); leave consumeEcho at its
-           default false so the firmware forwards the echo bytes
-           unchanged. */
-        consumeEcho: false,
-        onRevoked: (by) => {
-          dm.status = { kind: "error", message: `K-line taken by ${by}` };
-        },
-      });
-      const transport = new Ds2DirectModeTransport(serial);
-      await transport.open();
-      activeSerial = serial;
-      activeTransport = transport;
-      dm.status = { kind: "connected", portInfo: "dongle K-line" };
-      return;
-    }
-
-    /* Browser path — pop the port picker and wrap the granted port
-       in a WebSerialTransport. */
-    if (!isWebSerialAvailable()) {
-      dm.status = { kind: "error", message: "Web Serial not available" };
-      return;
-    }
-    const serial = (navigator as unknown as { serial: { requestPort(): Promise<WebSerialPortLike> } }).serial;
-    const port = await serial.requestPort();
-    const webTransport = new WebSerialTransport(port);
-    const transport = new Ds2DirectModeTransport(webTransport);
-    await transport.open();
-    activePort = port;
-    activeSerial = webTransport;
-    activeTransport = transport;
-    const info = (port as unknown as { getInfo?: () => { usbVendorId?: number; usbProductId?: number } }).getInfo?.();
-    const label = info?.usbVendorId !== undefined
-      ? `USB ${info.usbVendorId.toString(16).padStart(4, "0")}:${(info.usbProductId ?? 0).toString(16).padStart(4, "0")}`
-      : "K-line";
-    dm.status = { kind: "connected", portInfo: label };
-  } catch (err) {
-    if (err instanceof DOMException && err.name === "NotFoundError") {
-      /* User cancelled the port picker — silent revert to idle. */
-      dm.status = { kind: "disconnected" };
-      return;
-    }
-    const message = err instanceof UartRevokedError
-      ? `K-line revoked by ${err.by}`
-      : (err as Error).message;
-    dm.status = { kind: "error", message };
-  }
+function serialFor(line: KLine): SerialTransport {
+  if (line.kind === "webserial") return new WebSerialTransport(line.port);
+  /* Dongle: byte pipe on `/rpc/uart/0`, exclusive so a stray ediabasx job cannot fight for the wire. DS2 expects
+     the K-line echo on rx (hasAdapterEcho), so the firmware forwards it unchanged (consumeEcho: false). */
+  return new RpcUartTransport({
+    wsUrl: line.uartWsUrl,
+    exclusive: true,
+    consumeEcho: false,
+    onRevoked: (by) => {
+      dm.status = { kind: "error", message: `K-line taken by ${by}` };
+    },
+  });
 }
 
-export async function disconnectDirectmode(): Promise<void> {
-  if (activeTransport) {
-    try { await activeTransport.close(); } catch { /* best-effort */ }
+/**
+ * Borrow the header's cable for raw DS2: EDIABAS closes, the same port (or the dongle UART) opens at 9600 8E1.
+ * There is no Connect button of our own: the header's connection is the only one.
+ */
+async function ensureLine(): Promise<Ds2DirectModeTransport> {
+  if (activeTransport) return activeTransport;
+  dm.status = { kind: "connecting" };
+  const raw: RawOpen = {
+    by: BY,
+    async open(line) {
+      const transport = new Ds2DirectModeTransport(serialFor(line));
+      await transport.open();
+      activeTransport = transport;
+      return { transport, close: () => transport.close() };
+    },
+    revoke: () => dropLine(),
+    busy: () => dm.busy,
+  };
+  try {
+    lease = await broker.lease("directmode", raw);
+  } catch (err) {
     activeTransport = null;
+    const message = err instanceof UartRevokedError ? `K-line revoked by ${err.by}` : (err as Error).message;
+    dm.status = { kind: "error", message };
+    throw new Error(message);
   }
-  /* Ds2DirectModeTransport.close() already closes the SerialTransport
-     it wraps (both Web Serial and RpcUart do the right thing there);
-     nulling here is enough. */
-  activeSerial = null;
-  if (activePort) {
-    try { await (activePort as unknown as { close?: () => Promise<void> }).close?.(); } catch { /* */ }
-    activePort = null;
-  }
+  dm.status = { kind: "connected", portInfo: isEmbedded ? "dongle K-line" : "header cable" };
+  return activeTransport!;
+}
+
+async function dropLine(): Promise<void> {
+  const l = lease;
+  lease = null;
+  activeTransport = null;
+  releaseWhenIdle = false;
   dm.status = { kind: "disconnected" };
   dm.probeResult = null;
   dm.progress = null;
+  try {
+    await l?.release(); // closes the transport, then EDIABAS reconnects on the same line
+  } catch {
+    /* best effort */
+  }
+}
+
+/** Hand the line back to EDIABAS (view left). Waits for a running operation to finish first. */
+export async function releaseDirectmode(): Promise<void> {
+  if (dm.busy) {
+    releaseWhenIdle = true;
+    return;
+  }
+  await dropLine();
+}
+
+/** One operation on the borrowed line: borrows it if needed, reports errors in `dm.lastError`. */
+async function run<T>(op: (t: Ds2DirectModeTransport) => Promise<T>): Promise<T | null> {
+  dm.busy = true;
+  dm.lastError = null;
+  dm.progress = null;
+  try {
+    const t = await ensureLine();
+    setLineActivity(true);
+    return await op(t);
+  } catch (err) {
+    dm.lastError = (err as Error).message;
+    return null;
+  } finally {
+    dm.busy = false;
+    setLineActivity(false);
+    if (releaseWhenIdle) void dropLine();
+  }
 }
 
 function onProgress(p: DirectModeProgress): void {
@@ -257,20 +256,9 @@ function onProgress(p: DirectModeProgress): void {
 
 /** `undefined` = auto-detect via the 0x0D dispatch key. */
 export async function probeEcu(forceVariant?: EcuVariant): Promise<DirectModeProbeResult | null> {
-  if (!activeTransport) return null;
-  dm.busy = true;
-  dm.lastError = null;
-  dm.progress = null;
-  try {
-    const result = await probe({ iface: activeTransport, forceVariant }, onProgress);
-    dm.probeResult = result;
-    return result;
-  } catch (err) {
-    dm.lastError = (err as Error).message;
-    return null;
-  } finally {
-    dm.busy = false;
-  }
+  const result = await run((iface) => probe({ iface, forceVariant }, onProgress));
+  if (result) dm.probeResult = result;
+  return result;
 }
 
 export async function readEcuFlash(
@@ -278,23 +266,14 @@ export async function readEcuFlash(
   readBaud?: number,
   opts?: { forceVariant?: EcuVariant; swapBytes?: boolean },
 ): Promise<Uint8Array | null> {
-  if (!activeTransport) return null;
-  dm.busy = true;
-  dm.lastError = null;
-  dm.progress = null;
-  try {
+  return run(async (iface) => {
     const { image } = await readFlash(
-      { iface: activeTransport, forceVariant: opts?.forceVariant },
+      { iface, forceVariant: opts?.forceVariant },
       { mode, readBaud, swapBytes: opts?.swapBytes },
       onProgress,
     );
     return image;
-  } catch (err) {
-    dm.lastError = (err as Error).message;
-    return null;
-  } finally {
-    dm.busy = false;
-  }
+  });
 }
 
 export async function writeEcuFlash(
@@ -302,22 +281,12 @@ export async function writeEcuFlash(
   mode: FlashMode,
   opts?: { skipVerify?: boolean; writeBaud?: number; forceVariant?: EcuVariant },
 ): Promise<DirectModeWriteResult | null> {
-  if (!activeTransport) return null;
-  dm.busy = true;
-  dm.lastError = null;
-  dm.progress = null;
-  try {
-    const result = await writeFlash(
+  return run((iface) =>
+    writeFlash(
       image,
-      { iface: activeTransport, forceVariant: opts?.forceVariant },
+      { iface, forceVariant: opts?.forceVariant },
       { mode, skipVerify: opts?.skipVerify, writeBaud: opts?.writeBaud },
       onProgress,
-    );
-    return result;
-  } catch (err) {
-    dm.lastError = (err as Error).message;
-    return null;
-  } finally {
-    dm.busy = false;
-  }
+    ),
+  );
 }

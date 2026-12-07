@@ -136,4 +136,4 @@ const sets = await ediabas.executeJob("C_S_LESEN", { params: [para] });
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](../../LICENSE).
+[GNU AGPL-3.0](LICENSE), with the attribution terms in [NOTICE.md](NOTICE.md). A commercial licence is available for use the AGPL does not suit (closed source, hosted without publishing source): see [COMMERCIAL.md](https://github.com/emdzej/probe/blob/main/COMMERCIAL.md).

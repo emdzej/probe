@@ -134,7 +134,7 @@
 
 <div class="flex min-h-0 flex-1 overflow-hidden">
   <!-- ── Sources ─────────────────────────────────────────────── -->
-  <aside class="flex h-full w-64 shrink-0 flex-col border-r border-divider bg-surface text-sm">
+  <aside class="my-3 ml-3 flex w-64 shrink-0 flex-col overflow-hidden rounded-xl border border-divider bg-surface shadow-card text-sm">
     <div class="flex flex-wrap gap-1.5 border-b border-divider p-2">
       <button type="button" class={tb} onclick={() => newDoc("inpa")} title="New INPA script (inpa.h, IPO v5)">New INPA</button>
       <button type="button" class={tb} onclick={() => newDoc("ncs")} title="New NCS Expert script (cabi.h, IPO v1 — experimental)">New NCS</button>
@@ -235,7 +235,7 @@
   </aside>
 
   <!-- ── Editor ──────────────────────────────────────────────── -->
-  <section class="flex min-w-0 flex-1 flex-col bg-base">
+  <section class="m-3 flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-divider bg-surface shadow-card">
     <!-- Tabs -->
     <div class="flex min-h-[2.25rem] items-end overflow-x-auto border-b border-divider bg-surface" role="tablist">
       {#each ws.docs as d (d.id)}
@@ -403,9 +403,9 @@
 </div>
 
 {#if saveAs}
-  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40" role="presentation" onclick={(e) => e.target === e.currentTarget && (saveAs = null)}>
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-[2px] dark:bg-black/60" role="presentation" onclick={(e) => e.target === e.currentTarget && (saveAs = null)}>
     <form
-      class="w-96 space-y-3 rounded border border-rule bg-surface p-4 text-sm shadow-xl"
+      class="w-96 space-y-3 rounded-2xl border border-divider bg-surface p-4 text-sm shadow-lift"
       onsubmit={(e) => {
         e.preventDefault();
         void confirmSaveAs();

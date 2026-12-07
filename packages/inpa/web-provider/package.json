@@ -1,5 +1,6 @@
 {
   "name": "@emdzej/probe-inpa-web-provider",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "description": "Svelte 5 UI provider + components for embedding the INPA runtime in a browser app — canvas renderer, F-key bar, dialogs, viewer modal, scriptselect picker.",
   "type": "module",
@@ -13,6 +14,7 @@
     }
   },
   "files": [
+    "NOTICE.md",
     "src"
   ],
   "scripts": {
@@ -21,7 +23,7 @@
     "typecheck": "svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
-    "@emdzej/probe-vfs": "workspace:*",
+    "@emdzej/csfs-core": "^0.3.0",
     "@emdzej/probe-inpa-core": "workspace:*",
     "@emdzej/probe-inpa-ini-parser": "workspace:*",
     "@emdzej/probe-inpa-interfaces": "workspace:*",

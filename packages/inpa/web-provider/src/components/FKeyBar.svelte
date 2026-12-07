@@ -143,46 +143,34 @@
   a slot. The keyboard path also clears stickyShift on selection so
   the two input modes stay coherent.
 -->
-<div class="grid grid-cols-[auto_repeat(10,_minmax(0,_1fr))] gap-px bg-elevated text-xs">
+<div class="grid grid-cols-[auto_repeat(10,_minmax(0,_1fr))] gap-1.5 bg-surface px-3 py-2.5 text-xs">
   <button
     type="button"
-    class="flex flex-col items-center justify-center px-3 py-2 transition"
-    class:bg-surface={!shift}
-    class:bg-accent={shift}
-    class:text-foreground={!shift}
-    class:text-white={shift}
-    class:hover:bg-elevated={!shift}
+    class="flex items-center justify-center rounded-lg border px-2.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider transition {shift
+      ? 'border-accent bg-accent text-white'
+      : 'border-divider bg-surface text-muted hover:border-accent/50 hover:text-foreground'}"
     aria-pressed={shift}
     aria-label="Toggle shift (for F11–F20)"
     title="Sticky shift — tap to arm, releases after the next F-key. Lets touch users reach F11..F20."
     onclick={() => (stickyShift = !stickyShift)}
   >
-    <span class="text-[10px] font-bold uppercase tracking-wider">
-      Shift
-    </span>
-    <span class="mt-0.5 text-[10px] uppercase tracking-wider opacity-70">
-      {shift ? "on" : "off"}
-    </span>
+    ⇧ Shift
   </button>
   {#each Array(10) as _, i (i)}
     {@const slot = slotFor(i)}
     <button
       type="button"
-      class="flex flex-col items-center justify-center px-2 py-2 text-muted transition"
-      class:bg-surface={!slot.bound}
-      class:bg-elevated={slot.bound}
-      class:hover:bg-elevated={slot.bound}
-      class:cursor-not-allowed={!slot.bound}
-      class:opacity-40={!slot.bound}
+      class="flex min-w-0 items-center gap-1.5 rounded-lg border border-divider bg-surface px-2 py-1.5 text-muted transition {slot.bound
+        ? 'hover:border-accent/50 hover:text-foreground'
+        : 'cursor-not-allowed opacity-40'}"
       onclick={() => slot.bound && selectSlot(slot.bound.itemNum)}
       disabled={!slot.bound}
+      title={slot.bound ? `${slot.label} ${slot.bound.text}` : undefined}
     >
-      <span class="text-[10px] font-bold uppercase tracking-wider text-accent">
+      <span class="shrink-0 rounded-[5px] bg-elevated px-1.5 py-px font-mono text-[11px] font-semibold text-foreground">
         {slot.label}
       </span>
-      <span class="mt-0.5 truncate font-medium text-foreground">
-        {slot.bound?.text ?? "—"}
-      </span>
+      <span class="truncate">{slot.bound?.text ?? "—"}</span>
     </button>
   {/each}
 </div>

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Shared Tailwind preset + CSS variables for the bimmerz app family — slate-based light/dark token system, per-app accent override.",
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "AGPL-3.0-only",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -15,6 +15,7 @@
     "./tokens.css": "./tokens.css"
   },
   "files": [
+    "NOTICE.md",
     "dist",
     "tokens.css"
   ],

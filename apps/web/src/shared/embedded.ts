@@ -16,9 +16,9 @@
  *     instead of `navigator.serial.requestPort()` when running
  *     embedded, so the dongle's L9637D drives the wire on our
  *     behalf. See `rpc-uart-transport.ts` for the wire protocol.
- *   • `http://<origin>/data` — VFS root (a tree of `index.json`
- *     listings, same shape `bimmerz data index` produces). The
- *     install layer mounts an `HttpDirectory` here on boot.
+ *   • `http://<origin>/data` — data root, described by one
+ *     `csfs-manifest.json` (`probe data manifest`). The data source
+ *     opens it with `@emdzej/csfs-http` on boot.
  *
  * The constant `isEmbedded` is a `define` substitution — every
  * `if (!isEmbedded)` block tree-shakes out of the embedded build,
@@ -56,3 +56,15 @@ export function embeddedEndpoints(): {
     installHttpBase: `${origin}/data`,
   };
 }
+
+/**
+ * The data location baked in at build time, if any: `PROBE_DATA_URL` (resolved against the page, so `./data` and
+ * `/data` work), else the dongle's `/data` in the embedded build. `null` = the user picks the data folder.
+ */
+export function presetDataUrl(): string | null {
+  if (__DATA_URL__) return new URL(__DATA_URL__, window.location.href).href;
+  return isEmbedded ? embeddedEndpoints().installHttpBase : null;
+}
+
+/** True when the data location is fixed at build time (no data picker in the header). */
+export const isDataPreset: boolean = __DATA_URL__ !== "" || isEmbedded;

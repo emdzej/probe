@@ -1,11 +1,13 @@
 {
   "name": "@emdzej/probe-ncs-coder",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "description": "Top-level coding orchestrator: chassis + FA + FSW/PSW edits → per-SG netto buffers ready for CODIERDATEN_SCHREIBEN.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

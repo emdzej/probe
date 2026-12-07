@@ -23,6 +23,20 @@ Packages publish under `@emdzej/probe-*`.
 
 `pnpm install && pnpm build && pnpm test`. Design record and progress: [docs/merge-analysis.md](docs/merge-analysis.md).
 
+## License
+
+PROBE is dual-licensed:
+
+- **[GNU AGPL-3.0](LICENSE)**, free. Use, change and share it, commercially too, as long as anyone who gets a modified
+  version, or uses it over a network, can get its full source under the AGPL. Keep the attribution in
+  [NOTICE.md](NOTICE.md): "Based on PROBE by Michał Jaskólski (https://emdzej.pl)".
+- **A commercial licence** for closed-source products and services: see [COMMERCIAL.md](COMMERCIAL.md).
+
+Contributions are accepted under the terms in [CONTRIBUTING.md](CONTRIBUTING.md), which keep the dual licence
+possible. The git submodules under `native/` carry the same licence. Third-party files (the MiniMon loaders in
+`packages/nfs/bootmode/bundled/`) keep their own terms. `pnpm license:sync` copies `LICENSE` and `NOTICE.md` into
+every package.
+
 ---
 
 **Designed and built in Poland by [Michał Jaskólski](https://emdzej.pl)**

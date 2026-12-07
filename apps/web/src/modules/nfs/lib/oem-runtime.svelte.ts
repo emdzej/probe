@@ -8,9 +8,9 @@
  * running handle without re-loading the IPO every time the user
  * clicks another button.
  */
+import { resolveDirectory, type CsDirectory } from "@emdzej/csfs-core";
 import { startNfsRuntime, type NfsRuntimeHandle } from "@emdzej/probe-nfs-runtime";
 import { EdiabasXProvider } from "@emdzej/probe-inpa-ediabasx-provider";
-import { drillPath, type VirtualDirectory } from "@emdzej/probe-vfs";
 import type { FlashCandidate } from "@emdzej/probe-nfs-resolver";
 import type { IEdiabas } from "@emdzej/probe-ediabas-core";
 import { app } from "./state.svelte";
@@ -47,15 +47,15 @@ export function resetOemRuntime(): void {
 }
 
 /**
- * Locate the target IPO in the SP-Daten VFS. IPOs live under
+ * Locate the target IPO in the SP-Daten tree. IPOs live under
  * `<sp-daten>/sgdat/<name>.IPO` — case-insensitive lookup handled
- * by `drillPath` + `dir.file`.
+ * by `resolveDirectory` + `dir.file`.
  */
 async function loadIpoBytes(
-  spDaten: VirtualDirectory,
+  spDaten: CsDirectory,
   ipoFileName: string,
 ): Promise<Uint8Array> {
-  const sgdat = await drillPath(spDaten, "sgdat");
+  const sgdat = await resolveDirectory(spDaten, "sgdat");
   if (!sgdat) {
     throw new Error(
       "sgdat/ directory not found under the SP-Daten root — cannot load IPO",

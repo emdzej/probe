@@ -1,11 +1,13 @@
 {
   "name": "@emdzej/probe-ediabas-interface-j2534",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "type": "module",
   "description": "SAE J2534 PassThru transport for EdiabasX via Tactrix OpenPort 2.0 — wraps @emdzej/j2534-driver as an EdiabasInterface, with frame-level integrity that K+DCAN UART bridges can't provide.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

@@ -1,7 +1,6 @@
+import { resolveDirectory, type CsDirectory } from "@emdzej/csfs-core";
 import { parseDatenFile } from "@emdzej/probe-ncs-daten";
 import type { ChassisSource } from "@emdzej/probe-ncs-chassis";
-import type { VirtualDirectory } from "@emdzej/probe-vfs";
-import { drillPath } from "@emdzej/probe-vfs";
 import { virtualDirectoryChassisSource } from "./fs-chassis-source";
 
 /**
@@ -15,34 +14,34 @@ import { virtualDirectoryChassisSource } from "./fs-chassis-source";
  * canonical subdirectory. Missing subdirectories are surfaced to the UI rather
  * than treated as hard failures.
  *
- * All directories are typed as `VirtualDirectory` from `@emdzej/probe-vfs`,
+ * All directories are typed as `CsDirectory` from `@emdzej/csfs-core`,
  * so the same code works for three backing sources:
  *
- *   • Local folder picked via `showDirectoryPicker` → `FsaDirectory`
- *   • OPFS-imported ZIP bundle → `FsaDirectory` rooted at the bundle dir
- *   • Remote install served by `bimmerz data index` → `HttpDirectory`
+ *   • Local folder picked via `showDirectoryPicker` → `@emdzej/csfs-fsa`
+ *   • OPFS-imported ZIP bundle → `@emdzej/csfs-fsa` rooted at the bundle dir
+ *   • Remote install described by `probe data manifest` → `@emdzej/csfs-http`
  */
 export interface NcsxInstall {
   /** The root the user picked / imported / mounted. */
-  root: VirtualDirectory;
+  root: CsDirectory;
 
   // ── NCSEXPER subsystem (coding) ───────────────────────────────────────────
   /** `<root>/NCSEXPER/DATEN` — chassis DATEN tree (required for coding). */
-  daten: VirtualDirectory | null;
+  daten: CsDirectory | null;
   /** `<root>/NCSEXPER/SGDAT` — per-SG BEST scripts (`.ipo` files). */
-  ncsSgdat: VirtualDirectory | null;
+  ncsSgdat: CsDirectory | null;
   /** `<root>/NCSEXPER/CFGDAT` — COAPI.INI, NCSEXPER.INI etc. */
-  ncsCfgdat: VirtualDirectory | null;
+  ncsCfgdat: CsDirectory | null;
   /** `<root>/NCSEXPER/PFL` — `.pfl` profile files. */
-  pfl: VirtualDirectory | null;
+  pfl: CsDirectory | null;
   /** `<root>/NCSEXPER/WORK` — where TRC/MAN files traditionally live. */
-  ncsWork: VirtualDirectory | null;
+  ncsWork: CsDirectory | null;
 
   // ── EDIABAS subsystem (wire / ECU access) ─────────────────────────────────
   /** `<root>/EDIABAS/Ecu` — SGBD `.prg` / `.grp` files. */
-  ediabasEcu: VirtualDirectory | null;
+  ediabasEcu: CsDirectory | null;
   /** `<root>/EDIABAS/Bin` — EDIABAS.INI + interface DLLs (not needed in browser). */
-  ediabasBin: VirtualDirectory | null;
+  ediabasBin: CsDirectory | null;
 
   // ── Derived: chassis catalogue (from BR_REF.DAT under daten) ──────────────
   /** Chassis codes listed in BR_REF.DAT, e.g. ["E36", "E46", "E60", …]. */
@@ -75,14 +74,14 @@ export function isWireReady(install: NcsxInstall): boolean {
 
 /**
  * Discover the install layout under `root`. Drills case-insensitively for each
- * canonical subdirectory via VFS's `drillPath` (so the same code handles
+ * canonical subdirectory via csfs's `resolveDirectory` (so the same code handles
  * Windows-cased dumps, rsync'd lowercased trees, and remote installs whose
- * `index.json` preserves the on-disk casing). Falls back to "the user picked
+ * the manifest preserves the on-disk casing). Falls back to "the user picked
  * NCSEXPER directly" if there's no NCSEXPER subfolder but there *is* a DATEN
  * one — convenience for folks who copy just the NCSEXPER tree.
  */
 export async function discoverNcsxInstall(
-  root: VirtualDirectory,
+  root: CsDirectory,
 ): Promise<NcsxInstall> {
   const [
     daten,
@@ -93,16 +92,15 @@ export async function discoverNcsxInstall(
     ediabasEcu,
     ediabasBin,
   ] = await Promise.all([
-    /* drillPath takes VARIADIC segments, not a slash-joined path —
-       passing "NCSEXPER/DATEN" would look for a single directory
-       literally named "NCSEXPER/DATEN". Spread the segments. */
-    drillPath(root, "NCSEXPER", "DATEN"),
-    drillPath(root, "NCSEXPER", "SGDAT"),
-    drillPath(root, "NCSEXPER", "CFGDAT"),
-    drillPath(root, "NCSEXPER", "PFL"),
-    drillPath(root, "NCSEXPER", "WORK"),
-    drillPath(root, "EDIABAS", "Ecu"),
-    drillPath(root, "EDIABAS", "Bin"),
+    /* resolveDirectory walks a slash-separated path one segment at a
+       time, each matched case-insensitively. */
+    resolveDirectory(root, "NCSEXPER/DATEN"),
+    resolveDirectory(root, "NCSEXPER/SGDAT"),
+    resolveDirectory(root, "NCSEXPER/CFGDAT"),
+    resolveDirectory(root, "NCSEXPER/PFL"),
+    resolveDirectory(root, "NCSEXPER/WORK"),
+    resolveDirectory(root, "EDIABAS/Ecu"),
+    resolveDirectory(root, "EDIABAS/Bin"),
   ]);
 
   /* Fallback: user picked NCSEXPER directly (no NCSEXPER subdir, but
@@ -113,13 +111,13 @@ export async function discoverNcsxInstall(
   let resolvedPfl = pfl;
   let resolvedNcsWork = ncsWork;
   if (!resolvedDaten) {
-    const datenDirect = await drillPath(root, "DATEN");
+    const datenDirect = await resolveDirectory(root, "DATEN");
     if (datenDirect) {
       resolvedDaten = datenDirect;
-      resolvedNcsSgdat ??= await drillPath(root, "SGDAT");
-      resolvedNcsCfgdat ??= await drillPath(root, "CFGDAT");
-      resolvedPfl ??= await drillPath(root, "PFL");
-      resolvedNcsWork ??= await drillPath(root, "WORK");
+      resolvedNcsSgdat ??= await resolveDirectory(root, "SGDAT");
+      resolvedNcsCfgdat ??= await resolveDirectory(root, "CFGDAT");
+      resolvedPfl ??= await resolveDirectory(root, "PFL");
+      resolvedNcsWork ??= await resolveDirectory(root, "WORK");
     }
   }
   /* Or: user picked the DATEN folder itself (BR_REF.DAT directly at root). */

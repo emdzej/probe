@@ -1,11 +1,13 @@
 {
   "name": "@emdzej/probe-ediabas-protocol-uds",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "type": "module",
   "description": "UDS (ISO 14229) service identifiers, NRCs, and ISO-TP framing helpers.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

@@ -468,7 +468,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
-    class="fixed inset-0 z-30 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+    class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-[2px] dark:bg-black/60"
     role="dialog"
     aria-modal="true"
     tabindex="-1"
@@ -477,13 +477,13 @@
   >
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
-      class="flex max-h-[90vh] w-full max-w-3xl flex-col rounded border border-rule bg-surface shadow-2xl"
+      class="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl border border-divider bg-surface shadow-lift"
       role="document"
       tabindex="-1"
       onclick={(e) => e.stopPropagation()}
       onkeydown={(e) => e.stopPropagation()}
     >
-      <header class="border-b border-divider px-4 py-3">
+      <header class="border-b border-divider px-5 py-3.5">
         <h2 class="text-sm font-bold uppercase tracking-wider text-muted">
           Edit FA
         </h2>
@@ -499,11 +499,11 @@
           <p class="mb-1 text-xs font-semibold uppercase tracking-wider text-faint">
             FA string
           </p>
-          <p class="break-all rounded border border-divider bg-base p-2 font-mono text-xs text-foreground">
+          <p class="break-all rounded-lg border border-divider bg-base p-2 font-mono text-xs text-foreground">
             {stagedFaString || "(empty)"}
           </p>
           {#if hasChanges}
-            <div class="mt-2 space-y-1 rounded border border-amber-500/40 bg-amber-500/10 p-2 text-xs">
+            <div class="mt-2 space-y-1 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-xs">
               {#each slotChanges as ch (ch.slot)}
                 <p>
                   <span class="font-semibold">{ch.slot}:</span>
@@ -541,13 +541,13 @@
         </div>
 
         <!-- Chassis: locked -->
-        <div class="grid grid-cols-[max-content_1fr] items-baseline gap-x-3 gap-y-1 rounded border border-divider bg-base p-2 text-xs">
+        <div class="grid grid-cols-[max-content_1fr] items-baseline gap-x-3 gap-y-1 rounded-lg border border-divider bg-base p-2 text-xs">
           <span class="text-faint uppercase tracking-wider">Chassis</span>
           <span class="font-mono text-foreground">{staged.br || "—"}</span>
         </div>
 
         <!-- Date (C_DATE / #) — dictionary from AT Z-category -->
-        <details class="rounded border border-divider bg-base" open={original.date !== staged.date}>
+        <details class="rounded-lg border border-divider bg-base" open={original.date !== staged.date}>
           <summary class="cursor-pointer px-2 py-1 text-xs">
             <span class="font-semibold uppercase tracking-wider text-faint">Date</span>
             <span class="ml-2 font-mono text-foreground">{staged.date ? `#${staged.date}` : "(none)"}</span>
@@ -560,7 +560,7 @@
             <div class="mb-2 flex items-center gap-2 text-xs">
               <span class="text-faint">Current:</span>
               {#if staged.date}
-                <span class="rounded border border-divider bg-elevated px-2 py-0.5 font-mono">#{staged.date}</span>
+                <span class="rounded-lg border border-divider bg-elevated px-2 py-0.5 font-mono">#{staged.date}</span>
                 <button
                   class="text-xs text-faint underline-offset-2 hover:text-rose-500 hover:underline disabled:opacity-40"
                   onclick={clearDate}
@@ -576,10 +576,10 @@
               type="search"
               placeholder="Search date code or month/year…"
               bind:value={dateSearch}
-              class="mb-1 w-full rounded border border-rule bg-surface px-2 py-1 text-xs text-foreground focus:border-accent focus:outline-none"
+              class="mb-1 w-full rounded-md border border-divider bg-surface px-2 py-1 text-xs text-foreground focus:border-accent focus:outline-none"
               disabled={editingDisabled}
             />
-            <ul class="max-h-[10rem] overflow-y-auto rounded border border-divider text-xs">
+            <ul class="max-h-[10rem] overflow-y-auto rounded-lg border border-divider text-xs">
               {#if filteredDates.length === 0}
                 <li class="p-2 text-faint italic">No date codes in AT for this chassis.</li>
               {:else}
@@ -593,7 +593,7 @@
                       {#if d.description}<span class="text-muted">— {d.description}</span>{:else if d.comment}<span class="text-faint italic">{d.comment}</span>{/if}
                     </span>
                     <button
-                      class="rounded border border-divider px-2 py-0.5 text-xs transition disabled:cursor-not-allowed disabled:opacity-40 {isCurrent ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'hover:border-accent hover:bg-elevated'}"
+                      class="rounded-lg border border-divider px-2 py-0.5 text-xs transition disabled:cursor-not-allowed disabled:opacity-40 {isCurrent ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'hover:border-accent hover:bg-elevated'}"
                       onclick={() => setDate(d.code)}
                       disabled={isCurrent || editingDisabled}
                     >
@@ -607,7 +607,7 @@
         </details>
 
         <!-- Type (C_TYP / *) — dictionary from AT W-category type-shape -->
-        <details class="rounded border border-divider bg-base" open={original.typ !== staged.typ}>
+        <details class="rounded-lg border border-divider bg-base" open={original.typ !== staged.typ}>
           <summary class="cursor-pointer px-2 py-1 text-xs">
             <span class="font-semibold uppercase tracking-wider text-faint">Type</span>
             <span class="ml-2 font-mono text-foreground">{staged.typ ? `*${staged.typ}` : "(none)"}</span>
@@ -620,7 +620,7 @@
             <div class="mb-2 flex items-center gap-2 text-xs">
               <span class="text-faint">Current:</span>
               {#if staged.typ}
-                <span class="rounded border border-divider bg-elevated px-2 py-0.5 font-mono">*{staged.typ}</span>
+                <span class="rounded-lg border border-divider bg-elevated px-2 py-0.5 font-mono">*{staged.typ}</span>
                 <button
                   class="text-xs text-faint underline-offset-2 hover:text-rose-500 hover:underline disabled:opacity-40"
                   onclick={clearTyp}
@@ -636,10 +636,10 @@
               type="search"
               placeholder="Search type code or description…"
               bind:value={typSearch}
-              class="mb-1 w-full rounded border border-rule bg-surface px-2 py-1 text-xs text-foreground focus:border-accent focus:outline-none"
+              class="mb-1 w-full rounded-md border border-divider bg-surface px-2 py-1 text-xs text-foreground focus:border-accent focus:outline-none"
               disabled={editingDisabled}
             />
-            <ul class="max-h-[10rem] overflow-y-auto rounded border border-divider text-xs">
+            <ul class="max-h-[10rem] overflow-y-auto rounded-lg border border-divider text-xs">
               {#if filteredTyps.length === 0}
                 <li class="p-2 text-faint italic">No type codes match.</li>
               {:else}
@@ -652,7 +652,7 @@
                       {#if t.description}<span class="text-muted">— {t.description}</span>{:else if t.comment}<span class="text-faint italic">{t.comment}</span>{/if}
                     </span>
                     <button
-                      class="rounded border border-divider px-2 py-0.5 text-xs transition disabled:cursor-not-allowed disabled:opacity-40 {isCurrent ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'hover:border-accent hover:bg-elevated'}"
+                      class="rounded-lg border border-divider px-2 py-0.5 text-xs transition disabled:cursor-not-allowed disabled:opacity-40 {isCurrent ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'hover:border-accent hover:bg-elevated'}"
                       onclick={() => setTyp(t.code)}
                       disabled={isCurrent || editingDisabled}
                     >
@@ -667,7 +667,7 @@
 
         <!-- Paint + Upholstery — freehand text inputs (no AT dict) -->
         <div class="grid grid-cols-2 gap-2">
-          <label class="rounded border border-divider bg-base p-2 text-xs">
+          <label class="rounded-lg border border-divider bg-base p-2 text-xs">
             <span class="block text-faint uppercase tracking-wider">Paint <span class="text-muted normal-case">(freehand — no chassis dictionary)</span></span>
             <div class="mt-1 flex items-center gap-1">
               <span class="font-mono text-faint">%</span>
@@ -675,7 +675,7 @@
                 type="text"
                 bind:value={staged.lack}
                 placeholder="0A08"
-                class="min-w-0 flex-1 rounded border border-rule bg-surface px-2 py-1 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
+                class="min-w-0 flex-1 rounded-md border border-divider bg-surface px-2 py-1 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
                 disabled={editingDisabled}
               />
             </div>
@@ -683,7 +683,7 @@
               <p class="mt-1 text-xs text-amber-700 dark:text-amber-300">was <span class="font-mono">{original.lack || "—"}</span></p>
             {/if}
           </label>
-          <label class="rounded border border-divider bg-base p-2 text-xs">
+          <label class="rounded-lg border border-divider bg-base p-2 text-xs">
             <span class="block text-faint uppercase tracking-wider">Upholstery <span class="text-muted normal-case">(freehand)</span></span>
             <div class="mt-1 flex items-center gap-1">
               <span class="font-mono text-faint">&</span>
@@ -691,7 +691,7 @@
                 type="text"
                 bind:value={staged.polster}
                 placeholder="N6TT"
-                class="min-w-0 flex-1 rounded border border-rule bg-surface px-2 py-1 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
+                class="min-w-0 flex-1 rounded-md border border-divider bg-surface px-2 py-1 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
                 disabled={editingDisabled}
               />
             </div>
@@ -702,7 +702,7 @@
         </div>
 
         <!-- ZUSBAU sales orders — freehand text inputs -->
-        <div class="rounded border border-divider bg-base p-2">
+        <div class="rounded-lg border border-divider bg-base p-2">
           <div class="mb-1 flex items-baseline justify-between gap-2">
             <span class="text-xs font-semibold uppercase tracking-wider text-faint">
               Sales orders <span class="text-muted normal-case">(freehand — BMW order #s)</span>
@@ -727,7 +727,7 @@
                     value={z}
                     oninput={(e) => updateZusbau(i, (e.target as HTMLInputElement).value)}
                     placeholder="7531125"
-                    class="min-w-0 flex-1 rounded border border-rule bg-surface px-2 py-1 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
+                    class="min-w-0 flex-1 rounded-md border border-divider bg-surface px-2 py-1 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
                     disabled={editingDisabled}
                   />
                   <button
@@ -746,7 +746,7 @@
         </div>
 
         <!-- SA codes — dictionary from AT W-category non-type -->
-        <div class="rounded border border-divider bg-base p-2">
+        <div class="rounded-lg border border-divider bg-base p-2">
           <p class="mb-1 text-xs font-semibold uppercase tracking-wider text-faint">
             SA codes <span class="text-muted normal-case">({staged.sa.length} staged)</span>
           </p>
@@ -758,7 +758,7 @@
                 {@const desc = describeFaKeywordWithFallback(tok, app.translations?.entries)}
                 {@const rec = app.chassis?.at?.get(tok)}
                 <li
-                  class="flex items-baseline gap-1.5 rounded border border-divider bg-surface px-2 py-0.5 text-xs"
+                  class="flex items-baseline gap-1.5 rounded-lg border border-divider bg-surface px-2 py-0.5 text-xs"
                   title={rec?.comment || desc || tok}
                 >
                   <span class="font-mono text-faint">$</span>
@@ -781,10 +781,10 @@
             type="search"
             placeholder="Search SA code or description…"
             bind:value={saSearch}
-            class="mb-1 w-full rounded border border-rule bg-surface px-2 py-1 text-xs text-foreground focus:border-accent focus:outline-none"
+            class="mb-1 w-full rounded-md border border-divider bg-surface px-2 py-1 text-xs text-foreground focus:border-accent focus:outline-none"
             disabled={editingDisabled}
           />
-          <ul class="max-h-[12rem] overflow-y-auto rounded border border-divider text-xs">
+          <ul class="max-h-[12rem] overflow-y-auto rounded-lg border border-divider text-xs">
             {#if filteredSas.length === 0}
               <li class="p-2 text-faint italic">No codes match.</li>
             {:else}
@@ -797,7 +797,7 @@
                     {#if c.description}<span class="text-muted">— {c.description}</span>{:else if c.comment}<span class="text-faint italic">{c.comment}</span>{/if}
                   </span>
                   <button
-                    class="rounded border border-divider px-2 py-0.5 text-xs transition disabled:cursor-not-allowed disabled:opacity-40 {present ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'hover:border-accent hover:bg-elevated'}"
+                    class="rounded-lg border border-divider px-2 py-0.5 text-xs transition disabled:cursor-not-allowed disabled:opacity-40 {present ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'hover:border-accent hover:bg-elevated'}"
                     onclick={() => addSa(c.code)}
                     disabled={present || editingDisabled}
                   >
@@ -828,19 +828,19 @@
         />
 
         {#if writeError}
-          <p class="rounded border border-rose-500/40 bg-rose-500/10 p-2 text-xs text-rose-700 dark:text-rose-300">
+          <p class="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-xs text-rose-700 dark:text-rose-300">
             {writeError}
           </p>
         {/if}
 
         {#if allOk}
-          <p class="rounded border border-emerald-500/40 bg-emerald-500/10 p-2 text-xs text-emerald-700 dark:text-emerald-300">
+          <p class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-2 text-xs text-emerald-700 dark:text-emerald-300">
             All ECUs accepted the write. Dialog closing…
           </p>
         {/if}
       </div>
 
-      <footer class="flex items-center justify-between gap-2 border-t border-divider bg-elevated/50 px-4 py-2">
+      <footer class="flex items-center justify-between gap-2 border-t border-divider bg-elevated/40 px-5 py-3">
         <span class="text-xs text-faint">
           {#if writing}
             writing…
@@ -858,14 +858,14 @@
         </span>
         <div class="flex items-center gap-2">
           <button
-            class="rounded border border-rule px-2 py-0.5 text-xs text-muted hover:bg-elevated hover:text-foreground"
+            class="rounded-lg border border-rule px-2 py-0.5 text-xs text-muted hover:bg-elevated hover:text-foreground"
             onclick={close}
             disabled={writing}
           >
             Close
           </button>
           <button
-            class="rounded bg-accent px-3 py-1 text-sm font-medium text-zinc-950 hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
+            class="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
             onclick={commit}
             disabled={writing || !hasChanges || faTargets === undefined || faTargets.length === 0 || selectedCount === 0 || connection.status.kind !== "connected"}
             title={connection.status.kind !== "connected"

@@ -1,11 +1,13 @@
 {
   "name": "@emdzej/probe-ncs-wire",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "description": "Re-exports of @emdzej/probe-ediabas-core's IEdiabas surface plus small helpers (findResult / jobStatus / dataSets) used across ncsx packages.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

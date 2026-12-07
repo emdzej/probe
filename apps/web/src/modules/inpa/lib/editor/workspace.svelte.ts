@@ -16,6 +16,7 @@
  * default), then the open folder's root, then the target's header
  * directories in the install.
  */
+import { bytesFile, type CsDirectory } from "@emdzej/csfs-core";
 import {
   collectIncludes,
   compileSource,
@@ -26,7 +27,6 @@ import {
   type Program,
 } from "@emdzej/probe-inpa-compiler-core/browser";
 import type { IpoEntry } from "@emdzej/probe-inpa-web-provider";
-import type { VirtualDirectory } from "@emdzej/probe-vfs";
 import { app } from "../state.svelte.js";
 import {
   editorFolderPermission,
@@ -155,21 +155,21 @@ function basename(path: string): string {
 
 /* ── Install (read-only VFS) ──────────────────────────────────────── */
 
-async function installDir(sub: string[]): Promise<VirtualDirectory | null> {
+async function installDir(sub: string[]): Promise<CsDirectory | null> {
   const install = app.install;
   if (!install) return null;
   const [first, ...rest] = sub;
-  let dir: VirtualDirectory | null =
+  let dir: CsDirectory | null =
     first?.toUpperCase() === "CFGDAT"
       ? install.cfgdat
       : first?.toUpperCase() === "SGDAT"
         ? install.sgdat
         : first?.toUpperCase() === "NCSEXPER"
-          ? await install.root.dir("NCSEXPER")
+          ? await install.root.directory("NCSEXPER")
           : null;
   for (const part of rest) {
     if (!dir) return null;
-    dir = await dir.dir(part);
+    dir = await dir.directory(part);
   }
   return dir;
 }
@@ -834,20 +834,16 @@ export async function saveIpoBeside(doc: EditorDoc, bytes: Uint8Array): Promise<
 /** Hand compiled bytes to the runner as a synthetic IPO entry and switch to it. */
 export function runCompiled(doc: EditorDoc, bytes: Uint8Array): void {
   const name = ipoName(doc);
-  const copy = bytes.slice();
-  const file = {
-    name,
-    size: copy.length,
-    arrayBuffer: async () => copy.buffer.slice(0) as ArrayBuffer,
-  };
+  const file = bytesFile(`/${name}`, bytes.slice());
   const entry: IpoEntry = {
     name,
     origin: "EDITOR",
     open: async () => file,
-    handle: { arrayBuffer: file.arrayBuffer },
+    handle: { arrayBuffer: () => file.arrayBuffer() },
   };
   app.selectedIpo = entry;
   app.tab = "run";
+  location.hash = "#/inpa"; // the editor is a Utility; the script runs on the Diagnose tab
 }
 
 /* ── Session persistence ──────────────────────────────────────────── */

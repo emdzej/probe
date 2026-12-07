@@ -111,20 +111,20 @@
 
 {#if dialog}
   <div
-    class="fixed inset-0 z-40 flex items-center justify-center bg-black/70 backdrop-blur-sm"
+    class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-[2px] dark:bg-black/60"
     role="dialog"
     aria-modal="true"
     aria-label={dialog.title}
   >
-    <div class="w-full max-w-xl rounded border border-rule bg-surface shadow-2xl">
-      <header class="border-b border-divider px-4 py-2 text-sm font-semibold text-accent">
+    <div class="w-full max-w-xl rounded-2xl border border-divider bg-surface shadow-lift">
+      <header class="border-b border-divider px-5 py-3.5 text-[15px] font-semibold text-foreground">
         {dialog.title || "Please select the objects to be controlled"}
       </header>
 
       <section class="flex gap-3 px-4 py-3 text-sm text-foreground">
         <!-- Candidate list. INPA scrolls inside a fixed pane;
              we mirror with overflow-y-auto + max-h. -->
-        <div class="flex-1 min-h-[12rem] max-h-72 overflow-y-auto rounded border border-rule bg-base">
+        <div class="flex-1 min-h-[12rem] max-h-72 overflow-y-auto rounded-md border border-divider bg-base">
           {#if items.length === 0}
             <p class="px-2 py-3 text-xs text-faint">
               The active screen declared no controllable items. Cancel
@@ -141,7 +141,7 @@
                     aria-selected={isSelected}
                     class="block w-full cursor-pointer px-2 py-1 text-left hover:bg-elevated focus:bg-elevated focus:outline-none"
                     class:bg-accent={isSelected}
-                    class:text-zinc-950={isSelected}
+                    class:text-white={isSelected}
                     onclick={() => toggleIndex(i)}
                   >
                     {item.name}
@@ -158,21 +158,21 @@
         <div class="flex w-24 flex-col gap-2">
           <button
             type="button"
-            class="rounded bg-accent px-3 py-1 text-sm font-medium text-zinc-950 hover:bg-accent-muted"
+            class="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-accent-muted"
             onclick={submit}
           >
             OK
           </button>
           <button
             type="button"
-            class="rounded border border-rule px-3 py-1 text-sm text-muted hover:bg-elevated hover:text-foreground"
+            class="rounded-lg border border-divider px-3 py-1.5 text-sm text-muted hover:bg-elevated hover:text-foreground"
             onclick={cancel}
           >
             Cancel
           </button>
           <button
             type="button"
-            class="rounded border border-rule px-3 py-1 text-sm text-muted hover:bg-elevated hover:text-foreground"
+            class="rounded-lg border border-divider px-3 py-1.5 text-sm text-muted hover:bg-elevated hover:text-foreground"
             onclick={deselectAll}
             disabled={selected.size === 0}
           >

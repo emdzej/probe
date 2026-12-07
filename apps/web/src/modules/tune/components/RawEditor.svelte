@@ -13,9 +13,9 @@
   const pendingCount = $derived(editPendingBytes().length);
 </script>
 
-<div class="flex h-full">
-  <section class="flex min-w-0 flex-1 flex-col">
-    <div class="flex items-center gap-4 border-b border-divider bg-surface px-3 py-2">
+<div class="flex h-full p-3">
+  <section class="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-divider bg-surface shadow-card">
+    <div class="flex items-center gap-4 border-b border-divider px-3 py-2">
       <JumpToOffset />
       {#if editing}
         <span
@@ -38,7 +38,7 @@
   <ResizeHandle />
 
   <aside
-    class="flex shrink-0 flex-col overflow-auto border-l border-divider"
+    class="flex shrink-0 flex-col overflow-auto rounded-xl border border-divider bg-surface shadow-card"
     style="width: {uiPrefs.sidebarWidth}px;"
   >
     <InterpretationPanel />

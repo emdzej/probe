@@ -1,5 +1,6 @@
 {
   "name": "@emdzej/probe-nfs-runtime",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "description": "CABI-style IPO runtime for nfsx. Wraps the inpax VM with the NCSEXPER 99-slot CABI surface (via @emdzej/probe-ncs-inpax-cabi-provider) plus NFS-specific overrides for flash/FSC/AIF slots not in the NCSEXPER table.",
   "main": "dist/index.js",
@@ -16,6 +17,7 @@
   },
   "type": "module",
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

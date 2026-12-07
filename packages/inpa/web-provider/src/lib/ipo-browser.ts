@@ -9,13 +9,19 @@
  * cost per `getFile()` and we don't want the sidebar mount to block
  * on hundreds of those serially.
  *
- * Backed by `@emdzej/probe-vfs` so the same code lists IPOs from a
- * local folder, an OPFS bundle, or a remote HTTP server (with
- * `index.json` listings).
+ * Backed by `@emdzej/csfs-core` so the same code lists IPOs from a
+ * local folder, an OPFS bundle, or a remote HTTP server (with a
+ * `csfs-manifest.json`).
  */
+import { type CsDirectory, type CsEntry, type CsFile } from "@emdzej/csfs-core";
 
-import type { VirtualDirectory, VirtualFile } from "@emdzej/probe-vfs";
-import { listFiles } from "@emdzej/probe-vfs";
+/** Files directly in `dir`, optionally only those ending in `ext` (any case). */
+async function listFiles(dir: CsDirectory, ext?: string): Promise<Array<Extract<CsEntry, { kind: "file" }>>> {
+  const want = ext?.toLowerCase();
+  return (await dir.entries()).filter(
+    (e): e is Extract<CsEntry, { kind: "file" }> => e.kind === "file" && (!want || e.name.toLowerCase().endsWith(want)),
+  );
+}
 
 export interface IpoEntry {
   /** Filename as it appears at the source (preserves casing). */
@@ -23,17 +29,17 @@ export interface IpoEntry {
   /** The directory this file lives under — "SGDAT" or "CFGDAT" — so we can group/label the sidebar. */
   origin: string;
   /**
-   * Lazy open. Calls back into the source `VirtualDirectory` to
+   * Lazy open. Calls back into the source `CsDirectory` to
    * fetch the file handle when the user actually selects the IPO.
    * Throws if the file disappeared between listing and open
    * (e.g. user moved the folder out from under us).
    */
-  open: () => Promise<VirtualFile>;
+  open: () => Promise<CsFile>;
   /**
    * Back-compat alias used by code that still reads `.handle`. New
    * code should call `.open()` directly. We provide both so the
    * type-level rename can roll out without breaking older call
-   * sites (`.handle.arrayBuffer()` still works because `VirtualFile`
+   * sites (`.handle.arrayBuffer()` still works because `CsFile`
    * has that method too).
    *
    * @deprecated Use `.open()` instead — `handle` resolves the same way
@@ -51,12 +57,12 @@ export interface IpoEntry {
  * actually opens an IPO.
  */
 export async function listIpoFiles(
-  dir: VirtualDirectory,
+  dir: CsDirectory,
   origin: string,
 ): Promise<IpoEntry[]> {
   const fileEntries = await listFiles(dir, ".ipo");
   const entries: IpoEntry[] = fileEntries.map((e) => {
-    const open = async (): Promise<VirtualFile> => {
+    const open = async (): Promise<CsFile> => {
       const file = await dir.file(e.name);
       if (!file) {
         throw new Error(`IPO file no longer present in ${dir.name}/: ${e.name}`);

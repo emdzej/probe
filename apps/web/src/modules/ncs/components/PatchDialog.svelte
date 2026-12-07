@@ -300,7 +300,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
-    class="fixed inset-0 z-30 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+    class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-[2px] dark:bg-black/60"
     role="dialog"
     aria-modal="true"
     tabindex="-1"
@@ -309,13 +309,13 @@
   >
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
-      class="flex max-h-[90vh] w-full max-w-2xl flex-col rounded border border-rule bg-surface shadow-2xl"
+      class="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-divider bg-surface shadow-lift"
       role="document"
       tabindex="-1"
       onclick={(e) => e.stopPropagation()}
       onkeydown={(e) => e.stopPropagation()}
     >
-      <header class="flex items-baseline justify-between gap-4 border-b border-divider px-4 py-3">
+      <header class="flex items-baseline justify-between gap-4 border-b border-divider px-5 py-3.5">
         <div>
           <h2 class="text-sm font-bold uppercase tracking-wider text-muted">
             {headerTitle}
@@ -341,7 +341,7 @@
                 type="text"
                 bind:value={title}
                 placeholder="e.g. DRL via parking lights (E46 LCM)"
-                class="rounded border border-rule bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
+                class="rounded-md border border-divider bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
               />
             </label>
             <label class="flex flex-col gap-1">
@@ -352,7 +352,7 @@
                 bind:value={description}
                 rows="3"
                 placeholder="What does this patch change? Why?"
-                class="rounded border border-rule bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
+                class="rounded-md border border-divider bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
               ></textarea>
             </label>
             <div class="grid grid-cols-2 gap-2">
@@ -364,7 +364,7 @@
                   type="text"
                   bind:value={author}
                   placeholder="name / handle / email"
-                  class="rounded border border-rule bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
+                  class="rounded-md border border-divider bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
                 />
               </label>
               <label class="flex flex-col gap-1">
@@ -375,14 +375,14 @@
                   type="text"
                   bind:value={keywordsText}
                   placeholder="DRL, lights, retrofit"
-                  class="rounded border border-rule bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
+                  class="rounded-md border border-divider bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
                 />
               </label>
             </div>
           {/if}
 
           {#if patchDialog.mode === "append"}
-            <div class="rounded border border-divider bg-base p-2 text-xs">
+            <div class="rounded-lg border border-divider bg-base p-2 text-xs">
               <p class="mb-1 font-semibold text-muted">Existing patch</p>
               <p class="text-faint">
                 <span class="font-mono">{patchDialog.loadedFilename}</span> ·
@@ -406,7 +406,7 @@
                 </span>
                 <select
                   bind:value={mergeMode}
-                  class="rounded border border-rule bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
+                  class="rounded-md border border-divider bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
                 >
                   <option value="merge">Merge — keep existing edits, overlay these</option>
                   <option value="replace">Replace — wipe existing edits, use only these</option>
@@ -421,12 +421,12 @@
                 type="text"
                 bind:value={moduleDescription}
                 placeholder="What does this module block do?"
-                class="rounded border border-rule bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
+                class="rounded-md border border-divider bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
               />
             </label>
           {/if}
 
-          <fieldset class="flex flex-col gap-1.5 rounded border border-divider bg-base p-2">
+          <fieldset class="flex flex-col gap-1.5 rounded-lg border border-divider bg-base p-2">
             <legend class="px-1 text-xs font-semibold uppercase tracking-wider text-faint">
               Compatibility checks
             </legend>
@@ -453,7 +453,7 @@
         {/if}
 
         {#if patchDialog.mode === "apply" && applyOutcome}
-          <div class="rounded border border-divider bg-base p-2 text-xs">
+          <div class="rounded-lg border border-divider bg-base p-2 text-xs">
             <p class="mb-1 font-semibold text-muted">
               {patchDialog.loadedPatch?.title}
             </p>
@@ -474,13 +474,13 @@
           </div>
 
           {#if matchingBlocks.length === 0}
-            <p class="rounded border border-rose-500/40 bg-rose-500/10 p-2 text-xs text-rose-700 dark:text-rose-300">
+            <p class="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-xs text-rose-700 dark:text-rose-300">
               This patch has no entries for <span class="font-mono">{moduleName}</span>.
               Modules covered: {patchDialog.loadedPatch?.modules.map((m) => m.module).join(", ") || "(none)"}.
               Load the right module and re-apply, or pick a different patch.
             </p>
           {:else}
-            <div class="rounded border border-divider bg-base p-2 text-xs">
+            <div class="rounded-lg border border-divider bg-base p-2 text-xs">
               <p class="mb-1 font-semibold text-muted">
                 Will stage {Object.keys(applyOutcome.targets).length} edit{Object.keys(applyOutcome.targets).length === 1 ? "" : "s"}
               </p>
@@ -500,7 +500,7 @@
           {/if}
 
           {#if applyOutcome.warnings.length > 0}
-            <div class="rounded border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-800 dark:text-amber-300">
+            <div class="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-800 dark:text-amber-300">
               <p class="mb-1 font-semibold">Warnings</p>
               <ul class="list-inside list-disc space-y-0.5">
                 {#each applyOutcome.warnings as w (w)}
@@ -511,7 +511,7 @@
           {/if}
 
           {#if applyOutcome.requireCurrentMismatches.length > 0}
-            <div class="rounded border border-rose-500/40 bg-rose-500/10 p-2 text-xs text-rose-700 dark:text-rose-300">
+            <div class="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-xs text-rose-700 dark:text-rose-300">
               <p class="mb-1 font-semibold">require_current mismatches</p>
               <ul class="list-inside list-disc space-y-0.5">
                 {#each applyOutcome.requireCurrentMismatches as m (m)}
@@ -522,7 +522,7 @@
           {/if}
 
           {#if editCount > 0}
-            <p class="rounded border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-800 dark:text-amber-300">
+            <p class="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-800 dark:text-amber-300">
               You already have {editCount} staged edit{editCount === 1 ? "" : "s"} —
               the patch will overlay them by FSW id.
             </p>
@@ -530,22 +530,22 @@
         {/if}
 
         {#if error}
-          <p class="rounded border border-rose-500/40 bg-rose-500/10 p-2 text-xs text-rose-700 dark:text-rose-300">
+          <p class="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-xs text-rose-700 dark:text-rose-300">
             {error}
           </p>
         {/if}
       </div>
 
-      <footer class="flex items-center justify-end gap-2 border-t border-divider bg-elevated/50 px-4 py-2">
+      <footer class="flex items-center justify-end gap-2 border-t border-divider bg-elevated/40 px-5 py-3">
         <button
-          class="rounded border border-rule px-2 py-0.5 text-xs text-muted hover:bg-elevated hover:text-foreground"
+          class="rounded-lg border border-rule px-2 py-0.5 text-xs text-muted hover:bg-elevated hover:text-foreground"
           onclick={close}
         >
           Cancel
         </button>
         {#if patchDialog.mode === "save"}
           <button
-            class="rounded bg-accent px-3 py-1 text-sm font-medium text-zinc-950 hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
+            class="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
             onclick={onSave}
             disabled={editCount === 0 || !title.trim()}
           >
@@ -553,7 +553,7 @@
           </button>
         {:else if patchDialog.mode === "append"}
           <button
-            class="rounded bg-accent px-3 py-1 text-sm font-medium text-zinc-950 hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
+            class="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
             onclick={onAppend}
             disabled={editCount === 0 || !patchDialog.loadedPatch}
           >
@@ -561,7 +561,7 @@
           </button>
         {:else}
           <button
-            class="rounded bg-accent px-3 py-1 text-sm font-medium text-zinc-950 hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
+            class="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
             onclick={onApply}
             disabled={!applyOutcome || Object.keys(applyOutcome.targets).length === 0}
           >

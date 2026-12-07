@@ -1,7 +1,7 @@
 /**
  * Browser-side INativeImportProvider — handles the INPA CALLE
- * imports that inpax scripts use, reading via `@emdzej/probe-vfs`'s
- * `VirtualDirectory` instead of `node:fs`. The same code path works
+ * imports that inpax scripts use, reading via `@emdzej/csfs-core`'s
+ * `CsDirectory` instead of `node:fs`. The same code path works
  * for local FSA installs, OPFS bundles, AND remote HTTP installs.
  *
  * Mirrors `apps/cli/src/native-imports/*` per DLL family (INI,
@@ -22,7 +22,7 @@
  * the script's pre-call buffers stay in place.
  */
 
-import type { VirtualDirectory } from "@emdzej/probe-vfs";
+import { type CsDirectory } from "@emdzej/csfs-core";
 import { formatMany } from "@emdzej/probe-inpa-core";
 import { parse as parseIni, getFirst, type IniFile } from "@emdzej/probe-inpa-ini-parser";
 import type {
@@ -133,7 +133,7 @@ export class BrowserNativeImportProvider implements INativeImportProvider {
   }
 
   private async cacheIniFile(
-    dir: VirtualDirectory,
+    dir: CsDirectory,
     filename: string,
     keyAlias: string
   ): Promise<void> {
@@ -226,7 +226,7 @@ export class BrowserNativeImportProvider implements INativeImportProvider {
  * Walks `entries()` exactly once.
  */
 async function listDirNeighbourhood(
-  dir: VirtualDirectory,
+  dir: CsDirectory,
   target: string
 ): Promise<{ nearby: string[]; iniFiles: string[]; totalEntries: number }> {
   const prefix = target.toLowerCase().slice(0, 3);
@@ -234,7 +234,7 @@ async function listDirNeighbourhood(
   const iniFiles: string[] = [];
   const entries = await dir.entries();
   for (const entry of entries) {
-    const display = entry.kind === "dir" ? `${entry.name}/` : entry.name;
+    const display = entry.kind === "directory" ? `${entry.name}/` : entry.name;
     const lower = entry.name.toLowerCase();
     if (lower.startsWith(prefix) && nearby.length < 10) {
       nearby.push(display);

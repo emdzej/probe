@@ -1,0 +1,58 @@
+name: Deploy web to GitHub Pages
+
+# Manual trigger only: "Run workflow" in the Actions tab publishes the current main to probe.bimmerz.app.
+# The site shouldn't move on every commit.
+on:
+  workflow_dispatch:
+
+# actions/deploy-pages needs: read the repo, write the Pages artifact, mint an OIDC token for the deployment.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; never cancel one mid-flight (that leaves Pages half-published).
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # No submodules: the web app runs on the TS interpreters and ships no code from native/
+      # (the WASM build there skips itself without llvm/wasi-libc anyway).
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The web app plus its workspace deps (`...` is pnpm-filter for "and dependencies").
+      - name: Build
+        run: pnpm --filter @emdzej/probe-web... build
+
+      # Binds the Pages site to the custom domain; without it the DNS resolves but Pages 404s.
+      - name: Add CNAME
+        run: echo "probe.bimmerz.app" > apps/web/dist/CNAME
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

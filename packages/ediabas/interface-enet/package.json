@@ -1,11 +1,13 @@
 {
   "name": "@emdzej/probe-ediabas-interface-enet",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "type": "module",
   "description": "Ethernet / DoIP transport for the EdiabasX BEST2 interpreter (work in progress).",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

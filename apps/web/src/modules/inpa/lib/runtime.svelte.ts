@@ -102,7 +102,7 @@ export interface RuntimeHandle {
 export async function startInpaRuntime(
   options: RuntimeOptions
 ): Promise<RuntimeHandle> {
-  /* 1. Read + parse the IPO. VFS's `VirtualFile.arrayBuffer()` works
+  /* 1. Read + parse the IPO. csfs's `CsFile.arrayBuffer()` works
         the same against FSA, OPFS, and remote HTTP backings. */
   const ipoBytes = new Uint8Array(await options.ipo.handle.arrayBuffer());
   const ipo = parseIpo(ipoBytes);

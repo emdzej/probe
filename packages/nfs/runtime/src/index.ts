@@ -2,7 +2,7 @@
  * Browser-safe surface. Node consumers with a filesystem-hosted IPO
  * import `startNfsRuntimeFromPath` and `nodeFileBackend` from the
  * `./node` subpath (which pulls in `node:fs`); browsers pre-load the
- * IPO bytes themselves (e.g. via a VirtualDirectory) and hand them
+ * IPO bytes themselves (e.g. from a csfs `CsDirectory`) and hand them
  * to `startNfsRuntime`.
  */
 import type { NfsRuntimeHandle, StartNfsRuntimeOptions } from './runtime.js';
@@ -27,7 +27,7 @@ export { type FileBackend } from './file-backend.js';
  *
  * The Node convenience `startNfsRuntimeFromPath` (from
  * `@emdzej/probe-nfs-runtime/node`) satisfies this shape directly; browsers
- * write a small closure that loads IPO bytes via `VirtualDirectory`
+ * write a small closure that loads IPO bytes from a csfs `CsDirectory`
  * and delegates to `startNfsRuntime`.
  */
 export type IpoRuntimeStart = (

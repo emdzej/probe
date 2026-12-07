@@ -24,6 +24,8 @@ type WithPerm = {
 
 function open(name: string, create: boolean): Promise<IDBDatabase | null> {
   return new Promise((resolve, reject) => {
+    // Some browsers (headless Chrome, locked-down profiles) never answer an open; don't hang the app on it.
+    setTimeout(() => resolve(null), 3000);
     const req = indexedDB.open(name, 1);
     req.onupgradeneeded = () => {
       if (!create) {

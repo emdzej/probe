@@ -9,6 +9,7 @@
  * via the helpers, and a single `$effect` here writes through to
  * localStorage on every change.
  */
+import { isDark } from "../../../shared/theme.svelte";
 
 import { configureLogger, type LogLevel } from "@emdzej/probe-logger";
 
@@ -53,7 +54,25 @@ function applyLoggerConfig(logging?: WebLoggerConfig): void {
   });
 }
 
+/**
+ * How the Diagnose tab starts:
+ *  - "search"  (default) Script search: tiles for every CFGDAT/*.ENG script menu, filtered by a search phrase;
+ *              a tile opens the same tree dialog `scriptselect()` uses.
+ *  - "list"    Script list: the SGDAT/CFGDAT .IPO file list beside the runner.
+ *  - "startup" Startup script: always runs STARTUS.IPO, like INPA itself.
+ * After a script exits, the tab returns to the same screen (STARTUS is started again in "startup").
+ */
+export type LaunchMode = "search" | "list" | "startup";
+
+export const LAUNCH_MODES: ReadonlyArray<{ id: LaunchMode; label: string; hint: string }> = [
+  { id: "search", label: "Script search", hint: "Search the script menus (CFGDAT *.ENG) by name and pick from tiles." },
+  { id: "list", label: "Script list", hint: "Browse the .IPO files in SGDAT and CFGDAT." },
+  { id: "startup", label: "Startup script", hint: "Always start STARTUS.IPO, like INPA itself." },
+];
+
 export interface WebSettings {
+  /** How the Diagnose tab starts (see LaunchMode). */
+  launchMode: LaunchMode;
   /**
    * Filename of the IPO the app should auto-run on next launch, or
    * `null` if no startup script is pinned. Case-preserving — match
@@ -118,6 +137,7 @@ export function debugLog(...args: unknown[]): void {
 const STORAGE_KEY = "inpax.web.settings.v1";
 
 const DEFAULTS: WebSettings = {
+  launchMode: "search",
   startupIpo: null,
   sidebarCollapsed: false,
   theme: "system",
@@ -142,12 +162,8 @@ function load(): WebSettings {
 
 export const settings = $state<WebSettings>(load());
 
-// Apply the persisted logger config at module init so providers emit
-// their first events through the user's chosen level / categories.
-// `debugMode` no longer drives the logger directly — it's now a
-// UI-only toggle for the throttled-VM diagnostic settings; the
-// logger has its own dedicated panel surface.
-applyLoggerConfig(settings.logging);
+// Logging is app-wide now (shared/settings.svelte.ts, edited in the shell Settings pane). `settings.logging` is kept
+// only for old settings exports; it is no longer applied here, so it can't override the shared choice.
 
 function persist(): void {
   if (typeof localStorage === "undefined") return;
@@ -194,6 +210,11 @@ export function cycleTheme(): void {
   const order: ThemeChoice[] = ["light", "dark", "system"];
   const idx = order.indexOf(settings.theme);
   setTheme(order[(idx + 1) % order.length]);
+}
+
+export function setLaunchMode(mode: LaunchMode): void {
+  settings.launchMode = mode;
+  persist();
 }
 
 export function setDebugMode(enabled: boolean): void {
@@ -310,8 +331,5 @@ export function applySettingsImport(raw: unknown): { config: unknown } {
  * Safe in SSR / pre-DOM contexts (returns the light branch).
  */
 export function isDarkTheme(): boolean {
-  if (settings.theme === "dark") return true;
-  if (settings.theme === "light") return false;
-  if (typeof window === "undefined" || !window.matchMedia) return false;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  return isDark(); // the app-wide theme (shell header), not a per-module choice
 }

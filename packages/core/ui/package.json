@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Shared Svelte 5 components + lifecycle hooks for the bimmerz app family — brand wordmark, M-stripe, embedded-mode auto-connect hook. Source-only — consumer apps' Vite compiles them.",
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "AGPL-3.0-only",
   "svelte": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
@@ -14,6 +14,7 @@
     }
   },
   "files": [
+    "NOTICE.md",
     "src"
   ],
   "scripts": {

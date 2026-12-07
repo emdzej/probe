@@ -2,7 +2,7 @@
   "name": "probe",
   "private": true,
   "description": "PROBE: BMW diagnostics, coding, flashing and tuning in one suite",
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "AGPL-3.0-only",
   "packageManager": "pnpm@10.33.1",
   "engines": {
     "node": ">=20"
@@ -12,7 +12,9 @@
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
-    "clean": "turbo run clean"
+    "clean": "turbo run clean",
+    "license:sync": "node tools/sync-license.mjs",
+    "license:check": "node tools/sync-license.mjs --check"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

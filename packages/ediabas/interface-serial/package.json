@@ -1,5 +1,6 @@
 {
   "name": "@emdzej/probe-ediabas-interface-serial",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "type": "module",
   "description": "Serial / K-line / K+DCAN transport (DS2 framing, KWP fast-init, ISO-TP) for the EdiabasX BEST2 interpreter.",
@@ -16,6 +17,7 @@
     }
   },
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

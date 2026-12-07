@@ -13,8 +13,8 @@
  */
 
 import type { InpaInstall, IpoEntry } from "@emdzej/probe-inpa-web-provider";
-import { loadConfig, type WebConfig } from "./config.js";
-import { getInstallSource, type InstallSource } from "./bundled-install.js";
+import { type WebConfig } from "./config.js";
+import { sharedConfig } from "../../../shared/settings.svelte";
 
 export type AppView = "welcome" | "install" | "browse";
 
@@ -28,15 +28,6 @@ interface AppState {
   tab: AppTab;
   /** Resolved INPA install layout, once the user picks a root. */
   install: InpaInstall | null;
-  /**
-   * Where the currently-loaded install came from — FSA folder pick,
-   * OPFS bundle import, or remote VFS URL. Reactive mirror of the
-   * localStorage marker (`getInstallSource()`); the UI's source-pill
-   * tooltip and the picker's restore logic read from here so they
-   * update mid-session when the user switches sources without
-   * reloading the page.
-   */
-  installSource: InstallSource | null;
   /** IPO files under SGDAT + CFGDAT, post-discovery. */
   ipoFiles: IpoEntry[];
   /** Currently selected IPO (UI-side only — not parsed/loaded yet). */
@@ -59,11 +50,10 @@ export const app = $state<AppState>({
   view: "welcome",
   tab: "run",
   install: null,
-  installSource: getInstallSource(),
   ipoFiles: [],
   selectedIpo: null,
   error: null,
-  config: loadConfig(),
+  config: sharedConfig, // the one live settings object (shell Settings pane)
   showSettings: false,
   connectSessionId: null,
   connectToken: null,

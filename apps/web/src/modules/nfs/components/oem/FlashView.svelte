@@ -14,7 +14,8 @@
    *     emitter, so an operator gets an audit trail even on a
    *     dry-run.
    */
-  import {
+  import { resolveDirectory } from "@emdzej/csfs-core";
+import {
     FlashSession,
     defaultBackupFilename,
     type FlashEvent,
@@ -28,8 +29,7 @@
     type FlashCandidate,
   } from "@emdzej/probe-nfs-resolver";
   import { findByHwNr, type ZbNrTabRow } from "@emdzej/probe-nfs-data-files";
-  import { drillPath } from "@emdzej/probe-vfs";
-  import { app } from "../../lib/state.svelte";
+    import { app } from "../../lib/state.svelte";
   import { connection } from "../../lib/ediabas-session.svelte";
   import {
     browserBackupEmitter,
@@ -123,8 +123,8 @@
     programFile: string,
   ): Promise<Uint8Array> {
     const spDaten = app.install?.spDaten;
-    if (!spDaten) throw new Error("SP-Daten VFS not mounted");
-    const dataDir = await drillPath(spDaten, "data", sgTyp);
+    if (!spDaten) throw new Error("No SP-Daten loaded");
+    const dataDir = await resolveDirectory(spDaten, ["data", sgTyp].join("/"));
     if (!dataDir) {
       throw new Error(`data/${sgTyp}/ directory not found in SP-Daten`);
     }
@@ -144,7 +144,7 @@
   async function findSwtIpoBasename(): Promise<string | null> {
     const spDaten = app.install?.spDaten;
     if (!spDaten) return null;
-    const sgdat = await drillPath(spDaten, "sgdat");
+    const sgdat = await resolveDirectory(spDaten, "sgdat");
     if (!sgdat) return null;
     const entries = await sgdat.entries();
     const swt = entries.find(

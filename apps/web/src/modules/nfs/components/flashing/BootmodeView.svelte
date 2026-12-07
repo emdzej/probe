@@ -1,8 +1,14 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
+  import LineStatus, { lineProblem } from "./LineStatus.svelte";
+  import ToolPage from "./ToolPage.svelte";
+  import Step from "./Step.svelte";
+  import RunStatus from "./RunStatus.svelte";
+  import FileDrop from "../../../../shared/FileDrop.svelte";
+  import { BTN, BTN_DANGER, OPTS, SELECT } from "./styles";
   import {
     bm,
-    connectBootmode,
-    disconnectBootmode,
+    releaseBootmode,
     probeBootmodeSession,
     readBootmodeFlash,
     writeBootmodeFlash,
@@ -17,9 +23,9 @@
   const AM29F400B_TOTAL_BYTES = 0x80000;
 
   const supported = isWebSerialSupported();
-  const connected = $derived(bm.status.kind === "connected");
-  const portInfo = $derived(bm.status.kind === "connected" ? bm.status.portInfo : "");
-  const activeBaud = $derived(bm.status.kind === "connected" ? bm.status.baud : 0);
+  /* Actions borrow the header cable's line on demand (no Connect button here); it goes back when the page is left. */
+  const connected = $derived(lineProblem() === null);
+  onDestroy(() => void releaseBootmode());
 
   let baudRate: number = $state(19200);
   let skipVerify = $state(false);
@@ -28,21 +34,7 @@
   let probeSuccess: boolean | null = $state(null);
   let writeVerified: boolean | null = $state(null);
 
-  const pct = $derived(
-    bm.progress?.fraction !== undefined
-      ? Math.round(bm.progress.fraction * 100)
-      : null,
-  );
-
-  async function handleConnect() {
-    probeSuccess = null;
-    writeVerified = null;
-    if (connected) {
-      await disconnectBootmode();
-    } else {
-      await connectBootmode({ baudRate });
-    }
-  }
+  const BAUDS = [9600, 19200, 38400, 57600, 115200];
 
   async function handleVerifyBundle() {
     await verifyBundleIntegrityWeb();
@@ -50,11 +42,11 @@
 
   async function handleProbe() {
     probeSuccess = null;
-    probeSuccess = await probeBootmodeSession();
+    probeSuccess = await probeBootmodeSession(baudRate);
   }
 
   async function handleRead() {
-    const image = await readBootmodeFlash();
+    const image = await readBootmodeFlash(baudRate);
     if (!image) return;
     // Copy into a fresh ArrayBuffer so the Blob ctor's tighter typing
     // in TS 5.7 doesn't reject the Uint8Array-over-shared-buffer view.
@@ -89,191 +81,133 @@
       }
     }
 
-    const result = await writeBootmodeFlash(buf, { skipVerify });
+    const result = await writeBootmodeFlash(baudRate, buf, { skipVerify });
     writeVerified = result ? result.verified : null;
   }
 
-  function onFileInput(e: Event) {
-    const input = e.target as HTMLInputElement;
-    writeFile = input.files?.[0] ?? null;
+  function setWriteFile(file: File | null): void {
+    writeFile = file;
     writeVerified = null;
+    bm.lastError =
+      file && file.size !== AM29F400B_TOTAL_BYTES
+        ? `${file.name} is ${file.size.toLocaleString()} bytes; a bootmode image must be exactly ${AM29F400B_TOTAL_BYTES.toLocaleString()} (512 KB)`
+        : null;
   }
 </script>
 
-<div class="mx-auto max-w-4xl p-6">
-  <h2 class="text-lg font-bold text-foreground">C167 Bootmode</h2>
-  <p class="mt-1 text-sm text-muted">
-    Infineon C167 silicon BSL. Bypasses BMW firmware entirely — uploads a
-    loader into RAM and drives the flash chip directly. Bench-pull only.
-  </p>
+<ToolPage
+  eyebrow="Flash · K-line"
+  title="C167 Bootmode"
+  description="The Infineon C167 silicon bootstrap loader. Bypasses the BMW firmware: uploads a loader into RAM and drives the flash chip directly. Bench only, with the ECU's BOOT pin grounded."
+>
+  {#snippet aside()}
+    <label class="flex items-center gap-2 text-[13px] text-muted">
+      Baud
+      <select bind:value={baudRate} disabled={bm.busy} class={SELECT}>
+        {#each BAUDS as b (b)}<option value={b}>{b}</option>{/each}
+      </select>
+    </label>
+    <button
+      class="rounded-lg px-2.5 py-1.5 text-[13px] text-muted transition hover:bg-elevated hover:text-foreground disabled:opacity-50"
+      onclick={handleVerifyBundle}
+      disabled={bm.busy}
+      title="Check the bundled MiniMon loader and stubs against their SHA-256 manifest">Verify bundle</button
+    >
+  {/snippet}
 
   {#if !supported}
-    <div class="mt-4 rounded border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-600/40 dark:bg-red-950/40 dark:text-red-300">
-      <strong class="font-semibold">Web Serial unavailable.</strong>
-      Bootmode needs direct serial access — use Chrome, Edge, or Opera.
+    <div class="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-[13px] text-red-800 dark:border-red-500/30 dark:bg-red-950/30 dark:text-red-300">
+      <span class="font-semibold">Web Serial unavailable.</span> Bootmode needs direct serial access: use Chrome, Edge or Opera.
     </div>
   {:else}
-    <!-- Connect + baud + bundle verify -->
-    <div class="mt-4 flex flex-wrap items-center gap-3">
-      <button
-        class="rounded border border-rule px-3 py-1.5 text-xs transition
-          {connected
-            ? 'border-red-400 text-red-600 hover:bg-red-50 dark:border-red-600 dark:text-red-400 dark:hover:bg-red-950/30'
-            : 'text-muted hover:border-accent hover:bg-elevated hover:text-foreground'}
-          disabled:cursor-not-allowed disabled:opacity-50"
-        onclick={handleConnect}
-        disabled={bm.busy}
-      >
-        {connected ? "Disconnect" : "Connect K-line"}
-      </button>
-      {#if !connected}
-        <label class="text-xs text-faint">
-          Baud
-          <select bind:value={baudRate} class="ml-1 rounded border border-rule bg-base px-1 py-0.5 text-xs text-foreground">
-            <option value={9600}>9600</option>
-            <option value={19200}>19200</option>
-            <option value={38400}>38400</option>
-            <option value={57600}>57600</option>
-            <option value={115200}>115200</option>
-          </select>
-        </label>
-      {:else}
-        <span class="text-xs text-faint">
-          {portInfo} @ {activeBaud}
-        </span>
-      {/if}
-      <button
-        class="ml-auto rounded border border-rule px-3 py-1.5 text-xs text-muted transition hover:border-accent hover:bg-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-        onclick={handleVerifyBundle}
-        disabled={bm.busy}
-      >
-        Verify bundle
-      </button>
-    </div>
+    <LineStatus tool="Bootmode" />
+    <RunStatus progress={bm.progress} error={bm.lastError} busy={bm.busy} />
 
-    <!-- Progress bar -->
-    {#if bm.progress}
-      <div class="mt-4">
-        <div class="flex items-baseline gap-2 text-xs text-muted">
-          <span class="font-mono uppercase">{bm.progress.stage}</span>
-          <span>{bm.progress.message}</span>
-        </div>
-        {#if pct !== null}
-          <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-elevated">
-            <div class="h-full rounded-full bg-accent transition-all" style="width: {pct}%"></div>
-          </div>
-        {/if}
-      </div>
-    {/if}
-
-    <!-- Error -->
-    {#if bm.lastError}
-      <div class="mt-3 rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-600/40 dark:bg-red-950/40 dark:text-red-300">
-        {bm.lastError}
-      </div>
-    {/if}
-
-    <!-- Bundle integrity report (from verify-bundle button) -->
     {#if bm.lastIntegrityReport}
-      <div class="mt-3 rounded border border-divider bg-surface p-3 text-xs">
-        <div class="font-semibold text-foreground">
-          Bundle integrity — {bm.lastIntegrityReport.allValid ? "OK" : "FAIL"}
+      {@const rep = bm.lastIntegrityReport}
+      <div class="rounded-xl border border-divider bg-surface px-4 py-3 shadow-card">
+        <div class="flex items-center gap-2 text-[13px]">
+          <span
+            class="rounded-full px-2 py-0.5 text-[11px] font-semibold {rep.allValid
+              ? 'bg-green-500/10 text-green-700 dark:text-green-400'
+              : 'bg-red-500/10 text-red-700 dark:text-red-400'}">{rep.allValid ? "OK" : "FAIL"}</span
+          >
+          <span class="font-medium text-foreground">Bundle integrity</span>
+          <span class="truncate text-faint">{rep.manifest.source}</span>
+          <button class="ml-auto text-[12px] text-faint hover:text-foreground" onclick={() => (bm.lastIntegrityReport = null)}>Dismiss</button>
         </div>
-        <div class="mt-1 text-faint">
-          {bm.lastIntegrityReport.manifest.source}
-        </div>
-        <ul class="mt-2 space-y-0.5 font-mono text-[11px]">
-          {#each bm.lastIntegrityReport.results as r}
-            <li class:text-red-600={!r.match} class:text-muted={r.match}>
+        <ul class="mt-2 grid gap-x-6 gap-y-0.5 font-mono text-[11px] sm:grid-cols-2">
+          {#each rep.results as r (r.name)}
+            <li class={r.match ? "text-muted" : "text-red-600 dark:text-red-400"}>
               {r.match ? "✓" : "✗"} {r.name}
-              {#if !r.match}
-                — expected {r.expectedSha256.slice(0, 12)}…, got {r.actualSha256.slice(0, 12)}…
-              {/if}
+              {#if !r.match}<span class="block pl-3">expected {r.expectedSha256.slice(0, 12)}…, got {r.actualSha256.slice(0, 12)}…</span>{/if}
             </li>
           {/each}
         </ul>
       </div>
     {/if}
 
-    <!-- Cards -->
-    <div class="mt-6 grid gap-4 sm:grid-cols-3">
-      <!-- Probe -->
-      <div class="rounded border border-divider bg-surface p-4">
-        <h3 class="text-sm font-semibold text-foreground">Probe</h3>
-        <p class="mt-1 text-xs text-faint">BSL handshake + comms test.</p>
-        <button
-          class="mt-3 w-full rounded border border-rule px-3 py-1.5 text-xs text-muted transition hover:border-accent hover:bg-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-          disabled={!connected || bm.busy}
-          onclick={handleProbe}
-        >
-          Probe
-        </button>
-        {#if probeSuccess === true}
-          <p class="mt-2 text-xs text-green-700 dark:text-green-400">
-            ✓ handshake + testComm OK
-          </p>
-        {:else if probeSuccess === false}
-          <p class="mt-2 text-xs text-red-600 dark:text-red-400">✗ probe failed</p>
-        {/if}
-      </div>
+    <div class="divide-y divide-divider rounded-xl border border-divider bg-surface shadow-card">
+      <Step n={1} title="Probe" description="BSL handshake and a comms test.">
+        {#snippet action()}
+          <button class={BTN} disabled={!connected || bm.busy} onclick={handleProbe}>Probe</button>
+        {/snippet}
+        {#snippet result()}
+          {#if probeSuccess === true}
+            <p class="text-[12px] text-green-700 dark:text-green-400">✓ Handshake and comms test OK</p>
+          {:else if probeSuccess === false}
+            <p class="text-[12px] text-red-600 dark:text-red-400">✗ Probe failed</p>
+          {/if}
+        {/snippet}
+      </Step>
 
-      <!-- Read -->
-      <div class="rounded border border-divider bg-surface p-4">
-        <h3 class="text-sm font-semibold text-foreground">Read</h3>
-        <p class="mt-1 text-xs text-faint">Read full 512 KB flash.</p>
-        <button
-          class="mt-3 w-full rounded border border-rule px-3 py-1.5 text-xs text-muted transition hover:border-accent hover:bg-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-          disabled={!connected || bm.busy}
-          onclick={handleRead}
-        >
-          Read Flash
-        </button>
-      </div>
+      <Step n={2} title="Read" description="The full 512 KB flash to a .bin file.">
+        {#snippet action()}
+          <button class={BTN} disabled={!connected || bm.busy} onclick={handleRead}>Read flash</button>
+        {/snippet}
+      </Step>
 
-      <!-- Write -->
-      <div class="rounded border border-divider bg-surface p-4">
-        <h3 class="text-sm font-semibold text-foreground">Write</h3>
-        <p class="mt-1 text-xs text-faint">Erase + write 512 KB .bin.</p>
-        <div class="mt-2">
-          <input
-            type="file"
-            accept=".bin"
-            onchange={onFileInput}
-            class="w-full text-xs text-muted file:mr-2 file:rounded file:border file:border-rule file:bg-base file:px-2 file:py-0.5 file:text-xs file:text-muted"
+      <Step n={3} title="Write" description="Erase and write a 512 KB image.">
+        {#snippet options()}
+          <FileDrop
+            accept=".bin,.ori"
+            label="Drop the 512 KB image to flash"
+            hint="exactly 524,288 bytes"
+            name={writeFile?.name}
+            size={writeFile?.size}
+            onfile={setWriteFile}
+            onclear={() => setWriteFile(null)}
           />
-        </div>
-        <div class="mt-2 flex flex-col gap-1 text-xs">
-          <label class="flex items-center gap-1 text-faint">
-            <input type="checkbox" bind:checked={skipVerify} class="accent-accent" />
-            Skip readback verify
-          </label>
-          <label class="flex items-center gap-1 text-faint">
-            <input type="checkbox" bind:checked={calculateChecksum} class="accent-accent" />
-            Recompute MS4x CRC-16 first
-          </label>
-        </div>
-        <button
-          class="mt-3 w-full rounded border border-rule px-3 py-1.5 text-xs text-muted transition hover:border-accent hover:bg-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-          disabled={!connected || bm.busy || !writeFile}
-          onclick={handleWrite}
-        >
-          Write Flash
-        </button>
-        {#if writeVerified === true}
-          <p class="mt-2 text-xs text-green-700 dark:text-green-400">
-            ✓ flash complete — verified
-          </p>
-        {:else if writeVerified === false}
-          <p class="mt-2 text-xs text-yellow-700 dark:text-yellow-400">
-            ⚠ flash complete — unverified (skip-verify was set)
-          </p>
-        {/if}
-      </div>
+          <div class={OPTS}>
+            <label class="flex items-center gap-1.5">
+              <input type="checkbox" bind:checked={calculateChecksum} class="accent-accent" />
+              Recompute MS4x CRC-16 first
+            </label>
+            <label class="flex items-center gap-1.5">
+              <input type="checkbox" bind:checked={skipVerify} class="accent-accent" />
+              Skip readback verify
+            </label>
+          </div>
+        {/snippet}
+        {#snippet action()}
+          <button
+            class={BTN_DANGER}
+            disabled={!connected || bm.busy || !writeFile || writeFile.size !== AM29F400B_TOTAL_BYTES}
+            onclick={handleWrite}>Write flash</button
+          >
+        {/snippet}
+        {#snippet result()}
+          {#if writeVerified === true}
+            <p class="text-[12px] text-green-700 dark:text-green-400">✓ Flash complete, verified</p>
+          {:else if writeVerified === false}
+            <p class="text-[12px] text-amber-700 dark:text-amber-400">⚠ Flash complete, not verified (skip verify was set)</p>
+          {/if}
+        {/snippet}
+      </Step>
     </div>
 
-    <p class="mt-6 text-xs text-faint">
-      Uses MiniMon + custom stubs. Flash chip: AM29F400B (512 KB, bottom-boot,
-      11 sectors). Bench pull required with BOOT pin grounded.
+    <p class="px-1 text-[12px] text-faint">
+      Uses MiniMon with custom stubs. Flash chip: AM29F400B (512 KB, bottom boot, 11 sectors).
     </p>
   {/if}
-</div>
+</ToolPage>

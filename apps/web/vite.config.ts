@@ -16,6 +16,12 @@ const inpaVersion = "workspace";
  *  - default: full SPA at `/` (probe.bimmerz.app), PWA service worker.
  *  - `--mode embedded`: dongle build served at `/probe/`; no PWA, no sourcemaps. `__EMBEDDED__` is true.
  * The four modules (inpa, ncs, nfs, tune) are lazy chunks mounted by the shell; see src/modules.ts.
+ *
+ * Build options (environment variables):
+ *  - `PROBE_DATA_URL`: bake the BMW data location into the app. The data folder is then always this remote folder
+ *    (an HTTP tree described by a `csfs-manifest.json`; see `probe data manifest`) and the header has no data picker. Absolute (`https://host/data`) or
+ *    relative to the page (`./data`, `/data`). The embedded build defaults to the dongle's `/data` without it.
+ *    Example: `PROBE_DATA_URL=https://files.example/bmw pnpm build`.
  */
 export default defineConfig(({ mode }) => {
   const isEmbedded = mode === "embedded";
@@ -26,6 +32,7 @@ export default defineConfig(({ mode }) => {
       __EDIABASX_VERSION__: JSON.stringify(ediabasVersion),
       __INPAX_VERSION__: JSON.stringify(inpaVersion),
       __EMBEDDED__: JSON.stringify(isEmbedded),
+      __DATA_URL__: JSON.stringify(process.env.PROBE_DATA_URL ?? ""),
     },
     plugins: [
       svelte(),
@@ -59,8 +66,8 @@ export default defineConfig(({ mode }) => {
             name: "PROBE",
             short_name: "PROBE",
             description: "BMW diagnostics (INPA), coding (NCS), flashing (NFS) and tuning in the browser.",
-            theme_color: "#3b82f6",
-            background_color: "#ffffff",
+            theme_color: "#0b1a3a",
+            background_color: "#071226",
             display: "standalone",
             start_url: "/",
             scope: "/",

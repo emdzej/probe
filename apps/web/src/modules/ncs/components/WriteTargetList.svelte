@@ -84,7 +84,7 @@
   const noneSelected = $derived(selected.size === 0);
 </script>
 
-<div class="rounded border border-divider bg-base p-2">
+<div class="rounded-xl border border-divider bg-base p-2">
   {#if header}
     {@render header()}
   {:else}
@@ -167,7 +167,7 @@
           </label>
           {#if status?.kind === "error"}
             <button
-              class="rounded border border-divider px-2 py-0.5 text-xs text-muted hover:border-accent hover:bg-elevated disabled:opacity-40"
+              class="rounded-lg border border-divider px-2 py-0.5 text-xs text-muted hover:border-accent hover:bg-elevated disabled:opacity-40"
               onclick={() => onRetry(row)}
               disabled={writing}
               title={status.message}

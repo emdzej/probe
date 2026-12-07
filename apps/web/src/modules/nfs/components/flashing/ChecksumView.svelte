@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FileDrop from "../../../../shared/FileDrop.svelte";
   import { app } from "../../lib/state.svelte";
   import {
     detectVariant,
@@ -6,7 +7,7 @@
     MS4X_EXPECTED_FILE_LENGTH,
   } from "@emdzej/probe-nfs-flash-data";
 
-  async function pickFile(): Promise<void> {
+  async function loadFile(file: File): Promise<void> {
     app.error = null;
     app.checksumState = {
       fileName: null,
@@ -17,15 +18,6 @@
     };
 
     try {
-      const [handle] = await window.showOpenFilePicker({
-        types: [
-          {
-            description: "Firmware BIN",
-            accept: { "application/octet-stream": [".bin"] },
-          },
-        ],
-      });
-      const file = await handle.getFile();
       const buf = new Uint8Array(await file.arrayBuffer());
 
       app.checksumState.fileName = file.name;
@@ -47,7 +39,6 @@
       app.checksumState.variant = variant;
       app.checksumState.report = report;
     } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") return;
       app.error = err instanceof Error ? err.message : String(err);
     }
   }
@@ -58,33 +49,27 @@
   );
 </script>
 
-<div class="mx-auto max-w-3xl p-6">
-  <h2 class="text-lg font-bold text-foreground">MS42 / MS43 Checksum</h2>
-  <p class="mt-1 text-sm text-muted">
+<div class="mx-auto max-w-3xl px-8 py-7">
+  <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Flash · BIN file</p>
+  <h2 class="mt-1 text-2xl font-semibold tracking-tight text-foreground">MS42 / MS43 Checksum</h2>
+  <p class="mt-1.5 text-[13px] leading-relaxed text-muted">
     Verify or recompute CRC-16 and add-32 checksums in a 512 KB firmware BIN.
     No hardware needed.
   </p>
 
-  <div class="mt-4">
-    <button
-      class="rounded bg-accent px-4 py-2 text-sm font-medium text-white transition hover:bg-accent-muted"
-      onclick={pickFile}
-    >
-      Pick .bin file
-    </button>
+  <div class="mt-5">
+    <FileDrop
+      accept=".bin,.ori"
+      label="Drop an MS42 / MS43 image"
+      hint="512 KB .bin"
+      name={app.checksumState.fileName}
+      size={app.checksumState.fileSize}
+      onfile={(f) => void loadFile(f)}
+    />
   </div>
-
-  {#if app.checksumState.fileName}
-    <div class="mt-4 rounded border border-divider bg-surface p-4 text-sm">
-      <div class="flex items-baseline gap-4">
-        <span class="font-mono text-foreground">{app.checksumState.fileName}</span>
-        <span class="text-xs text-faint">{app.checksumState.fileSize?.toLocaleString()} bytes</span>
-        {#if app.checksumState.variant}
-          <span class="rounded bg-elevated px-2 py-0.5 text-xs font-medium text-foreground">
-            {app.checksumState.variant}
-          </span>
-        {/if}
-      </div>
+  {#if app.checksumState.variant}
+    <div class="mt-3">
+      <span class="rounded-md bg-elevated px-2 py-0.5 font-mono text-xs font-medium text-foreground">{app.checksumState.variant}</span>
     </div>
   {/if}
 

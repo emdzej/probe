@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PROBE · UI mockup v1</title>
+<!-- Mockup only: Tailwind Play CDN + Google Fonts. Not part of the app build. -->
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<script>
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        fontFamily: { sans: ["Inter", "system-ui", "sans-serif"], mono: ["JetBrains Mono", "ui-monospace", "monospace"] },
+        colors: {
+          base: "rgb(var(--bg) / <alpha-value>)",
+          surface: "rgb(var(--surface) / <alpha-value>)",
+          sunken: "rgb(var(--sunken) / <alpha-value>)",
+          line: "rgb(var(--line) / <alpha-value>)",
+          ink: "rgb(var(--ink) / <alpha-value>)",
+          muted: "rgb(var(--muted) / <alpha-value>)",
+          faint: "rgb(var(--faint) / <alpha-value>)",
+          accent: "rgb(var(--accent) / <alpha-value>)",
+        },
+        boxShadow: {
+          card: "0 1px 2px rgb(15 23 42 / 0.04), 0 1px 1px rgb(15 23 42 / 0.03)",
+          lift: "0 8px 24px -8px rgb(15 23 42 / 0.18), 0 2px 6px rgb(15 23 42 / 0.06)",
+        },
+      },
+    },
+  };
+</script>
+<style>
+  :root {
+    --bg: 246 247 250; --surface: 255 255 255; --sunken: 241 243 247; --line: 228 231 238;
+    --ink: 15 23 42; --muted: 82 94 115; --faint: 148 160 180; --accent: 37 99 235;
+    --ok: 22 163 74; --warn: 217 119 6; --bad: 220 38 38;
+  }
+  .dark {
+    --bg: 10 14 26; --surface: 17 23 39; --sunken: 13 18 32; --line: 34 43 66;
+    --ink: 230 235 243; --muted: 160 172 192; --faint: 100 114 138; --accent: 96 150 255;
+  }
+  body { font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; }
+  .wm { mask-image: var(--wm); mask-mode: luminance; mask-size: contain; mask-repeat: no-repeat; mask-position: right bottom;
+        -webkit-mask-image: var(--wm); -webkit-mask-size: contain; -webkit-mask-repeat: no-repeat; -webkit-mask-position: right bottom; }
+  .label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; color: rgb(var(--faint)); }
+  /* INPA screen */
+  .scr { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; }
+  .track { position: relative; height: 10px; border-radius: 999px; background: rgb(var(--sunken)); overflow: hidden;
+           box-shadow: inset 0 0 0 1px rgb(var(--line)); }
+  .track { overflow: visible; }
+  .zone { position: absolute; top: 0; bottom: 0; background: rgb(var(--ok) / .28); }
+  .fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 999px; background: rgb(var(--accent) / .28); }
+  .fill.bad { background: rgb(var(--bad) / .28); }
+  .needle { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 3px;
+            background: rgb(var(--accent)); box-shadow: 0 0 0 2px rgb(var(--surface)); }
+  .needle.bad { background: rgb(var(--bad)); }
+  .led { width: 9px; height: 9px; border-radius: 999px; background: rgb(var(--line)); }
+  .led.on { background: rgb(var(--ok)); box-shadow: 0 0 0 3px rgb(var(--ok) / .18); }
+  .led.err { background: rgb(var(--bad)); box-shadow: 0 0 0 3px rgb(var(--bad) / .18); }
+  .key { display: inline-flex; gap: 6px; align-items: center; padding: 6px 10px; border-radius: 8px; border: 1px solid rgb(var(--line));
+         background: rgb(var(--surface)); font-size: 12px; color: rgb(var(--muted)); white-space: nowrap; }
+  .key b { font-family: "JetBrains Mono", monospace; font-weight: 600; font-size: 11px; color: rgb(var(--ink));
+           background: rgb(var(--sunken)); border-radius: 5px; padding: 1px 5px; }
+  .key:hover { border-color: rgb(var(--accent) / .5); color: rgb(var(--ink)); }
+  .key.off { opacity: .4; }
+  .section-tag { font: 600 11px/1 Inter; letter-spacing: .08em; text-transform: uppercase; color: #94a3b8; }
+</style>
+</head>
+<body class="min-h-full bg-base font-sans text-ink">
+
+<!-- Mockup controls (not part of the design) -->
+<div class="sticky top-0 z-50 flex items-center gap-3 border-b border-line bg-base/80 px-6 py-2 text-xs text-muted backdrop-blur">
+  <span class="font-semibold text-ink">PROBE UI mockup · v1</span>
+  <span>A header · B Diagnose · C Flash · D INPA screen</span>
+  <button class="ml-auto rounded-md border border-line bg-surface px-2.5 py-1 font-medium text-ink hover:border-accent/50" onclick="document.documentElement.classList.toggle('dark')">Toggle dark</button>
+</div>
+
+<!-- ───────────────────────── A · Header ───────────────────────── -->
+<p class="section-tag px-6 pt-6">A · Header</p>
+<header class="mx-6 mt-2 flex h-14 items-center gap-4 rounded-xl border border-line bg-surface/90 px-4 shadow-card">
+  <a class="flex items-center gap-2.5">
+    <svg viewBox="0 0 64 64" class="h-6 w-6 text-accent" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="14" width="36" height="36" rx="6"/><path d="M24 8v6M32 8v6M40 8v6M24 50v6M32 50v6M40 50v6M8 24h6M8 32h6M8 40h6M50 24h6M50 32h6M50 40h6"/><path d="M19 33H24.5L27 29L30 38L33.5 21.5L37 43L39.5 33H45"/></svg>
+    <span class="text-[15px] font-bold tracking-[0.2em]">PROBE</span>
+    <span class="rounded-md bg-sunken px-1.5 py-0.5 font-mono text-[10px] text-faint">0.1.0</span>
+  </a>
+  <!-- Segmented module nav -->
+  <nav class="ml-4 flex items-center gap-0.5 rounded-lg bg-sunken p-0.5 text-[13px] font-medium">
+    <a class="rounded-md bg-surface px-3 py-1.5 text-ink shadow-card">Diagnose</a>
+    <a class="rounded-md px-3 py-1.5 text-muted hover:text-ink">Code</a>
+    <a class="rounded-md px-3 py-1.5 text-muted hover:text-ink">Flash</a>
+    <a class="rounded-md px-3 py-1.5 text-muted hover:text-ink">Tune</a>
+  </nav>
+  <div class="ml-auto flex items-center gap-2 text-[13px]">
+    <!-- Cable lights in one pill -->
+    <div class="flex items-center gap-2 rounded-lg border border-line px-2.5 py-1.5" title="FTDI USB serial (0403:6001)">
+      <span class="relative flex h-2 w-2"><span class="absolute inset-0 rounded-full bg-emerald-500"></span><span class="absolute inset-0 animate-ping rounded-full bg-emerald-500/40"></span></span>
+      <span class="font-medium">FTDI cable</span>
+      <span class="h-4 w-px bg-line"></span>
+      <svg viewBox="0 0 24 24" class="h-4 w-4 text-faint" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15.5h4v-7h4v7h4v-7h4v7h4"/></svg>
+      <svg viewBox="0 0 24 24" class="h-4 w-4 text-accent" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h14l-3.5-3.5 M20 15.5H6l3.5 3.5"/></svg>
+    </div>
+    <!-- Data source -->
+    <button class="flex items-center gap-2 rounded-lg border border-line px-2.5 py-1.5 text-muted hover:text-ink">
+      <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6.5h6l2 2h10V19H3z"/></svg>
+      <span class="max-w-40 truncate">Remote · 127.0.0.1:8767</span>
+    </button>
+    <button class="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-sunken hover:text-ink" title="Utilities">
+      <svg viewBox="0 0 24 24" class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+    </button>
+    <button class="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-sunken hover:text-ink" title="Theme" onclick="document.documentElement.classList.toggle('dark')">
+      <svg viewBox="0 0 24 24" class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- ───────────────────────── B · Diagnose ───────────────────────── -->
+<p class="section-tag px-6 pt-10">B · Diagnose: script menus</p>
+<section class="mx-6 mt-2 rounded-xl border border-line bg-base p-6">
+  <div class="mx-auto flex max-w-2xl flex-col items-center gap-3">
+    <label class="relative w-full">
+      <svg viewBox="0 0 24 24" class="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-faint" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
+      <input class="w-full rounded-xl border border-line bg-surface py-3 pl-11 pr-16 text-[15px] shadow-card outline-none placeholder:text-faint focus:border-accent/60 focus:ring-4 focus:ring-accent/10" placeholder="Search scripts: chassis, module, function (e.g. E46, DME, airbag)" />
+      <kbd class="absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-line bg-sunken px-1.5 py-0.5 font-mono text-[11px] text-faint">⌘K</kbd>
+    </label>
+    <!-- Optional quick filters (new idea) -->
+    <div class="flex flex-wrap justify-center gap-1.5 text-[12px] font-medium">
+      <button class="rounded-full bg-ink px-3 py-1 text-surface">All 36</button>
+      <button class="rounded-full border border-line bg-surface px-3 py-1 text-muted">★ Favourites 2</button>
+      <button class="rounded-full border border-line bg-surface px-3 py-1 text-muted">Cars</button>
+      <button class="rounded-full border border-line bg-surface px-3 py-1 text-muted">Engines &amp; gearboxes</button>
+      <button class="rounded-full border border-line bg-surface px-3 py-1 text-muted">Motorcycles</button>
+    </div>
+  </div>
+
+  <div class="mt-6 grid gap-3" style="grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr))" id="tiles"></div>
+</section>
+
+<!-- ───────────────────────── C · Flash ───────────────────────── -->
+<p class="section-tag px-6 pt-10">C · Flash: sidebar + modules</p>
+<section class="mx-6 mt-2 flex min-h-[520px] overflow-hidden rounded-xl border border-line bg-base">
+  <aside class="flex w-56 shrink-0 flex-col border-r border-line bg-surface p-3 text-[13px]">
+    <div id="side" class="flex-1"></div>
+    <button class="mt-2 flex items-center gap-2 rounded-lg px-2.5 py-2 text-faint hover:bg-sunken hover:text-ink">
+      <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16 M18 7l-5 5 5 5 M13 12h-5"/></svg>Collapse
+    </button>
+  </aside>
+  <main class="min-w-0 flex-1 p-8">
+    <div class="flex items-end justify-between gap-4">
+      <div>
+        <p class="label">SP-Daten · E46_v74</p>
+        <h1 class="mt-1 text-2xl font-semibold tracking-tight">Modules</h1>
+      </div>
+      <button class="rounded-lg border border-line bg-surface px-3 py-1.5 text-[13px] font-medium text-muted shadow-card hover:text-ink">Change drop ▾</button>
+    </div>
+    <div class="mt-5 overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+      <div class="relative border-b border-line p-3">
+        <svg viewBox="0 0 24 24" class="pointer-events-none absolute left-6 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
+        <input class="w-full rounded-lg bg-sunken py-2 pl-9 pr-3 text-[13px] outline-none placeholder:text-faint focus:ring-2 focus:ring-accent/20" placeholder="Search by HWNR (e.g. 7544721) or SG_TYP (e.g. GD20)" />
+      </div>
+      <table class="w-full text-[13px]">
+        <thead><tr class="text-left"><th class="label px-4 py-2.5">HWNR</th><th class="label px-4 py-2.5">SG_TYP</th><th class="label px-4 py-2.5">AT-HWNR</th><th class="label px-4 py-2.5">EP-TSNR</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <!-- Data size as a quiet footnote rather than stat cards -->
+      <div class="flex justify-between border-t border-line px-4 py-2 text-[11px] text-faint">
+        <span>Showing 8 of 3,287</span>
+        <span class="tabular-nums">3,269 HWNRs · 237 SG variants</span>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- ───────────────────────── D · INPA screen ───────────────────────── -->
+<p class="section-tag px-6 pt-10">D · INPA screen (same text grid, nicer font and graphics)</p>
+<section class="mx-6 mb-16 mt-2 grid gap-6 lg:grid-cols-[1fr_18rem]">
+  <div class="overflow-hidden rounded-xl border border-line bg-surface shadow-lift">
+    <!-- Title bar -->
+    <div class="flex items-center gap-3 border-b border-line px-4 py-2.5">
+      <span class="rounded-md bg-accent/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-accent">MS430DS0</span>
+      <span class="text-[13px] font-semibold">E46 · DME MS43 · Analog values</span>
+      <span class="ml-auto flex items-center gap-1.5 text-[12px] text-muted"><span class="led on"></span>Communication OK</span>
+    </div>
+    <!-- Screen -->
+    <div class="scr grid grid-cols-2 gap-x-10 gap-y-3 px-6 py-5" id="screen"></div>
+    <!-- Text area (INPA's free text lines) -->
+    <div class="scr border-t border-line bg-sunken/60 px-6 py-3 text-[12px] leading-relaxed text-muted">
+      Ignition ON, engine running at idle. Values refresh every 250 ms.<br/>
+      <span class="text-ink">Hint:</span> lambda probes need ~60 s after cold start before they regulate.
+    </div>
+    <!-- F-key bar -->
+    <div class="flex flex-wrap gap-1.5 border-t border-line px-4 py-3">
+      <span class="key"><b>F1</b>Info</span><span class="key"><b>F2</b>Ident</span><span class="key"><b>F3</b>Fault mem.</span>
+      <span class="key" style="border-color: rgb(var(--accent)/.6); color: rgb(var(--ink))"><b>F5</b>Status</span><span class="key"><b>F6</b>Activate</span>
+      <span class="key off"><b>F7</b>—</span><span class="key"><b>F8</b>Select</span><span class="key"><b>F9</b>Print</span><span class="key"><b>F10</b>Back</span>
+    </div>
+  </div>
+  <!-- Side notes for iteration -->
+  <aside class="space-y-3 text-[13px] text-muted">
+    <div class="rounded-xl border border-line bg-surface p-4 shadow-card">
+      <p class="label">What changed</p>
+      <ul class="mt-2 list-disc space-y-1.5 pl-4">
+        <li>Inter for the interface, JetBrains Mono only for codes, part numbers and INPA screens.</li>
+        <li>Cards with 12 px corners, hairline borders, faint shadows; more air.</li>
+        <li>Header: segmented nav, cable + data in pills.</li>
+        <li>INPA bars: rounded track, green band = valid range, a needle at the value; needle and value turn red when out of range.</li>
+        <li>LEDs as soft dots; F-keys as key chips, the active one outlined.</li>
+      </ul>
+    </div>
+    <div class="rounded-xl border border-line bg-surface p-4 shadow-card">
+      <p class="label">Open questions</p>
+      <ul class="mt-2 list-disc space-y-1.5 pl-4">
+        <li>Quick filter chips on Diagnose: keep?</li>
+        <li>Header: one floating card (as here) or full-width bar?</li>
+        <li>Accent: one blue everywhere, or per-module colours?</li>
+      </ul>
+    </div>
+  </aside>
+</section>
+
+<script>
+  // ── B · tiles (names from a typical INPA CFGDAT; drawings from the app's assets) ──
+  const BP = "../../apps/web/src/assets/blueprints/";
+  const tiles = [
+    ["Select E46", "E46", "V1.30", "e46", true], ["Select E39", "E39", "V1.24", "e39"], ["Select E60", "E60", "V1.29", "e60"],
+    ["Select E90", "E90", "V1.32", "e90", true], ["Auswahl F10", "F010", "V0.16", "f10"], ["Select R50", "R50", "V1.15", "r50"],
+    ["Engines", "MOTOR", "V1.22", "engine"], ["Motorrad Entwicklung", "ENTW", "V1.02", "moto"], ["Special tests Fxx Exx", "SONDER", "", null],
+  ];
+  document.getElementById("tiles").innerHTML = tiles.map(([t, code, ver, wm, fav]) => `
+    <button class="group relative flex min-h-[92px] flex-col items-start overflow-hidden rounded-xl border bg-surface p-4 text-left shadow-card transition
+      hover:-translate-y-px hover:shadow-lift ${fav ? "border-accent/50 ring-1 ring-accent/20" : "border-line hover:border-accent/40"}">
+      ${wm ? `<span class="wm pointer-events-none absolute -bottom-2 -right-4 aspect-[2000/848] w-[80%] bg-accent/15 transition group-hover:bg-accent/25" style="--wm:url(${BP}${wm}.webp)"></span>` : ""}
+      <span class="relative text-[15px] font-semibold tracking-tight">${t}</span>
+      <span class="relative mt-1.5 flex gap-1.5">
+        <span class="rounded-md bg-sunken px-1.5 py-0.5 font-mono text-[11px] text-muted">${code}</span>
+        ${ver ? `<span class="rounded-md px-1 py-0.5 font-mono text-[11px] text-faint">${ver}</span>` : ""}
+      </span>
+      <span class="absolute right-3 top-3 ${fav ? "text-accent" : "text-faint opacity-0 group-hover:opacity-100"}">
+        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="${fav ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>
+      </span>
+    </button>`).join("");
+
+  // ── C · sidebar ──
+  const I = {
+    browse: "M3 6.5h6l2 2h10V19H3z", plan: "M9 3.5h6v3H9z M9 5H6v15.5h12V5h-3 M9 11h6 M9 15h4",
+    check: "M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z M8.5 12l2.5 2.5 4.5-4.5", backup: "M12 4v11 M7 10l5 5 5-5 M5 20h14",
+    flash: "M13 3L5 14h6l-1 7 8-11h-6z", verify: "M10 17a7 7 0 1 1 0-14 7 7 0 0 1 0 14z M21 21l-6-6 M7 10l2 2 4-4",
+    checksum: "M5 9h14 M5 15h14 M10 4L8 20 M16 4l-2 16", tune: "M3 15.5a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0 M10.7 12.3L20 3 M17 6l2.5 2.5 M14.5 8.5l2 2",
+    ds2: "M3.5 5h17v14h-17z M7.5 10l3 2-3 2 M13 15h3.5", boot: "M7 7h10v10H7z M10 3v4 M14 3v4 M10 17v4 M14 17v4 M3 10h4 M3 14h4 M17 10h4 M17 14h4",
+  };
+  const groups = [
+    ["OEM flash", [["browse", "Modules", "on"], ["plan", "Plan", "off"], ["check", "Check", "off"], ["backup", "Backup", "off"], ["flash", "Flash", "off"], ["verify", "Verify", "off"]]],
+    ["BIN files", [["checksum", "Checksum"], ["tune", "Patches"]]],
+    ["Low level", [["ds2", "Direct DS2"], ["boot", "Bootmode"]]],
+  ];
+  document.getElementById("side").innerHTML = groups.map(([g, items], gi) => `
+    <p class="label px-2.5 ${gi ? "mt-5" : "mt-1"} mb-1.5">${g}</p>
+    ${items.map(([k, l, s]) => `
+      <a class="relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium
+        ${s === "on" ? "bg-accent/10 text-accent" : s === "off" ? "text-faint/70" : "text-muted hover:bg-sunken hover:text-ink"}">
+        ${s === "on" ? `<span class="absolute -left-3 top-1.5 bottom-1.5 w-[3px] rounded-r bg-accent"></span>` : ""}
+        <svg viewBox="0 0 24 24" class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${I[k]}"/></svg>${l}
+      </a>`).join("")}`).join("");
+
+  // ── C · table (synthetic rows, not BMW data) ──
+  const typ = ["ARS65", "ACC65", "AFS60", "APM_72", "GD20", "MS43", "EGS33"];
+  document.getElementById("rows").innerHTML = Array.from({ length: 8 }, (_, i) => `
+    <tr class="group border-t border-line hover:bg-sunken/70">
+      <td class="px-4 py-2.5 font-mono tabular-nums">${(1097324 + i * 913457).toString().slice(0, 7)}</td>
+      <td class="px-4 py-2.5"><span class="rounded-md bg-sunken px-1.5 py-0.5 font-mono text-[12px]">${typ[i % typ.length]}</span></td>
+      <td class="px-4 py-2.5 text-faint">—</td><td class="px-4 py-2.5 text-faint">—</td>
+      <td class="px-4 py-2.5 text-right"><button class="rounded-md px-2.5 py-1 text-[12px] font-medium text-accent opacity-60 hover:bg-accent/10 group-hover:opacity-100">Plan →</button></td>
+    </tr>`).join("");
+
+  // ── D · INPA screen (synthetic values) ──
+  const vals = [
+    ["Engine speed", 742, "1/min", 0, 7000, 600, 900], ["Coolant temp.", 91.5, "°C", -40, 140, 80, 105],
+    ["Intake air temp.", 34, "°C", -40, 120, -20, 60], ["Battery voltage", 14.1, "V", 8, 16, 12.5, 14.8],
+    ["Lambda bank 1", 1.002, "λ", 0.7, 1.3, 0.97, 1.03], ["Lambda bank 2", 1.16, "λ", 0.7, 1.3, 0.97, 1.03],
+    ["Throttle angle", 2.4, "°", 0, 90, 0, 6], ["Air mass", 13.8, "kg/h", 0, 600, 8, 25],
+  ];
+  const pct = (v, lo, hi) => Math.max(0, Math.min(100, ((v - lo) / (hi - lo)) * 100));
+  document.getElementById("screen").innerHTML = vals.map(([l, v, u, lo, hi, ok0, ok1]) => {
+    const bad = v < ok0 || v > ok1;
+    return `<div>
+      <div class="flex items-baseline justify-between"><span class="text-muted">${l}</span>
+        <span class="rounded-md px-1.5 py-0.5 text-[12px] font-semibold tabular-nums ${bad ? "bg-red-500/10 text-red-600 dark:text-red-400" : "text-ink"}">${v} <span class="font-normal text-faint">${u}</span></span></div>
+      <div class="track mt-1.5"><span class="zone" style="left:${pct(ok0, lo, hi)}%;width:${pct(ok1, lo, hi) - pct(ok0, lo, hi)}%"></span>
+        <span class="fill ${bad ? "bad" : ""}" style="width:${pct(v, lo, hi)}%"></span>
+        <span class="needle ${bad ? "bad" : ""}" style="left:${pct(v, lo, hi)}%"></span></div>
+      <div class="mt-0.5 flex justify-between text-[10px] text-faint"><span>${lo}</span><span>${hi}</span></div>
+    </div>`;
+  }).join("") + `
+    <div class="col-span-2 mt-1 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-3 text-[12px] text-muted">
+      <span class="flex items-center gap-2"><span class="led on"></span>Idle switch</span>
+      <span class="flex items-center gap-2"><span class="led"></span>Full load</span>
+      <span class="flex items-center gap-2"><span class="led on"></span>A/C compressor</span>
+      <span class="flex items-center gap-2"><span class="led err"></span>Lambda B2 out of range</span>
+    </div>`;
+</script>
+</body>
+</html>

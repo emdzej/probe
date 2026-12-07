@@ -34,14 +34,14 @@
     /* Light theme — slate-tinted near-white background with the
      * cards a touch brighter and the page a touch warmer than the
      * cards. Matches hub.bimmerz.app's foreground/background. */
-    --theme-bg: 247 248 251;
+    --theme-bg: 246 247 250;
     --theme-surface: 255 255 255;
-    --theme-elevated: 238 241 246;
-    --theme-border-strong: 203 213 225;
-    --theme-border-subtle: 226 232 240;
+    --theme-elevated: 241 243 247;
+    --theme-border-strong: 210 216 226;
+    --theme-border-subtle: 228 231 238;
     --theme-text-primary: 15 23 42;
-    --theme-text-secondary: 71 85 105;
-    --theme-text-muted: 148 163 184;
+    --theme-text-secondary: 82 94 115;
+    --theme-text-muted: 148 160 180;
   }
 
   .dark {
@@ -49,14 +49,14 @@
      * the M-palette accents (which sit on this background) feel
      * native rather than imported. Matches hub.bimmerz.app's dark
      * tokens. */
-    --theme-bg: 11 16 32;
-    --theme-surface: 19 26 46;
-    --theme-elevated: 26 35 66;
-    --theme-border-strong: 46 58 87;
-    --theme-border-subtle: 31 42 68;
-    --theme-text-primary: 226 232 240;
-    --theme-text-secondary: 148 163 184;
-    --theme-text-muted: 100 116 139;
+    --theme-bg: 10 14 26;
+    --theme-surface: 17 23 39;
+    --theme-elevated: 26 34 56;
+    --theme-border-strong: 48 60 90;
+    --theme-border-subtle: 34 43 66;
+    --theme-text-primary: 230 235 243;
+    --theme-text-secondary: 160 172 192;
+    --theme-text-muted: 100 114 138;
   }
 
   *::-webkit-scrollbar {
@@ -77,6 +77,8 @@
   body {
     background: rgb(var(--theme-bg));
     color: rgb(var(--theme-text-primary));
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 

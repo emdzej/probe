@@ -104,12 +104,12 @@
 
 {#if dialog}
   <div
-    class="fixed inset-0 z-40 flex items-center justify-center bg-black/70 backdrop-blur-sm"
+    class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-[2px] dark:bg-black/60"
     role="dialog"
     aria-modal="true"
   >
-    <div class="w-full max-w-md rounded border border-rule bg-surface shadow-2xl">
-      <header class="border-b border-divider px-4 py-2 text-sm font-semibold text-accent">
+    <div class="w-full max-w-md rounded-2xl border border-divider bg-surface shadow-lift">
+      <header class="border-b border-divider px-5 py-3.5 text-[15px] font-semibold text-foreground">
         {dialog.title || "INPA"}
       </header>
       <section class="space-y-3 px-4 py-3 text-sm text-foreground">
@@ -120,7 +120,7 @@
                UX for a transient prompt the user just triggered. -->
           <input
             type={dialog.type === "number" ? "number" : "text"}
-            class="w-full rounded border border-rule bg-base px-2 py-1 text-foreground outline-none focus:ring-1 focus:ring-accent"
+            class="w-full rounded-md border border-divider bg-base px-2 py-1 text-foreground outline-none focus:ring-1 focus:ring-accent"
             bind:value={inputValue}
             autofocus
           />
@@ -136,11 +136,11 @@
           </label>
         {/if}
       </section>
-      <footer class="flex justify-end gap-2 border-t border-divider bg-elevated/50 px-4 py-2">
+      <footer class="flex justify-end gap-2 border-t border-divider bg-elevated/40 px-5 py-3">
         {#if dialog.type !== "message"}
           <button
             type="button"
-            class="rounded px-3 py-1 text-sm text-muted hover:bg-elevated hover:text-foreground"
+            class="rounded-lg px-3 py-1.5 text-sm text-muted hover:bg-elevated hover:text-foreground"
             onclick={cancel}
           >
             Cancel
@@ -148,7 +148,7 @@
         {/if}
         <button
           type="button"
-          class="rounded bg-accent px-3 py-1 text-sm font-medium text-zinc-950 hover:bg-accent-muted"
+          class="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-accent-muted"
           onclick={submit}
         >
           OK

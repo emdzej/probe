@@ -167,12 +167,12 @@
 
 {#if dialog}
   <div
-    class="fixed inset-0 z-40 flex items-center justify-center bg-black/70 backdrop-blur-sm"
+    class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-[2px] dark:bg-black/60"
     role="dialog"
     aria-modal="true"
   >
-    <div class="flex h-[70vh] w-full max-w-4xl flex-col rounded border border-rule bg-surface shadow-2xl">
-      <header class="flex items-center justify-between border-b border-divider px-4 py-3">
+    <div class="flex h-[70vh] w-full max-w-4xl flex-col rounded-2xl border border-divider bg-surface shadow-lift">
+      <header class="flex items-center justify-between border-b border-divider px-5 py-3.5">
         <div>
           <h2 class="text-sm font-bold uppercase tracking-wider text-muted">Select script</h2>
           <p class="mt-1 text-xs text-faint">{dialog.scriptSelectFile ?? "—"}</p>
@@ -188,7 +188,7 @@
       </header>
 
       {#if loadError}
-        <div class="m-4 rounded border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-800 dark:text-red-300">
+        <div class="m-4 rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-800 dark:text-red-300">
           {loadError}
         </div>
       {:else if !tree}
@@ -253,17 +253,17 @@
         </div>
       {/if}
 
-      <footer class="flex justify-end gap-2 border-t border-divider bg-elevated/50 px-4 py-2">
+      <footer class="flex justify-end gap-2 border-t border-divider bg-elevated/40 px-5 py-3">
         <button
           type="button"
-          class="rounded px-3 py-1 text-sm text-muted hover:bg-elevated hover:text-foreground"
+          class="rounded-lg px-3 py-1.5 text-sm text-muted hover:bg-elevated hover:text-foreground"
           onclick={cancel}
         >
           Cancel
         </button>
         <button
           type="button"
-          class="rounded bg-accent px-3 py-1 text-sm font-medium text-zinc-950 hover:bg-accent-muted disabled:opacity-50"
+          class="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-accent-muted disabled:opacity-50"
           disabled={!selectedEntry || !selectedEntry.ipo}
           onclick={confirm}
         >

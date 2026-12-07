@@ -1,5 +1,6 @@
 {
   "name": "@emdzej/probe-inpa-interfaces",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "description": "TypeScript interfaces for INPA runtime providers",
   "type": "module",
@@ -12,6 +13,7 @@
     }
   },
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

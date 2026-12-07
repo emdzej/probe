@@ -1,11 +1,13 @@
 {
   "name": "@emdzej/probe-ncs-predicate",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "description": "AUFTRAGSAUSDRUCK byte-coded predicate evaluator. Spec: ../../docs/ecu-selection.md §6",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

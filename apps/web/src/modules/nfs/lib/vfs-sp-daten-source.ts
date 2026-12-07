@@ -1,23 +1,23 @@
 /**
- * `SpDatenSource` implementation backed by a `VirtualDirectory` from
- * `@emdzej/probe-vfs`. Handles either FSA (locally-picked folder)
- * or HTTP (remote `bimmerz data index`) transparently — that's what
- * `VirtualDirectory` abstracts.
+ * `SpDatenSource` implementation backed by a `CsDirectory` from
+ * `@emdzej/csfs-core`. Handles either FSA (locally-picked folder)
+ * or HTTP (a remote tree with a `csfs-manifest.json`) transparently —
+ * that's what `CsDirectory` abstracts.
  *
  * Paths are POSIX-style forward slashes rooted at the SP-Daten dir
  * the user picked (typically `<install-root>/EC-APPS/NFS/DATA`).
- * `drillPath` walks segments case-insensitively so on-disk casing
+ * Every tree is opened case-insensitively, so on-disk casing
  * variations (BMW installs mix `DATEN`, `Daten`, `daten`) don't
  * matter.
  */
-import { drillPath, type VirtualDirectory } from "@emdzej/probe-vfs";
+import { resolveDirectory, type CsDirectory } from "@emdzej/csfs-core";
 import type { SpDatenSource } from "@emdzej/probe-nfs-resolver";
 
 function splitPath(path: string): string[] {
   return path.split("/").filter((s) => s.length > 0);
 }
 
-export function createVfsSpDatenSource(root: VirtualDirectory): SpDatenSource {
+export function createVfsSpDatenSource(root: CsDirectory): SpDatenSource {
   return {
     async read(path: string): Promise<Uint8Array> {
       const segments = splitPath(path);
@@ -27,7 +27,7 @@ export function createVfsSpDatenSource(root: VirtualDirectory): SpDatenSource {
       const parent =
         parentSegments.length === 0
           ? root
-          : await drillPath(root, ...parentSegments);
+          : await resolveDirectory(root, parentSegments.join("/"));
       if (!parent) throw new Error(`directory not found: ${parentSegments.join("/")}`);
       const file = await parent.file(fileName);
       if (!file) throw new Error(`file not found: ${path}`);
@@ -44,7 +44,7 @@ export function createVfsSpDatenSource(root: VirtualDirectory): SpDatenSource {
         const parent =
           parentSegments.length === 0
             ? root
-            : await drillPath(root, ...parentSegments);
+            : await resolveDirectory(root, parentSegments.join("/"));
         if (!parent) return false;
         return (await parent.file(fileName)) !== null;
       } catch {
@@ -56,7 +56,7 @@ export function createVfsSpDatenSource(root: VirtualDirectory): SpDatenSource {
       try {
         const segments = splitPath(dir);
         const target =
-          segments.length === 0 ? root : await drillPath(root, ...segments);
+          segments.length === 0 ? root : await resolveDirectory(root, segments.join("/"));
         if (!target) return [];
         const entries = await target.entries();
         return entries.map((e) => e.name);

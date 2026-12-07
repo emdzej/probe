@@ -4,7 +4,7 @@
  * INPA scripts call `INPAapiJob(ecu, ...)` with a base name like
  * `"MS430DS0"` or `"D_0012"`. The Node CLI resolves this through
  * `ediabas.loadSgbd(filename)` which reads from the filesystem; in
- * the browser we have a VFS `VirtualDirectory` for the Ecu dir and
+ * the browser we have a VFS `CsDirectory` for the Ecu dir and
  * need to do the same lookup ourselves before handing bytes to
  * `ediabas.loadSgbdFromBuffer(bytes, name)`.
  *
@@ -18,12 +18,11 @@
  *   - For bare names with NO extension (INPA's usual case —
  *     `INPAapiJob("D_000D", …)`), probe BOTH `.prg` AND `.grp`.
  *
- * Backed by `@emdzej/probe-vfs`'s `VirtualDirectory`, so the
+ * Backed by `@emdzej/csfs-core`'s `CsDirectory`, so the
  * same resolver works against local FSA installs, OPFS bundles,
  * and remote HTTP installs.
  */
-
-import type { VirtualDirectory, VirtualFile } from "@emdzej/probe-vfs";
+import { type CsDirectory, type CsFile } from "@emdzej/csfs-core";
 
 /**
  * Build the `loadSgbdResolver` callback the ediabasx `Ediabas`
@@ -34,7 +33,7 @@ import type { VirtualDirectory, VirtualFile } from "@emdzej/probe-vfs";
  * `VARIANTE` correctly.
  */
 export function makeBrowserSgbdResolver(
-  ecuDir: VirtualDirectory,
+  ecuDir: CsDirectory,
 ): (filename: string) => Promise<{ bytes: Uint8Array; name: string }> {
   return async (filename: string) => {
     const file = await resolveSgbdFile(ecuDir, filename);
@@ -53,9 +52,9 @@ export function makeBrowserSgbdResolver(
  * `.prg ↔ .grp` swap + dual probe for bare names.
  */
 async function resolveSgbdFile(
-  ecuDir: VirtualDirectory,
+  ecuDir: CsDirectory,
   filename: string,
-): Promise<VirtualFile | null> {
+): Promise<CsFile | null> {
   const lower = filename.toLowerCase();
   const hasExt = /\.(prg|grp)$/.test(lower);
   const stem = lower.replace(/\.(prg|grp)$/, "");

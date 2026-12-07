@@ -18,7 +18,7 @@
     "compiler",
     "bmw"
   ],
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "dependencies": {
     "@emdzej/probe-inpa-core": "workspace:*",
     "iconv-lite": "^0.6.3"

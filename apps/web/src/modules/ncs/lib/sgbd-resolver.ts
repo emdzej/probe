@@ -4,9 +4,9 @@
  * returns the bytes + resolved filename of the matching `.prg` or
  * `.grp` file from the user-picked EDIABAS/Ecu directory.
  *
- * Backed by `@emdzej/probe-vfs`'s `VirtualDirectory` so the same
+ * Backed by `@emdzej/csfs-core`'s `CsDirectory` so the same
  * resolver works for local FSA picks, OPFS bundle imports, and
- * remote `bimmerz data index`-served installs without branching at
+ * remote manifest-described installs without branching at
  * the call site.
  *
  * Case-insensitive at every step — `dir.file(name)` is documented
@@ -16,10 +16,10 @@
  * re-inlined here so we don't pull the full Svelte-source UI
  * provider package for a small file lookup.
  */
-import type { VirtualDirectory } from "@emdzej/probe-vfs";
+import { type CsDirectory } from "@emdzej/csfs-core";
 
 export function makeBrowserSgbdResolver(
-  ecuDir: VirtualDirectory,
+  ecuDir: CsDirectory,
 ): (filename: string) => Promise<{ bytes: Uint8Array; name: string }> {
   return async (filename) => {
     /* Ediabas may pass either `KMBI_E60` or `KMBI_E60.prg`/.grp.
@@ -49,7 +49,7 @@ export function makeBrowserSgbdResolver(
       /* Preserve the on-disk filename (in case of casing
          differences) so `prgPath` / `VARIANTE` seeding stays
          consistent with what the user's install actually
-         contains. The VirtualFile's `name` reflects the
+         contains. The CsFile's `name` reflects the
          underlying entry. */
       return { bytes, name: file.name };
     }

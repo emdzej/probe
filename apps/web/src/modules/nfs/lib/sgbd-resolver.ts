@@ -4,7 +4,7 @@
  * the bytes + resolved filename of the matching `.prg` or `.grp`
  * file from the user-picked EDIABAS/Ecu directory.
  *
- * Backed by `@emdzej/probe-vfs`'s `VirtualDirectory` so the same
+ * Backed by `@emdzej/csfs-core`'s `CsDirectory` so the same
  * resolver works for local FSA picks and remote `bimmerz data
  * index`-served installs without branching at the call site.
  *
@@ -13,10 +13,10 @@
  * `.grp` when the caller passes a bare name (matches native
  * EDIABAS `ResolveSgbdFile`).
  */
-import type { VirtualDirectory } from "@emdzej/probe-vfs";
+import { type CsDirectory } from "@emdzej/csfs-core";
 
 export function makeBrowserSgbdResolver(
-  ecuDir: VirtualDirectory,
+  ecuDir: CsDirectory,
 ): (filename: string) => Promise<{ bytes: Uint8Array; name: string }> {
   return async (filename) => {
     const lower = filename.toLowerCase();

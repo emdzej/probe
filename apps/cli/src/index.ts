@@ -6,6 +6,7 @@
  *   probe inpa …      INPA scripts: decompile, run, compile, edit, patch (was `inpax`)
  *   probe ncs …       NCS-Expert patch files (was `ncsx`)
  *   probe nfs …       NFS / WinKFP: SP-Daten, flash, bootmode, directmode (was `nfsx`)
+ *   probe data …      prepare a data tree for the web app (`data manifest`)
  *
  * Each group is loaded on demand, so `probe --help` and one group's commands do not pay for the others.
  * The legacy names keep working as aliases (`bin/*`) for one release.
@@ -15,6 +16,7 @@ const GROUPS: Record<string, { load: () => Promise<{ program: import("commander"
   inpa: { load: () => import("./inpa/program.js"), about: "INPA scripts: decompile, run, compile, edit, patch" },
   ncs: { load: () => import("./ncs/program.js"), about: "NCS-Expert patch files (.MAN <-> .ncsxpatch.yaml)" },
   nfs: { load: () => import("./nfs/program.js"), about: "NFS / WinKFP: SP-Daten, IPO dispatch, flash, bootmode" },
+  data: { load: () => import("./data/program.js"), about: "Prepare a data tree for the web app (csfs-manifest.json)" },
 };
 
 export async function main(argv: string[]): Promise<number> {
@@ -31,7 +33,7 @@ export async function main(argv: string[]): Promise<number> {
   }
   const g = GROUPS[group];
   if (!g) {
-    process.stderr.write(`probe: unknown group '${group}' (try ediabas, inpa, ncs, nfs)\n`);
+    process.stderr.write(`probe: unknown group '${group}' (try ediabas, inpa, ncs, nfs, data)\n`);
     return 1;
   }
   const { program } = await g.load();

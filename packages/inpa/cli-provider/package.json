@@ -1,5 +1,6 @@
 {
   "name": "@emdzej/probe-inpa-cli-provider",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "description": "Simple CLI provider for INPA runtime using stdio",
   "type": "module",
@@ -12,6 +13,7 @@
     }
   },
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

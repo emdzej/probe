@@ -52,7 +52,7 @@
   <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
     {#each boxes as box (box.boxNum)}
       <div
-        class="flex min-w-[20rem] max-w-[80%] flex-col rounded border border-rule shadow-lg"
+        class="flex min-w-[20rem] max-w-[80%] flex-col rounded-lg border border-rule shadow-lg"
         style={boxStyle(box)}
       >
         {#if box.title}

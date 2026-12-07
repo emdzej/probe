@@ -79,8 +79,18 @@ export const bimmerzPreset: Partial<Config> = {
       borderColor: {
         DEFAULT: "rgb(var(--theme-border-subtle) / <alpha-value>)",
       },
+      // Flat with a hint of depth: hairline cards, a softer lift for hover / popovers.
+      boxShadow: {
+        card: "0 1px 2px rgb(15 23 42 / 0.04), 0 1px 1px rgb(15 23 42 / 0.03)",
+        lift: "0 8px 24px -8px rgb(15 23 42 / 0.18), 0 2px 6px rgb(15 23 42 / 0.06)",
+      },
+      // Interface in Inter; codes, part numbers, hex and INPA screens in JetBrains Mono. Apps bundle both
+      // (`@fontsource-variable/inter`, `@fontsource-variable/jetbrains-mono`); the system fonts are fallbacks.
       fontFamily: {
+        sans: ["Inter Variable", "Inter", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
         mono: [
+          "JetBrains Mono Variable",
+          "JetBrains Mono",
           "ui-monospace",
           "SFMono-Regular",
           "Menlo",

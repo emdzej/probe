@@ -1,11 +1,13 @@
 {
   "name": "@emdzej/probe-ncs-trace",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "description": "TRC/MAN trace-file readers, writers, and TraceOverlay model — the friendly checkbox editor's data plane. Mirrors NCSDummy's Classes/TraceFunctions. Spec: ../../docs/ncsdummy-analysis.md §2-3, ../../docs/user-flow.md.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

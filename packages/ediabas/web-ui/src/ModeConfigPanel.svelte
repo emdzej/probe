@@ -19,17 +19,17 @@
   <span class="mb-1 block text-xs font-semibold uppercase tracking-wider text-faint">
     Mode
   </span>
-  <div class="flex gap-0 overflow-hidden rounded border border-rule">
+  <div class="flex gap-0.5 rounded-lg bg-elevated p-0.5">
     {#each ["embedded", "client"] as choice (choice)}
       {@const active = config.mode === choice}
       <button
         type="button"
-        class="flex-1 px-3 py-1 text-xs transition"
-        class:bg-accent={active}
-        class:text-zinc-950={active}
-        class:font-semibold={active}
+        class="flex-1 rounded-md px-3 py-1 text-xs font-medium transition"
+        class:bg-surface={active}
+        class:text-foreground={active}
+        class:shadow-card={active}
         class:text-muted={!active}
-        class:hover:bg-elevated={!active}
+        class:hover:text-foreground={!active}
         onclick={() => setMode(choice as AppMode)}
       >
         {choice[0]!.toUpperCase() + choice.slice(1)}

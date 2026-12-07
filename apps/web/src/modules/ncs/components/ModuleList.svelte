@@ -132,25 +132,22 @@
     `C${ci.toString(16).toUpperCase().padStart(2, "0")}`;
 </script>
 
-<div class="mx-auto max-w-4xl p-6">
-  <div class="mb-4 flex items-baseline justify-between gap-2">
-    <h2 class="text-2xl font-bold text-foreground">
-      {app.chassis?.code} — modules
-    </h2>
+<div class="mx-auto max-w-5xl p-6">
+  <div class="mb-5 flex items-end justify-between gap-4">
+    <div>
+      <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Code&nbsp;· {app.chassis?.code}</p>
+      <h2 class="mt-1 text-2xl font-semibold tracking-tight text-foreground">Modules</h2>
+      <p class="mt-1 text-[13px] text-faint">
+        {modules.length} coding modules · {modules.reduce((a, m) => a + m.codingIndexes.length, 0)} <span class="font-mono">.C??</span> files
+      </p>
+    </div>
     <button
-      class="text-xs text-faint underline-offset-2 hover:text-muted hover:underline"
+      class="rounded-lg px-2.5 py-1.5 text-[13px] text-muted transition hover:bg-elevated hover:text-foreground"
       onclick={back}
     >
-      ← back to chassis
+      ← All chassis
     </button>
   </div>
-
-  <p class="mb-3 text-sm text-faint">
-    {modules.length} coding modules ({modules.reduce(
-      (a, m) => a + m.codingIndexes.length,
-      0,
-    )} `.C??` files on disk).
-  </p>
 
   <!--
     Process ECU is gated on a successful FA/ZCS read. Without identity
@@ -165,7 +162,7 @@
       <EcuList />
     {:else}
       <section
-        class="rounded border border-divider bg-surface p-3 text-xs text-faint"
+        class="rounded-xl border border-divider bg-surface p-3 text-xs text-faint shadow-card"
       >
         <p class="font-semibold text-muted">Process ECU unavailable</p>
         <p class="mt-1">
@@ -188,7 +185,7 @@
     type="search"
     placeholder="Filter (e.g. KMB, LSZ, EWS, …)"
     bind:value={filter}
-    class="mb-4 w-full rounded border border-rule bg-surface px-3 py-2 text-sm text-foreground placeholder:text-faint focus:border-accent focus:outline-none"
+    class="mb-4 w-full rounded-lg border border-rule bg-surface px-3 py-2 text-sm text-foreground placeholder:text-faint focus:border-accent focus:outline-none"
   />
 
   {#if loading}
@@ -199,7 +196,7 @@
     <ul class="space-y-2">
       {#each filtered as mod (mod.moduleName)}
         {@const umrsgs = umrsgByPhysicalSg.get(mod.moduleName)}
-        <li class="rounded border border-rule bg-surface px-3 py-2">
+        <li class="rounded-xl border border-divider bg-surface px-3 py-2 shadow-card">
           <div class="flex items-baseline justify-between gap-2">
             <div>
               <span class="text-sm font-semibold text-foreground">
@@ -219,7 +216,7 @@
           <div class="mt-1 flex flex-wrap gap-1">
             {#each mod.codingIndexes as ci (ci)}
               <button
-                class="rounded border border-divider bg-base px-2 py-0.5 text-xs font-mono transition hover:border-accent hover:bg-elevated"
+                class="rounded-lg border border-divider bg-base px-2 py-0.5 text-xs font-mono transition hover:border-accent hover:bg-elevated"
                 onclick={() => openModule(mod.moduleName, ci)}
               >
                 {fmtCi(ci)}

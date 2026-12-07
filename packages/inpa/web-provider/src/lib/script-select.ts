@@ -1,11 +1,11 @@
 /**
- * Parser + `VirtualDirectory`-backed loader for INPA's script-select
+ * Parser + `CsDirectory`-backed loader for INPA's script-select
  * INI files (`E46.ENG`, `E60.ENG`, `Antrieb.GER`, …). These drive the
  * `scriptselect` system function: a tree-like menu where each tree
  * node is an INI section and each entry under it picks a `.IPO`
  * script in `SGDAT/`.
  *
- * Hosts whose CFGDAT is a `@emdzej/probe-vfs` `VirtualDirectory`
+ * Hosts whose CFGDAT is a `@emdzej/csfs-core` `CsDirectory`
  * (the case for the web app — works against FSA, OPFS, and remote
  * HTTP installs) use `loadScriptSelect(cfgdat, filename)` directly.
  * Hosts whose source isn't a directory abstraction (bundled fixtures,
@@ -35,7 +35,7 @@
  * also exist in the wild — `parseIni` already handles both).
  */
 
-import type { VirtualDirectory } from "@emdzej/probe-vfs";
+import { type CsDirectory } from "@emdzej/csfs-core";
 import { parse as parseIni, type IniFile } from "@emdzej/probe-inpa-ini-parser";
 
 export interface ScriptSelectEntry {
@@ -152,12 +152,12 @@ function parseEntries(ini: IniFile, section: string): ScriptSelectEntry[] {
  * INPA scripts pass uppercase names (`E46.ENG`) but real installs
  * often have mixed-case filenames after a Windows → macOS rsync — the
  * lookup matches either way. Drop in as the `<ScriptSelectDialog
- * loader={...}>` callback when your host has a `VirtualDirectory` for
+ * loader={...}>` callback when your host has a `CsDirectory` for
  * CFGDAT (Local FSA / OPFS bundle / remote HTTP — all via
- * `@emdzej/probe-vfs`).
+ * `@emdzej/csfs-core`).
  */
 export async function loadScriptSelect(
-  cfgdat: VirtualDirectory,
+  cfgdat: CsDirectory,
   filename: string,
 ): Promise<ScriptSelectNode | null> {
   const file = await cfgdat.file(filename);

@@ -1,5 +1,6 @@
 {
   "name": "@emdzej/probe-ediabas-client",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "description": "EdiabasX client — remote (JSON-RPC) and embedded (in-process) implementations of IEdiabas.",
   "type": "module",
@@ -16,6 +17,7 @@
     }
   },
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "dependencies": {

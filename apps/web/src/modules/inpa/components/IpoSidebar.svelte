@@ -40,7 +40,7 @@
 {#if settings.sidebarCollapsed}
   <!-- Collapsed rail — just an expand button. Keeps a stable layout
        slot so the canvas doesn't reflow on toggle. -->
-  <aside class="flex h-full w-10 shrink-0 flex-col items-center border-r border-divider bg-surface">
+  <aside class="my-3 ml-3 flex w-10 shrink-0 flex-col items-center overflow-hidden rounded-xl border border-divider bg-surface shadow-card">
     <button
       type="button"
       class="mt-2 rounded p-2 text-muted hover:bg-elevated hover:text-foreground"
@@ -53,7 +53,7 @@
     </button>
   </aside>
 {:else}
-  <aside class="flex h-full w-72 shrink-0 flex-col border-r border-divider bg-surface">
+  <aside class="my-3 ml-3 flex w-72 shrink-0 flex-col overflow-hidden rounded-xl border border-divider bg-surface shadow-card">
     <div class="flex items-center gap-2 border-b border-divider p-3">
       <input
         type="search"

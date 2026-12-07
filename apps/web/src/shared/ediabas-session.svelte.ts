@@ -1,4 +1,5 @@
-import { attachLane, followLane, registerConnector } from "./broker";
+import { type CsDirectory } from "@emdzej/csfs-core";
+import { attachLane, followLane, isLineLeased, registerConnector, type LaneHook } from "./broker";
 import { EmbeddedEdiabas, EdiabasClient } from '@emdzej/probe-ediabas-client';
 import type { IEdiabas } from '@emdzej/probe-ediabas-core';
 import {
@@ -11,13 +12,12 @@ import { WebSerialTransport as J2534WebSerialTransport } from '@emdzej/j2534-web
 import { GatewayClient } from '@emdzej/probe-ediabas-interfaces/client';
 import { dial as dialConnect } from '@emdzej/swsrs-client';
 import { makeBrowserSgbdResolver } from './sgbd-resolver';
-import type { VirtualDirectory } from "@emdzej/probe-vfs";
 import type { WebConfig } from "./config";
 
 /** What a module's `app` state must offer for the shared session (NCS and NFS state both do). */
 export interface SessionApp {
   config: WebConfig;
-  install: { ediabasEcu: VirtualDirectory | null } | null;
+  install: { ediabasEcu: CsDirectory | null } | null;
   connectSessionId: string | null;
   connectToken: string | null;
   showConnectSession: boolean;
@@ -57,6 +57,16 @@ interface EdiabasSessionState {
  * `connection.status` for the header pill, the Connect dialog, and the "Read from ECU"
  * gating. Mutations happen through `connect()` / `disconnect()` below.
  */
+
+/**
+ * The app has one cable, opened by the shell header (shared/cable.svelte.ts). Module sessions never open their own:
+ * their `connect()` delegates here, and they pick the cable up through the lane (`followLane`) once it is open. So a
+ * script or a "Read from ECU" button in any module inherits the connection instead of asking for a port again.
+ */
+let primary: { owner: string; connect: () => Promise<void> } | null = null;
+export function setPrimaryConnector(owner: string, connect: () => Promise<void>): void {
+  primary = { owner, connect };
+}
 
 /**
  * One cable session per module state: Web Serial / J2534 / gateway locally, or a server / Bimmerz Connect relay in
@@ -104,7 +114,13 @@ export function createEdiabasSession(owner: string, app: SessionApp) {
    * resolved client-side via the browser resolver). In `client` mode the
    * server owns the SGBD catalogue — no SGBD resolver needed here.
    */
-  async function connect(): Promise<void> {
+  async function connect(opts: { port?: WebSerialPortLike } = {}): Promise<void> {
+    /* Direct DS2 / bootmode hold the line: EDIABAS stays closed until they hand it back (shared/broker.ts). */
+    if (isLineLeased()) return;
+    if (primary && primary.owner !== owner) {
+      await primary.connect();
+      return;
+    }
     /* Idempotence — the auto-connect hook's `$effect` re-runs whenever
        any reactive state it reads changes, including our own
        `connection.status.kind`. Setting `.kind = 'connecting'` below
@@ -137,7 +153,7 @@ export function createEdiabasSession(owner: string, app: SessionApp) {
       }
 
       if (app.config.interface === 'webserial') {
-        await connectWebSerialImpl();
+        await connectWebSerialImpl(opts.port);
       } else if (app.config.interface === 'j2534') {
         await connectJ2534Impl();
       } else if (app.config.interface === 'gateway') {
@@ -153,7 +169,8 @@ export function createEdiabasSession(owner: string, app: SessionApp) {
     }
   }
 
-  async function connectWebSerialImpl(): Promise<void> {
+  /** `reuse`: the port the cable had before a raw lease, reopened without the picker. */
+  async function connectWebSerialImpl(reuse?: WebSerialPortLike): Promise<void> {
     const serial = getNavigatorSerial();
     if (!serial) {
       throw new Error('Web Serial unavailable — use Chrome / Edge / Opera over HTTPS or localhost.');
@@ -161,7 +178,7 @@ export function createEdiabasSession(owner: string, app: SessionApp) {
 
     let port: WebSerialPortLike;
     try {
-      port = await serial.requestPort();
+      port = reuse ?? (await serial.requestPort());
     } catch (err) {
       if (err instanceof DOMException && err.name === 'NotFoundError') {
         // User cancelled — soft no-op, not an error.
@@ -192,7 +209,7 @@ export function createEdiabasSession(owner: string, app: SessionApp) {
       } catch {
         /* swallow */
       }
-    }, portLabelFromWebSerial(port));
+    }, portLabelFromWebSerial(port), { port, resume: () => connect({ port }) });
   }
 
   async function connectJ2534Impl(): Promise<void> {
@@ -265,7 +282,7 @@ export function createEdiabasSession(owner: string, app: SessionApp) {
       },
     };
     connection.status = { kind: 'connected', portInfo: `Server · ${url}` };
-    if (connection.session) attachLane(connection.session.ediabas, { owner, label: connection.status.kind === "connected" ? connection.status.portInfo : "", suspend: disconnect });
+    attachLane(client, { owner, label: `Server · ${url}`, suspend: disconnect, resume: () => connect() });
   }
 
   async function connectBimmerzConnectImpl(): Promise<void> {
@@ -305,6 +322,7 @@ export function createEdiabasSession(owner: string, app: SessionApp) {
       kind: 'connected',
       portInfo: `Bimmerz Connect · ${relayUrl}`,
     };
+    attachLane(client, { owner, label: `Bimmerz Connect · ${relayUrl}`, suspend: disconnect, resume: () => connect() });
   }
 
   function portLabelFromWebSerial(port: WebSerialPortLike): string {
@@ -327,6 +345,7 @@ export function createEdiabasSession(owner: string, app: SessionApp) {
     iface: ConstructorParameters<typeof EmbeddedEdiabas>[0]['interface'],
     closeTransport: () => Promise<void>,
     portInfo: string,
+    line: Pick<LaneHook, 'port' | 'resume'> = { resume: () => connect() },
   ): Promise<void> {
     if (!app.install?.ediabasEcu) {
       throw new Error('No EDIABAS/Ecu folder found in the install.');
@@ -354,7 +373,7 @@ export function createEdiabasSession(owner: string, app: SessionApp) {
       },
     };
     connection.status = { kind: 'connected', portInfo };
-    if (connection.session) attachLane(connection.session.ediabas, { owner, label: connection.status.kind === "connected" ? connection.status.portInfo : "", suspend: disconnect });
+    attachLane(ediabas, { owner, label: portInfo, suspend: disconnect, ...line });
   }
 
   /** Tear down the current session, if any. Idempotent. */
@@ -377,7 +396,7 @@ export function createEdiabasSession(owner: string, app: SessionApp) {
       await adopted.suspend();
       return;
     }
-    attachLane(undefined);
+    if (connection.session) attachLane(undefined);
     if (connection.session) {
       await connection.session.disconnect();
     }

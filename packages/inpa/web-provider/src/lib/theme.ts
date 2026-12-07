@@ -49,62 +49,79 @@ export interface InpaTheme {
    * accent zones. Each theme picks a pair that keeps the needle
    * legible against its own zone colours.
    */
+  /**
+   * Analog-gauge colours. The bar is a rounded track with the valid range as a band, a light fill up to the value
+   * and a needle at the value; out-of-range values turn the needle and the value red.
+   */
   gauge: {
-    /** Red zone fill — low/high invalid regions of the bar. */
-    invalid: string;
-    /** Green zone fill — valid mid region. */
+    /** Track (empty bar). */
+    track: string;
+    /** Valid-range band on the track. */
     valid: string;
-    /** Solid bar from x0 to current value. */
+    /** Out-of-range needle and value. */
+    invalid: string;
+    /** Fill from the minimum to the value. */
+    fill: string;
+    /** Needle at the value (in range). */
     needle: string;
-    /** Bar outline + numeric value label. */
+    /** Ring drawn around the needle so it reads on any band. */
+    halo: string;
+    /** Numeric value next to the bar. */
     outline: string;
   };
+  /** Digital LED colours (on / off). */
+  led: { on: string; off: string; ring: string };
 }
 
+/** Bundled with the app (`@fontsource-variable/jetbrains-mono`); its 0.6 width/height matches the cell grid. */
+const SCREEN_FONT = '"JetBrains Mono Variable", "JetBrains Mono", "SF Mono", "Menlo", "Consolas", monospace';
+
+/**
+ * Light theme: INPA's white field and black text, with the palette's hues kept (scripts give them meaning) but
+ * pulled to readable tones: pure #00ff00 / #ffff00 / #00ffff are unreadable as text on white.
+ */
 export const classicInpaTheme: InpaTheme = {
   palette: [
     "#ffffff", // 0  C_WHITE
-    "#000000", // 1  C_BLACK
-    "#c0c0c0", // 2  C_GREY
-    "#808080", // 3  C_DARK_GREY
-    "#ff0000", // 4  C_RED
-    "#800000", // 5  C_DARK_RED
-    "#ff00ff", // 6  C_MAGENTA
-    "#800080", // 7  C_PURPLE
-    "#ffff00", // 8  C_YELLOW
-    "#808000", // 9  C_BROWN
-    "#00ff00", // 10 C_GREEN
-    "#008000", // 11 C_DARK_GREEN
-    "#00ffff", // 12 C_CYAN
-    "#008080", // 13 C_TEAL
-    "#0000ff", // 14 C_BLUE
-    "#000080", // 15 C_DARK_BLUE
+    "#0f172a", // 1  C_BLACK
+    "#cbd5e1", // 2  C_GREY
+    "#64748b", // 3  C_DARK_GREY
+    "#dc2626", // 4  C_RED
+    "#991b1b", // 5  C_DARK_RED
+    "#c026d3", // 6  C_MAGENTA
+    "#7e22ce", // 7  C_PURPLE
+    "#facc15", // 8  C_YELLOW
+    "#a16207", // 9  C_BROWN
+    "#16a34a", // 10 C_GREEN
+    "#166534", // 11 C_DARK_GREEN
+    "#06b6d4", // 12 C_CYAN
+    "#0f766e", // 13 C_TEAL
+    "#2563eb", // 14 C_BLUE
+    "#1e3a8a", // 15 C_DARK_BLUE
   ],
-  font: {
-    family: '"SF Mono", "Menlo", "Consolas", monospace',
-    size: 14,
-  },
-  // INPA's default canvas is white — scripts paint with
-  // `setcolor(C_BLACK, C_WHITE)` and rely on the white field. Cells
-  // with `bg=0` (C_WHITE) are skipped in the paint loop and let this
-  // background bleed through.
+  font: { family: SCREEN_FONT, size: 14 },
+  // INPA's default canvas is white: scripts paint with `setcolor(C_BLACK, C_WHITE)` and rely on the white field.
+  // Cells with `bg=0` (C_WHITE) are skipped in the paint loop and let this background bleed through.
   background: "#ffffff",
   cellPadding: { x: 0, y: 0 },
   gauge: {
-    // Vibrant red/green against white canvas — classic INPA workshop look.
-    invalid: "#ff0000",
-    valid: "#00ff00",
-    needle: "#000000",
-    outline: "#000000",
+    track: "#eef1f6",
+    valid: "rgba(22, 163, 74, 0.30)",
+    invalid: "#dc2626",
+    fill: "rgba(15, 23, 42, 0.13)",
+    needle: "#2563eb",
+    halo: "#ffffff",
+    outline: "#0f172a",
   },
+  led: { on: "#16a34a", off: "#e2e8f0", ring: "rgba(22, 163, 74, 0.20)" },
 };
 
 export const darkInpaTheme: InpaTheme = {
   palette: [
-    "#1f2937", // 0  C_WHITE      — "default field" flips to dark slate
-    "#e5e7eb", // 1  C_BLACK      — "default text" flips to near-white
+    "#111727", // 0  C_WHITE      — "default field" flips to the app's dark surface
+    "#e6ebf3", // 1  C_BLACK      — "default text" flips to near-white
     "#9ca3af", // 2  C_GREY       — neutral chrome
-    "#6b7280", // 3  C_DARK_GREY  — muted chrome
+    "#64728a", // 3  C_DARK_GREY  — muted chrome
     "#f87171", // 4  C_RED        — lifted; pure #ff0000 vibrates on dark
     "#dc2626", // 5  C_DARK_RED
     "#f472b6", // 6  C_MAGENTA    — toned-down pink; raw magenta jars
@@ -119,24 +136,19 @@ export const darkInpaTheme: InpaTheme = {
     "#3b82f6", // 15 C_DARK_BLUE
   ],
   font: classicInpaTheme.font,
-  // Matches the rest of the app's dark `--theme-bg` so the canvas
-  // letter-box area around the cell grid blends with surrounding chrome.
-  background: "#1f2937",
+  // Matches the app's dark surface so the canvas blends with the card it sits in.
+  background: "#111727",
   cellPadding: { x: 0, y: 0 },
   gauge: {
-    // Saturated red/green (the 5/11 "dark" indices, equivalent to
-    // Tailwind red-600 / green-600) — read as "cockpit indicator"
-    // colours against the dark canvas, and provide enough surface
-    // contrast for a light needle drawn on top.
-    invalid: "#dc2626",
-    valid: "#16a34a",
-    // Needle is the theme's near-white default-text colour — high
-    // contrast against the saturated zone fills above.
-    needle: "#e5e7eb",
-    // Outline + value label also near-white so the gauge boundary
-    // reads against the dark canvas.
-    outline: "#e5e7eb",
+    track: "#1a2238",
+    valid: "rgba(74, 222, 128, 0.28)",
+    invalid: "#f87171",
+    fill: "rgba(230, 235, 243, 0.16)",
+    needle: "#6096ff",
+    halo: "#111727",
+    outline: "#e6ebf3",
   },
+  led: { on: "#4ade80", off: "#2a3550", ring: "rgba(74, 222, 128, 0.22)" },
 };
 
 /**

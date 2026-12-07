@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FileDrop from "../../../../shared/FileDrop.svelte";
   /**
    * Verify — read the ECU's current identity via IPO and optionally
    * diff against a saved backup JSON. Mirrors `nfsx verify --hwnr X
@@ -78,11 +79,8 @@
     return out;
   }
 
-  async function handleBaselineUpload(event: Event): Promise<void> {
+  async function handleBaselineUpload(file: File): Promise<void> {
     baselineError = null;
-    const target = event.target as HTMLInputElement | null;
-    const file = target?.files?.[0];
-    if (!file) return;
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
@@ -245,7 +243,7 @@
     {/if}
 
     <!-- Baseline picker -->
-    <div class="mt-4 rounded border border-divider bg-surface p-4">
+    <div class="mt-4 rounded-xl border border-divider bg-surface p-4 shadow-card">
       <div class="text-xs font-semibold uppercase tracking-wider text-faint">
         Baseline (optional)
       </div>
@@ -253,27 +251,15 @@
         Upload a <code class="font-mono">backup.json</code> from a prior run and
         we'll diff the key identity fields against the live read.
       </p>
-      <div class="mt-2 flex flex-wrap items-center gap-3">
-        <label class="cursor-pointer rounded border border-rule px-3 py-1.5 text-xs text-muted hover:border-accent hover:bg-elevated hover:text-foreground">
-          Choose baseline…
-          <input
-            type="file"
-            accept="application/json,.json"
-            class="hidden"
-            onchange={handleBaselineUpload}
-          />
-        </label>
-        {#if baselineFilename}
-          <span class="text-xs text-muted">
-            <code class="font-mono">{baselineFilename}</code>
-          </span>
-          <button
-            class="text-xs text-faint underline-offset-2 hover:text-muted hover:underline"
-            onclick={clearBaseline}
-          >
-            clear
-          </button>
-        {/if}
+      <div class="mt-3">
+        <FileDrop
+          accept=".json"
+          label="Drop a backup.json"
+          hint=".json"
+          name={baselineFilename}
+          onfile={(f) => void handleBaselineUpload(f)}
+          onclear={clearBaseline}
+        />
       </div>
       {#if baselineError}
         <div class="mt-2 text-xs text-red-600 dark:text-red-400">

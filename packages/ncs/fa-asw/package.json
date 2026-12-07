@@ -1,11 +1,13 @@
 {
   "name": "@emdzej/probe-ncs-fa-asw",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "description": "FA token string → ASW bit set converter. Spec: ../../docs/ecu-selection.md §3.3",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

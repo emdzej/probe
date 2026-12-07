@@ -1,24 +1,30 @@
+import { type CsDirectory, type CsEntry } from "@emdzej/csfs-core";
 import type { ChassisSource } from "@emdzej/probe-ncs-chassis";
-import type { VirtualDirectory } from "@emdzej/probe-vfs";
-import { listFiles } from "@emdzej/probe-vfs";
+
+/** Files directly in `dir`, optionally only those ending in `ext` (any case). */
+async function listFiles(dir: CsDirectory, ext?: string): Promise<Array<Extract<CsEntry, { kind: "file" }>>> {
+  const want = ext?.toLowerCase();
+  return (await dir.entries()).filter(
+    (e): e is Extract<CsEntry, { kind: "file" }> => e.kind === "file" && (!want || e.name.toLowerCase().endsWith(want)),
+  );
+}
 
 /**
- * `ChassisSource` backed by a `@emdzej/probe-vfs` `VirtualDirectory`.
+ * `ChassisSource` backed by a `@emdzej/csfs-core` `CsDirectory`.
  * One adapter handles every install backing:
  *
- *   • `FsaDirectory` — wraps a user-picked
- *     `FileSystemDirectoryHandle` (Web Serial cable + local install
- *     on disk, or OPFS-stored bundle import).
- *   • `HttpDirectory` — wraps a remote install served via
- *     `bimmerz data index` (a tree of `index.json` listings).
+ *   • `@emdzej/csfs-fsa` — a user-picked `FileSystemDirectoryHandle`
+ *     (local install on disk, or an OPFS-stored bundle import).
+ *   • `@emdzej/csfs-http` — a remote install described by one
+ *     `csfs-manifest.json` (`probe data manifest`).
  *
  * Path lookups stay case-insensitive at every segment (real NCSEXPER
  * installs mix `E46`/`e46` casings rsync'd between Windows / macOS /
- * Linux), but the case-insensitivity now lives in the VFS layer
- * (`drillPath`) rather than here. This file is glue.
+ * Linux); the data source opens every tree with `caseInsensitive`, so
+ * that lives in csfs rather than here. This file is glue.
  */
 export function virtualDirectoryChassisSource(
-  root: VirtualDirectory,
+  root: CsDirectory,
 ): ChassisSource {
   return {
     async read(path) {
@@ -41,34 +47,16 @@ export function virtualDirectoryChassisSource(
   };
 }
 
-/**
- * Old FSA-shaped entry point kept as a thin wrapper for callers that
- * still hand us a `FileSystemDirectoryHandle`. Internally builds an
- * `FsaDirectory` and delegates. Once all call sites pass
- * `VirtualDirectory` we can drop this.
- *
- * @deprecated Prefer {@link virtualDirectoryChassisSource} with an
- * explicit `FsaDirectory(handle)` so the FS-source picker can
- * branch on the VFS shape.
- */
-export function fileSystemAccessChassisSource(): never {
-  throw new Error(
-    "fileSystemAccessChassisSource was removed in the VFS migration. " +
-      "Wrap the handle with `new FsaDirectory(handle)` from @emdzej/probe-vfs " +
-      "and pass it to `virtualDirectoryChassisSource`.",
-  );
-}
-
 /* ── path resolution ─────────────────────────────────────────────── */
 
 async function resolveDir(
-  root: VirtualDirectory,
+  root: CsDirectory,
   path: string,
-): Promise<VirtualDirectory> {
+): Promise<CsDirectory> {
   const segments = path.split(/[\\/]/).filter((s) => s.length > 0);
   let current = root;
   for (const segment of segments) {
-    const next = await current.dir(segment);
+    const next = await current.directory(segment);
     if (!next) throw new Error(`directory not found: ${segment}`);
     current = next;
   }
@@ -76,7 +64,7 @@ async function resolveDir(
 }
 
 async function resolveFile(
-  root: VirtualDirectory,
+  root: CsDirectory,
   path: string,
 ) {
   const segments = path.split(/[\\/]/).filter((s) => s.length > 0);

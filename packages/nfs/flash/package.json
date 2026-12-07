@@ -1,5 +1,6 @@
 {
   "name": "@emdzej/probe-nfs-flash",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "description": "Flash-programming orchestrator for nfsx. Wraps nfsx-runtime + nfsx-fsc + nfsx-flash-data with the 7-stage pipeline (RESOLVE → PRECHECK → AUTHENTICATE → SESSION → TRANSFER → AIF_WRITE → POSTCHECK), dry-run default, per-stage confirmation gates, and a strategy pattern for ECU-specific seed→key auth.",
   "main": "dist/index.js",
@@ -16,6 +17,7 @@
     }
   },
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

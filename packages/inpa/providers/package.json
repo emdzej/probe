@@ -1,5 +1,6 @@
 {
   "name": "@emdzej/probe-inpa-providers",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "description": "Provider implementations for INPA runtime",
   "type": "module",
@@ -16,6 +17,7 @@
     }
   },
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

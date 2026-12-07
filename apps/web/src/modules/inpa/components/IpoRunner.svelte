@@ -15,7 +15,7 @@
   import { app } from "../lib/state.svelte";
   import { getActiveIEdiabas } from "../lib/connection.svelte";
   import { startInpaRuntime, type RuntimeHandle } from "../lib/runtime.svelte";
-  import { isDarkTheme } from "../lib/settings.svelte";
+  import { isDarkTheme, settings } from "../lib/settings.svelte";
   import {
     ScreenCanvas,
     FKeyBar,
@@ -295,7 +295,7 @@
       <p class="text-lg">Pick a script from the sidebar.</p>
     </div>
   {:else}
-    <header class="flex items-center gap-3 border-b border-divider px-4 py-2 text-sm">
+    <header class="flex items-center gap-3 px-4 pb-1 pt-3 text-sm">
       <!-- Lead with the script-supplied title (what the user is
            actually looking at), trail with the on-disk source in
            muted parens. The path uses the Windows-style separator
@@ -317,9 +317,18 @@
            http://) falls back to triggering a PNG download. The
            `snapshotState` flash gives feedback without a toast
            library. -->
+      {#if settings.launchMode === "search"}
+        <!-- Back to Script search without waiting for the script's own exit. -->
+        <button
+          type="button"
+          class="ml-auto rounded-lg border border-divider bg-surface px-2.5 py-1 text-xs text-muted shadow-card transition hover:border-accent/50 hover:text-foreground"
+          onclick={() => (app.selectedIpo = null)}
+          title="Stop the script and go back to Script search">← Script search</button
+        >
+      {/if}
       <button
         type="button"
-        class="ml-auto flex items-center gap-1.5 rounded border border-rule px-2 py-1 text-xs text-muted transition hover:border-rule hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+        class="{settings.launchMode === 'search' ? '' : 'ml-auto'} flex items-center gap-1.5 rounded-lg border border-divider bg-surface px-2.5 py-1 text-xs text-muted shadow-card transition hover:border-accent/50 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
         disabled={!canvasEl}
         onclick={() => void takeScreenshot()}
         title={snapshotState === "ok"
@@ -339,7 +348,9 @@
       </button>
     </header>
 
-    <section class="relative flex-1 overflow-hidden p-2">
+    <!-- One card: the INPA screen, the script's menu title and its F-keys. -->
+    <div class="m-3 mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-divider bg-surface shadow-card">
+    <section class="relative min-h-0 flex-1 overflow-hidden">
       {#if loading}
         <div class="flex h-full items-center justify-center">
           <p class="text-sm text-faint">Starting runtime…</p>
@@ -394,7 +405,6 @@
         </div>
       {/if}
     </section>
-
     {#if runtime}
       <!-- `{#key runtime}` forces every child to fully remount when
            the runtime handle is swapped (IPO change via scriptselect).
@@ -406,10 +416,16 @@
            `runtime.ui`, picking up the new provider's empty state and
            then populating from its `setitem` calls. -->
       {#key runtime}
-        <MenuTitleBar ui={runtime.ui} />
         <footer class="border-t border-divider">
+          <MenuTitleBar ui={runtime.ui} />
           <FKeyBar ui={runtime.ui} />
         </footer>
+      {/key}
+    {/if}
+    </div>
+
+    {#if runtime}
+      {#key runtime}
         <DialogOverlay ui={runtime.ui} />
         <TogglelistDialog ui={runtime.ui} />
         <ScriptSelectDialog

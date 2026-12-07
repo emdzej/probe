@@ -1,11 +1,13 @@
 {
   "name": "@emdzej/probe-ncs-translations",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "description": "CSV parser + label formatter for NCSDummy's community-maintained Translations.csv (keyword → English). See ../../docs/ncsdummy-analysis.md.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

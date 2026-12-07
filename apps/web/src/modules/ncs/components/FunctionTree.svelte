@@ -1173,10 +1173,11 @@
     action bar below so users see a clear separation between "what
     am I looking at" and "what can I do to it".
   -->
-  <div class="mb-4 flex items-baseline justify-between gap-2">
+  <div class="mb-4 flex items-end justify-between gap-4">
     <div>
-      <h2 class="text-2xl font-bold text-foreground">{app.selectedSg}</h2>
-      <p class="mt-1 text-xs text-faint">
+      <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Code&nbsp;· {app.chassis?.code}&nbsp;· Module</p>
+      <h2 class="mt-1 font-mono text-2xl font-semibold tracking-tight text-foreground">{app.selectedSg}</h2>
+      <p class="mt-1 text-[12px] text-faint">
         {app.functionList?.memoryStructure} ·
         {stats.functions} functions ·
         {stats.properties} properties ·
@@ -1216,10 +1217,10 @@
       {/if}
     </div>
     <button
-      class="text-xs text-faint underline-offset-2 hover:text-muted hover:underline"
+      class="shrink-0 rounded-lg px-2.5 py-1.5 text-[13px] text-muted transition hover:bg-elevated hover:text-foreground"
       onclick={back}
     >
-      ← back to modules
+      ← Modules
     </button>
   </div>
 
@@ -1240,7 +1241,7 @@
   -->
   {#if !app.identity}
     <section
-      class="mb-4 rounded border border-divider bg-surface p-3 text-xs text-faint"
+      class="mb-4 rounded-xl border border-divider bg-surface p-3 text-xs text-faint shadow-card"
     >
       <p class="font-semibold text-muted">Jobs unavailable</p>
       <p class="mt-1">
@@ -1252,10 +1253,10 @@
     </section>
   {:else}
   <div
-    class="mb-4 flex flex-wrap items-center gap-2 rounded border border-rule bg-surface p-3"
+    class="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-divider bg-surface p-3 shadow-card"
   >
     <button
-      class="rounded border border-divider bg-base px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
+      class="rounded-lg border border-divider bg-base px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
       onclick={onReadFromEcu}
       disabled={!canRead || reading || applying}
       title={canRead
@@ -1267,7 +1268,7 @@
       {reading ? "Reading…" : "Read from ECU"}
     </button>
     <button
-      class="rounded border border-rose-500/70 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-900 transition hover:border-rose-400 hover:bg-rose-500/30 disabled:cursor-not-allowed disabled:opacity-40 dark:text-rose-50"
+      class="rounded-lg border border-rose-500/70 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-900 transition hover:border-rose-400 hover:bg-rose-500/30 disabled:cursor-not-allowed disabled:opacity-40 dark:text-rose-50"
       onclick={onApplyDefaults}
       disabled={!canApplyDefaults || applying || reading}
       title={canApplyDefaults
@@ -1284,7 +1285,7 @@
     </button>
     <span class="mx-1 h-5 w-px bg-divider" aria-hidden="true"></span>
     <button
-      class="rounded border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
+      class="rounded-lg border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
       onclick={() => {
         if (app.functionList && app.lastReadNetto)
           downloadFswPsw("trc", app.functionList, app.lastReadNetto);
@@ -1297,7 +1298,7 @@
       Export FSW_PSW.TRC
     </button>
     <button
-      class="rounded border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
+      class="rounded-lg border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
       onclick={() => {
         if (app.functionList) downloadFswPsw("man", app.functionList, targets);
       }}
@@ -1322,7 +1323,7 @@
       onchange={onImportMan}
     />
     <button
-      class="rounded border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
+      class="rounded-lg border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
       onclick={() => manFileInput?.click()}
       disabled={!app.functionList}
       title={app.functionList
@@ -1341,7 +1342,7 @@
       re-reading.
     -->
     <button
-      class="rounded border px-2 py-1 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 {patchCaptureMode
+      class="rounded-lg border px-2 py-1 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 {patchCaptureMode
         ? 'border-accent bg-accent/15 text-foreground hover:bg-accent/25'
         : 'border-divider bg-base text-muted hover:border-accent hover:bg-elevated'}"
       onclick={() => (patchCaptureMode = !patchCaptureMode)}
@@ -1354,7 +1355,7 @@
     </button>
     {#if patchCaptureMode && patchSelectionCount > 0}
       <button
-        class="rounded border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated"
+        class="rounded-lg border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated"
         onclick={clearPatchSelection}
         title="Clear all PSWs from the patch selection."
       >
@@ -1362,7 +1363,7 @@
       </button>
     {/if}
     <button
-      class="rounded border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
+      class="rounded-lg border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
       onclick={() =>
         openPatchDialog("save", {
           currentTargets: patchCaptureMode ? patchSelections : targets,
@@ -1388,7 +1389,7 @@
       onchange={onPickAppendPatch}
     />
     <button
-      class="rounded border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
+      class="rounded-lg border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
       onclick={() => appendPatchInput?.click()}
       disabled={!app.functionList || !app.selectedModule ||
         (patchCaptureMode ? patchSelectionCount === 0 : pendingEdits.length === 0)}
@@ -1410,7 +1411,7 @@
       onchange={onPickApplyPatch}
     />
     <button
-      class="rounded border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
+      class="rounded-lg border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
       onclick={() => applyPatchInput?.click()}
       disabled={!app.functionList || !app.selectedModule}
       title={app.functionList && app.selectedModule
@@ -1433,7 +1434,7 @@
         <label class="text-xs text-faint" for="run-job-select">Other jobs</label>
         <select
           id="run-job-select"
-          class="rounded border border-divider bg-base px-2 py-1 text-xs text-foreground transition hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
+          class="rounded-lg border border-divider bg-base px-2 py-1 text-xs text-foreground transition hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
           bind:value={selectedJob}
           disabled={runningJob != null || reading || applying}
           title="Pick any job the SG's A_*.ipo declared via JOB_ERMITTELN — same list NCSEXPER's Change-job dialog shows. JOB_ERMITTELN, CODIERDATEN_LESEN, and SG_CODIEREN are hidden because the buttons above already cover them."
@@ -1444,7 +1445,7 @@
           {/each}
         </select>
         <button
-          class="rounded border border-accent/70 bg-accent/15 px-3 py-1 text-xs font-medium text-foreground transition hover:bg-accent/25 disabled:cursor-not-allowed disabled:opacity-50"
+          class="rounded-lg border border-accent/70 bg-accent/15 px-3 py-1 text-xs font-medium text-foreground transition hover:bg-accent/25 disabled:cursor-not-allowed disabled:opacity-50"
           onclick={onRunJob}
           disabled={!selectedJob || runningJob != null || reading || applying ||
             connection.status.kind !== "connected"}
@@ -1463,7 +1464,7 @@
 
   {#if readStatus}
     <div
-      class="mb-4 flex items-baseline justify-between gap-2 rounded border border-green-500/50 bg-green-500/10 px-3 py-2 text-xs text-foreground"
+      class="mb-4 flex items-baseline justify-between gap-2 rounded-xl border border-green-500/50 bg-green-500/10 px-3 py-2 text-xs text-foreground"
       role="status"
     >
       <span>
@@ -1491,7 +1492,7 @@
   -->
   {#if jobResult}
     <div
-      class="mb-4 rounded border border-divider bg-surface text-xs text-foreground"
+      class="mb-4 rounded-xl border border-divider bg-surface text-xs text-foreground shadow-card"
       role="status"
     >
       <div class="flex items-baseline justify-between gap-2 border-b border-divider px-3 py-2">
@@ -1576,7 +1577,7 @@
       filler from `FunctionList.deliveryState` for addresses outside
       the slot table; they're not real ECU data.
     -->
-    <details class="mb-4 rounded border border-divider bg-surface text-xs">
+    <details class="mb-4 rounded-xl border border-divider bg-surface text-xs shadow-card">
       <summary class="flex cursor-pointer select-none items-baseline justify-between gap-2 px-3 py-2">
         <span>
           <span class="font-semibold text-foreground">Raw netto</span>
@@ -1586,7 +1587,7 @@
           </span>
         </span>
         <button
-          class="rounded border border-divider bg-base px-2 py-0.5 text-xs text-muted transition hover:border-accent hover:bg-elevated"
+          class="rounded-lg border border-divider bg-base px-2 py-0.5 text-xs text-muted transition hover:border-accent hover:bg-elevated"
           onclick={(e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -1613,12 +1614,12 @@
     type="search"
     placeholder="Filter — keyword or English (e.g. KEYCARDREADER, enabled)"
     bind:value={filter}
-    class="mb-4 w-full rounded border border-rule bg-surface px-3 py-2 text-sm text-foreground placeholder:text-faint focus:border-accent focus:outline-none"
+    class="mb-4 w-full rounded-lg border border-rule bg-surface px-3 py-2 text-sm text-foreground placeholder:text-faint focus:border-accent focus:outline-none"
   />
 
   {#if pendingEdits.length > 0}
     <section
-      class="mb-4 rounded border border-amber-500/50 bg-amber-500/10 p-3 text-xs text-foreground"
+      class="mb-4 rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 text-xs text-foreground"
     >
       <div class="mb-2 flex items-baseline justify-between gap-2">
         <span class="font-semibold">
@@ -1627,7 +1628,7 @@
         </span>
         <div class="flex items-center gap-2">
           <button
-            class="rounded border border-amber-500/60 bg-amber-500/20 px-2 py-0.5 transition hover:bg-amber-500/30 disabled:cursor-not-allowed disabled:opacity-50"
+            class="rounded-lg border border-amber-500/60 bg-amber-500/20 px-2 py-0.5 transition hover:bg-amber-500/30 disabled:cursor-not-allowed disabled:opacity-50"
             onclick={onApplyToEcu}
             disabled={!canApply || applying || reading}
             title={canApply
@@ -1672,9 +1673,9 @@
         {@const targetPsw = targets[item.fsw]}
         {@const pending = targetPsw !== undefined}
         <li
-          class="rounded border px-3 py-2 {pending
+          class="rounded-xl border px-3 py-2 {pending
             ? 'border-amber-500/60 bg-amber-500/5'
-            : 'border-divider bg-surface'}"
+            : 'border-divider bg-surface'} shadow-card"
         >
           <div class="flex items-baseline justify-between gap-2">
             <span class="font-semibold text-foreground">
@@ -1734,7 +1735,7 @@
                     {/if}
                     {#if isCustomPsw(p.psw)}
                       <span
-                        class="ml-1 rounded bg-accent/15 px-1 py-0.5 text-[10px] font-medium text-accent"
+                        class="ml-1 rounded-md bg-accent/15 px-1 py-0.5 text-[10px] font-medium text-accent"
                         title="Custom PSW — defined in this session's draft; ships with the patch on Save"
                       >
                         custom
@@ -1745,14 +1746,14 @@
                 <span class="flex items-baseline gap-2">
                   {#if fa === "in-fa"}
                     <span
-                      class="rounded bg-emerald-500/15 px-1.5 py-0.5 text-xs text-emerald-700 dark:text-emerald-300"
+                      class="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-xs text-emerald-700 dark:text-emerald-300"
                       title="In FA — the car's order options match this PSW's CVT predicate"
                     >
                       ✓ in FA
                     </span>
                   {:else if fa === "not-in-fa"}
                     <span
-                      class="rounded bg-amber-500/15 px-1.5 py-0.5 text-xs text-amber-700 dark:text-amber-300"
+                      class="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-xs text-amber-700 dark:text-amber-300"
                       title="Not in FA — this PSW exists in the CABD but the car's order options don't enable it (CVT predicate didn't match)"
                     >
                       ⚠ not in FA
@@ -1809,7 +1810,7 @@
             See docs/custom-fsw-psw.md for the design rationale.
           -->
           {#if addParamFsw === item.fsw}
-            <div class="ml-4 mt-2 rounded border border-divider bg-surface-muted/40 p-2 text-xs">
+            <div class="ml-4 mt-2 rounded-xl border border-divider bg-surface-muted/40 p-2 text-xs shadow-card">
               <p class="mb-1 font-medium text-foreground">
                 New PSW under <span class="font-mono">{item.fswKeyword || `FSW #${item.fsw}`}</span>
                 <span class="ml-1 text-faint">({item.length} byte{item.length === 1 ? "" : "s"})</span>
@@ -1822,7 +1823,7 @@
                   bind:value={addParamKeyword}
                   placeholder="my_custom_value"
                   autocomplete="off"
-                  class="w-full rounded border border-divider bg-background px-2 py-1 font-mono text-sm"
+                  class="w-full rounded-lg border border-divider bg-background px-2 py-1 font-mono text-sm"
                 />
                 <label class="self-center text-faint" for="add-param-data">
                   data (hex)
@@ -1833,7 +1834,7 @@
                   bind:value={addParamData}
                   placeholder={`${item.length * 2} hex digits e.g. ${"AA".repeat(item.length)}`}
                   autocomplete="off"
-                  class="w-full rounded border border-divider bg-background px-2 py-1 font-mono text-sm"
+                  class="w-full rounded-lg border border-divider bg-background px-2 py-1 font-mono text-sm"
                 />
                 <label class="self-center text-faint" for="add-param-desc">description</label>
                 <input
@@ -1842,7 +1843,7 @@
                   bind:value={addParamDescription}
                   placeholder="(optional)"
                   autocomplete="off"
-                  class="w-full rounded border border-divider bg-background px-2 py-1 text-sm"
+                  class="w-full rounded-lg border border-divider bg-background px-2 py-1 text-sm"
                 />
               </div>
               {#if addParamError}
@@ -1851,7 +1852,7 @@
               <div class="mt-2 flex justify-end gap-2">
                 <button
                   type="button"
-                  class="rounded border border-divider px-2 py-1 text-xs text-muted hover:text-foreground"
+                  class="rounded-lg border border-divider px-2 py-1 text-xs text-muted hover:text-foreground"
                   onclick={cancelAddParam}
                   disabled={addParamBusy}
                 >
@@ -1859,7 +1860,7 @@
                 </button>
                 <button
                   type="button"
-                  class="rounded bg-accent px-2 py-1 text-xs text-accent-foreground hover:bg-accent-muted disabled:opacity-50"
+                  class="rounded-lg bg-accent px-2 py-1 text-xs text-accent-foreground hover:bg-accent-muted disabled:opacity-50"
                   onclick={() =>
                     submitAddParam(item.fsw, item.fswKeyword || `FSW_${item.fsw}`, item.length)}
                   disabled={addParamBusy}
@@ -1882,7 +1883,7 @@
       {:else if item.kind === "property"}
         {@const prop = describe(item.fswKeyword || `PROPERTY #${item.fsw}`)}
         {@const decoded = propertyValue(item)}
-        <li class="rounded border border-divider bg-surface px-3 py-2">
+        <li class="rounded-xl border border-divider bg-surface px-3 py-2 shadow-card">
           <div class="flex items-baseline justify-between gap-2">
             <span class="flex items-baseline gap-2 font-semibold text-foreground">
               {prop.keyword}{#if prop.translation}
@@ -1890,7 +1891,7 @@
               {/if}
               {#if decoded !== null}
                 <span
-                  class="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-xs text-accent"
+                  class="rounded-md bg-accent/15 px-1.5 py-0.5 font-mono text-xs text-accent"
                   title="Decoded via NCS Dummy formula table"
                 >
                   {decoded}
@@ -1901,7 +1902,7 @@
           </div>
         </li>
       {:else if item.kind === "unoccupied"}
-        <li class="rounded border border-divider bg-surface/60 px-3 py-1 text-xs text-faint">
+        <li class="rounded-xl border border-divider bg-surface/60 px-3 py-1 text-xs text-faint">
           ⟨unoccupied⟩ {propertySummary(item)}
         </li>
       {:else if item.kind === "group"}

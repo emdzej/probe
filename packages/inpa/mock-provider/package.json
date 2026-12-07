@@ -1,5 +1,6 @@
 {
   "name": "@emdzej/probe-inpa-mock-provider",
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "description": "Mock providers for INPA unit testing",
   "type": "module",
@@ -12,6 +13,7 @@
     }
   },
   "files": [
+    "NOTICE.md",
     "dist"
   ],
   "scripts": {

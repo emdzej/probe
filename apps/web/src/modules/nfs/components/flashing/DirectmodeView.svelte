@@ -1,8 +1,15 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
+  import LineStatus, { lineProblem } from "./LineStatus.svelte";
+  import ToolPage from "./ToolPage.svelte";
+  import Step from "./Step.svelte";
+  import RunStatus from "./RunStatus.svelte";
+  import FileDrop from "../../../../shared/FileDrop.svelte";
+  import Segmented from "../../../../shared/Segmented.svelte";
+  import { BTN, BTN_DANGER, OPTS, SELECT } from "./styles";
   import {
     dm,
-    connectDirectmode,
-    disconnectDirectmode,
+    releaseDirectmode,
     probeEcu,
     readEcuFlash,
     writeEcuFlash,
@@ -11,8 +18,9 @@
   import { ALL_VARIANTS, getProfile, type EcuVariant, type FlashMode } from "@emdzej/probe-nfs-directmode";
 
   const supported = isWebSerialSupported();
-  const connected = $derived(dm.status.kind === "connected");
-  const portInfo = $derived(dm.status.kind === "connected" ? dm.status.portInfo : "");
+  /* Actions borrow the header cable's line on demand (no Connect button here); it goes back when the page is left. */
+  const connected = $derived(lineProblem() === null);
+  onDestroy(() => void releaseDirectmode());
 
   /* "" = auto-detect (0x0D dispatch key). BMS46 has no dispatch key,
      so it can only be reached by picking it here. */
@@ -32,14 +40,6 @@
   let writeBaud: number = $state(38400);
   let skipVerify = $state(false);
   let writeFile: File | null = $state(null);
-
-  async function handleConnect() {
-    if (connected) {
-      await disconnectDirectmode();
-    } else {
-      await connectDirectmode();
-    }
-  }
 
   async function handleProbe() {
     await probeEcu(forceVariant);
@@ -74,200 +74,117 @@
     await writeEcuFlash(buf, writeMode, { skipVerify, writeBaud, forceVariant });
   }
 
-  function onFileInput(e: Event) {
-    const input = e.target as HTMLInputElement;
-    writeFile = input.files?.[0] ?? null;
-  }
-
-  const pct = $derived(
-    dm.progress?.fraction !== undefined
-      ? Math.round(dm.progress.fraction * 100)
-      : null,
-  );
+  const BAUDS = [9600, 19200, 38400, 62500, 125000];
+  const modes = $derived<Array<{ value: FlashMode; label: string; disabled?: boolean; title?: string }>>([
+    { value: "full", label: "Full flash" },
+    { value: "calibration", label: "Calibration", disabled: !calAvailable, title: calAvailable ? undefined : "No calibration regions for this ECU" },
+  ]);
 </script>
 
-<div class="mx-auto max-w-4xl p-6">
-  <h2 class="text-lg font-bold text-foreground">Direct DS2 Flashing</h2>
-  <p class="mt-1 text-sm text-muted">
-    Raw DS2 protocol over K-line. IDENT, SEED/KEY auth, erase, write, verify.
-    MS42, MS43, GS20 (auto-detected); BMS46 read-only (select manually).
-  </p>
+<ToolPage
+  eyebrow="Flash · K-line"
+  title="Direct DS2"
+  description="Raw DS2 over the K-line: IDENT, seed/key, erase, write, verify. MS42, MS43 and GS20 are detected automatically; BMS46 is read-only and has to be picked."
+>
+  {#snippet aside()}
+    <label class="flex items-center gap-2 text-[13px] text-muted">
+      ECU
+      <select bind:value={variant} disabled={dm.busy} class="{SELECT} min-w-[10rem]">
+        <option value="">Auto-detect</option>
+        {#each ALL_VARIANTS as v (v)}
+          <option value={v}>{v}{getProfile(v).readOnly ? " (read-only)" : ""}</option>
+        {/each}
+      </select>
+    </label>
+  {/snippet}
 
   {#if !supported}
-    <div class="mt-4 rounded border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-600/40 dark:bg-red-950/40 dark:text-red-300">
-      Web Serial is not available in this browser. Use Chrome, Edge, or Opera over HTTPS/localhost.
+    <div class="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-[13px] text-red-800 dark:border-red-500/30 dark:bg-red-950/30 dark:text-red-300">
+      Web Serial is not available in this browser. Use Chrome, Edge or Opera over HTTPS or localhost.
     </div>
   {:else}
-    <!-- Connect/Disconnect -->
-    <div class="mt-4 flex items-center gap-3">
-      <button
-        class="rounded border border-rule px-3 py-1.5 text-xs transition
-          {connected
-            ? 'border-red-400 text-red-600 hover:bg-red-50 dark:border-red-600 dark:text-red-400 dark:hover:bg-red-950/30'
-            : 'text-muted hover:border-accent hover:bg-elevated hover:text-foreground'}
-          disabled:cursor-not-allowed disabled:opacity-50"
-        onclick={handleConnect}
-        disabled={dm.busy}
-      >
-        {connected ? "Disconnect" : "Connect K-line"}
-      </button>
-      {#if connected}
-        <span class="text-xs text-faint">{portInfo}</span>
-      {/if}
-      <label class="ml-auto text-xs text-faint">
-        ECU
-        <select
-          bind:value={variant}
-          disabled={dm.busy}
-          class="ml-1 rounded border border-rule bg-base px-1 py-0.5 text-xs text-foreground"
-        >
-          <option value="">Auto-detect</option>
-          {#each ALL_VARIANTS as v (v)}
-            <option value={v}>{v}{getProfile(v).readOnly ? " (read-only)" : ""}</option>
-          {/each}
-        </select>
-      </label>
-    </div>
+    <LineStatus tool="Direct DS2" />
     {#if readOnly}
-      <div class="mt-3 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-600/40 dark:bg-amber-950/40 dark:text-amber-300">
-        {variant} is read-only: full 256 KB dump at 9600 baud (~6 min). Writing is disabled because there is no verified erase/program sequence for this ECU.
+      <div class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-[13px] text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200">
+        <span class="font-medium">{variant} is read-only:</span> a full 256 KB dump at 9600 baud (about 6 min). Writing is off because
+        there is no verified erase/program sequence for this ECU.
       </div>
     {/if}
+    <RunStatus progress={dm.progress} error={dm.lastError} busy={dm.busy} />
 
-    <!-- Progress bar -->
-    {#if dm.progress}
-      <div class="mt-4">
-        <div class="flex items-baseline gap-2 text-xs text-muted">
-          <span class="font-mono uppercase">{dm.progress.stage}</span>
-          <span>{dm.progress.message}</span>
-        </div>
-        {#if pct !== null}
-          <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-elevated">
-            <div
-              class="h-full rounded-full bg-accent transition-all"
-              style="width: {pct}%"
-            ></div>
+    <div class="divide-y divide-divider rounded-xl border border-divider bg-surface shadow-card">
+      <Step n={1} title="Identify" description="IDENT and ECU type detection.">
+        {#snippet action()}
+          <button class={BTN} disabled={!connected || dm.busy} onclick={handleProbe}>Probe ECU</button>
+        {/snippet}
+        {#snippet result()}
+          {#if dm.probeResult}
+            {@const id = dm.probeResult.ident}
+            <dl class="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              {#each [["Variant", dm.probeResult.variant], ["HW", id.hwNumber], ["SW", id.swNumber], ["BMW #", id.bmwNumber], ["SW date", id.swDate]] as [k, v] (k)}
+                <div class="rounded-lg bg-elevated/60 px-3 py-2">
+                  <dt class="text-[10px] font-semibold uppercase tracking-wider text-faint">{k}</dt>
+                  <dd class="mt-0.5 truncate font-mono text-[13px] text-foreground">{v || "—"}</dd>
+                </div>
+              {/each}
+            </dl>
+          {/if}
+        {/snippet}
+      </Step>
+
+      <Step n={2} title="Read" description="Dump the flash to a .bin file.">
+        {#snippet options()}
+          <div class={OPTS}>
+            <Segmented label="Read range" bind:value={readMode} options={modes} />
+            <label class="flex items-center gap-2">
+              Baud
+              <select bind:value={readBaud} disabled={fixedBaud} class={SELECT}>
+                {#each BAUDS as b (b)}<option value={b}>{b}</option>{/each}
+              </select>
+            </label>
+            <label class="flex items-center gap-1.5" title="Swap bytes in every 16-bit word (the layout some BMS46 tools expect)">
+              <input type="checkbox" bind:checked={swapBytes} class="accent-accent" />
+              Swap bytes
+            </label>
           </div>
-        {/if}
-      </div>
-    {/if}
+        {/snippet}
+        {#snippet action()}
+          <button class={BTN} disabled={!connected || dm.busy} onclick={handleRead}>Read flash</button>
+        {/snippet}
+      </Step>
 
-    <!-- Error -->
-    {#if dm.lastError}
-      <div class="mt-3 rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-600/40 dark:bg-red-950/40 dark:text-red-300">
-        {dm.lastError}
-      </div>
-    {/if}
-
-    <!-- Cards -->
-    <div class="mt-6 grid gap-4 sm:grid-cols-3">
-      <!-- Probe -->
-      <div class="rounded border border-divider bg-surface p-4">
-        <h3 class="text-sm font-semibold text-foreground">Probe</h3>
-        <p class="mt-1 text-xs text-faint">IDENT + ECU type detection.</p>
-        <button
-          class="mt-3 w-full rounded border border-rule px-3 py-1.5 text-xs text-muted transition hover:border-accent hover:bg-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-          disabled={!connected || dm.busy}
-          onclick={handleProbe}
-        >
-          Probe ECU
-        </button>
-        {#if dm.probeResult}
-          <div class="mt-3 space-y-0.5 text-xs text-muted">
-            <div><span class="text-faint">Variant:</span> {dm.probeResult.variant}</div>
-            <div><span class="text-faint">HW #:</span> {dm.probeResult.ident.hwNumber}</div>
-            <div><span class="text-faint">SW #:</span> {dm.probeResult.ident.swNumber}</div>
-            <div><span class="text-faint">BMW #:</span> {dm.probeResult.ident.bmwNumber}</div>
-            <div><span class="text-faint">SW date:</span> {dm.probeResult.ident.swDate}</div>
-          </div>
-        {/if}
-      </div>
-
-      <!-- Read -->
-      <div class="rounded border border-divider bg-surface p-4">
-        <h3 class="text-sm font-semibold text-foreground">Read</h3>
-        <p class="mt-1 text-xs text-faint">Dump flash to .bin.</p>
-        <div class="mt-2 flex gap-2 text-xs">
-          <label class="flex items-center gap-1">
-            <input type="radio" bind:group={readMode} value="full" class="accent-accent" />
-            Full
-          </label>
-          <label class="flex items-center gap-1">
-            <input type="radio" bind:group={readMode} value="calibration" class="accent-accent" disabled={!calAvailable} />
-            Cal
-          </label>
-        </div>
-        <div class="mt-2 flex items-center gap-3">
-          <label class="text-xs text-faint">
-            Baud
-            <select bind:value={readBaud} disabled={fixedBaud} class="ml-1 rounded border border-rule bg-base px-1 py-0.5 text-xs text-foreground">
-              <option value={9600}>9600</option>
-              <option value={19200}>19200</option>
-              <option value={38400}>38400</option>
-              <option value={62500}>62500</option>
-              <option value={125000}>125000</option>
-            </select>
-          </label>
-          <label class="flex items-center gap-1 text-xs text-faint" title="Swap bytes in every 16-bit word (layout some BMS46 tools expect)">
-            <input type="checkbox" bind:checked={swapBytes} class="accent-accent" />
-            Swap bytes
-          </label>
-        </div>
-        <button
-          class="mt-3 w-full rounded border border-rule px-3 py-1.5 text-xs text-muted transition hover:border-accent hover:bg-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-          disabled={!connected || dm.busy}
-          onclick={handleRead}
-        >
-          Read Flash
-        </button>
-      </div>
-
-      <!-- Write -->
-      <div class="rounded border border-divider bg-surface p-4">
-        <h3 class="text-sm font-semibold text-foreground">Write</h3>
-        <p class="mt-1 text-xs text-faint">Flash a .bin via DS2.</p>
-        <div class="mt-2">
-          <input
-            type="file"
-            accept=".bin"
-            onchange={onFileInput}
-            class="w-full text-xs text-muted file:mr-2 file:rounded file:border file:border-rule file:bg-base file:px-2 file:py-0.5 file:text-xs file:text-muted"
+      <Step n={3} title="Write" description="Erase and program a .bin over DS2.">
+        {#snippet options()}
+          <FileDrop
+            accept=".bin,.ori"
+            label="Drop the image to flash"
+            hint=".bin"
+            name={writeFile?.name}
+            size={writeFile?.size}
+            disabled={readOnly}
+            onfile={(f) => (writeFile = f)}
+            onclear={() => (writeFile = null)}
           />
-        </div>
-        <div class="mt-2 flex gap-2 text-xs">
-          <label class="flex items-center gap-1">
-            <input type="radio" bind:group={writeMode} value="full" class="accent-accent" />
-            Full
-          </label>
-          <label class="flex items-center gap-1">
-            <input type="radio" bind:group={writeMode} value="calibration" class="accent-accent" />
-            Cal
-          </label>
-        </div>
-        <div class="mt-2 flex items-center gap-3 text-xs">
-          <label class="text-faint">
-            Baud
-            <select bind:value={writeBaud} class="ml-1 rounded border border-rule bg-base px-1 py-0.5 text-xs text-foreground">
-              <option value={9600}>9600</option>
-              <option value={19200}>19200</option>
-              <option value={38400}>38400</option>
-              <option value={62500}>62500</option>
-              <option value={125000}>125000</option>
-            </select>
-          </label>
-          <label class="flex items-center gap-1 text-faint">
-            <input type="checkbox" bind:checked={skipVerify} class="accent-accent" />
-            Skip verify
-          </label>
-        </div>
-        <button
-          class="mt-3 w-full rounded border border-rule px-3 py-1.5 text-xs text-muted transition hover:border-accent hover:bg-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-          disabled={!connected || dm.busy || !writeFile || readOnly}
-          onclick={handleWrite}
-        >
-          Write Flash
-        </button>
-      </div>
+          <div class={OPTS}>
+            <Segmented label="Write range" bind:value={writeMode} options={modes} disabled={readOnly} />
+            <label class="flex items-center gap-2">
+              Baud
+              <select bind:value={writeBaud} disabled={readOnly} class={SELECT}>
+                {#each BAUDS as b (b)}<option value={b}>{b}</option>{/each}
+              </select>
+            </label>
+            <label class="flex items-center gap-1.5">
+              <input type="checkbox" bind:checked={skipVerify} disabled={readOnly} class="accent-accent" />
+              Skip verify
+            </label>
+          </div>
+        {/snippet}
+        {#snippet action()}
+          <button class={BTN_DANGER} disabled={!connected || dm.busy || !writeFile || readOnly} onclick={handleWrite}>
+            Write flash
+          </button>
+        {/snippet}
+      </Step>
     </div>
   {/if}
-</div>
+</ToolPage>

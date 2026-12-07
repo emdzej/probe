@@ -19,7 +19,7 @@
     "bmw",
     "diagnostics"
   ],
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "dependencies": {
     "@emdzej/probe-inpa-core": "workspace:*",
     "@emdzej/probe-inpa-dispatcher": "workspace:*",

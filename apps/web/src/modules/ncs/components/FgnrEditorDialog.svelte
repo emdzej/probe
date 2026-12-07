@@ -398,7 +398,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
-    class="fixed inset-0 z-30 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+    class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-[2px] dark:bg-black/60"
     role="dialog"
     aria-modal="true"
     tabindex="-1"
@@ -407,13 +407,13 @@
   >
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
-      class="flex max-h-[90vh] w-full max-w-2xl flex-col rounded border border-rule bg-surface shadow-2xl"
+      class="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-divider bg-surface shadow-lift"
       role="document"
       tabindex="-1"
       onclick={(e) => e.stopPropagation()}
       onkeydown={(e) => e.stopPropagation()}
     >
-      <header class="border-b border-divider px-4 py-3">
+      <header class="border-b border-divider px-5 py-3.5">
         <h2 class="text-sm font-bold uppercase tracking-wider text-muted">
           Edit VIN (FGNR)
         </h2>
@@ -430,14 +430,14 @@
             <input
               type="text"
               maxlength="17"
-              class="min-w-0 flex-1 rounded border border-rule bg-base px-2 py-1 font-mono text-sm text-foreground focus:border-accent focus:outline-none"
+              class="min-w-0 flex-1 rounded-md border border-divider bg-base px-2 py-1 font-mono text-sm text-foreground focus:border-accent focus:outline-none"
               bind:value={vinBody}
               spellcheck="false"
               autocomplete="off"
               disabled={writing}
             />
             <span
-              class="inline-flex w-6 items-center justify-center rounded border border-divider bg-elevated px-1 font-mono text-sm text-muted"
+              class="inline-flex w-6 items-center justify-center rounded-lg border border-divider bg-elevated px-1 font-mono text-sm text-muted"
               title="Mod-36 check char — auto-computed (= 18th char of FAHRGESTELL_NR)"
             >
               {vinCheck ?? "—"}
@@ -445,7 +445,7 @@
           </div>
         </label>
 
-        <div class="rounded border border-divider bg-base p-2 text-xs">
+        <div class="rounded-lg border border-divider bg-base p-2 text-xs">
           <p class="mb-1 font-semibold uppercase tracking-wider text-faint">FAHRGESTELL_NR (computed)</p>
           <p class="font-mono text-foreground">{fgnr || "—"}</p>
         </div>
@@ -468,7 +468,7 @@
           }}
         />
 
-        <p class="rounded border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-muted">
+        <p class="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-muted">
           <span class="font-semibold">Heads up:</span> ECUs typically
           store only a SUBSET of the VIN (e.g. chars 11..17 — the
           production sequence). The rest stays where the chassis
@@ -478,25 +478,25 @@
         </p>
 
         {#if lengthError}
-          <p class="rounded border border-rose-500/40 bg-rose-500/10 p-2 text-xs">
+          <p class="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-xs">
             <span class="font-semibold">Invalid:</span> {lengthError}.
           </p>
         {/if}
 
         {#if writeError}
-          <p class="rounded border border-rose-500/40 bg-rose-500/10 p-2 text-xs text-rose-700 dark:text-rose-300">
+          <p class="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-xs text-rose-700 dark:text-rose-300">
             {writeError}
           </p>
         {/if}
 
         {#if allOk}
-          <p class="rounded border border-emerald-500/40 bg-emerald-500/10 p-2 text-xs text-emerald-700 dark:text-emerald-300">
+          <p class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-2 text-xs text-emerald-700 dark:text-emerald-300">
             All ECUs accepted the write. Dialog closing…
           </p>
         {/if}
       </div>
 
-      <footer class="flex items-center justify-between gap-2 border-t border-divider bg-elevated/50 px-4 py-2">
+      <footer class="flex items-center justify-between gap-2 border-t border-divider bg-elevated/40 px-5 py-3">
         <span class="text-xs text-faint">
           {#if writing}
             writing…
@@ -512,14 +512,14 @@
         </span>
         <div class="flex items-center gap-2">
           <button
-            class="rounded border border-rule px-2 py-0.5 text-xs text-muted hover:bg-elevated hover:text-foreground"
+            class="rounded-lg border border-rule px-2 py-0.5 text-xs text-muted hover:bg-elevated hover:text-foreground"
             onclick={close}
             disabled={writing}
           >
             Close
           </button>
           <button
-            class="rounded bg-accent px-3 py-1 text-sm font-medium text-zinc-950 hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
+            class="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
             onclick={commit}
             disabled={writing || fgnrTargets === undefined || fgnrTargets.length === 0 || selectedCount === 0 || connection.status.kind !== "connected" || lengthError !== null}
             title={connection.status.kind !== "connected"

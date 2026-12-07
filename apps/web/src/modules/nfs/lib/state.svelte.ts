@@ -1,11 +1,11 @@
+import { type CsDirectory } from "@emdzej/csfs-core";
 import type {
   Ms4xChecksumReport as ChecksumReport,
   Ms4xEcuVariant as EcuVariant,
 } from "@emdzej/probe-nfs-flash-data";
-import type { VirtualDirectory } from "@emdzej/probe-vfs";
 import type { SpDaten } from "@emdzej/probe-nfs-resolver";
-import { loadConfig, type WebConfig } from "./config";
-import { getInstallSource, type InstallSource } from "./bundled-install";
+import { type WebConfig } from "./config";
+import { sharedConfig } from "../../../shared/settings.svelte";
 
 export type Scope = "oem" | "flashing";
 
@@ -22,20 +22,29 @@ export type FlashingTab = "checksum" | "tune" | "directmode" | "bootmode";
 
 /**
  * Discovered install layout. Directory fields are typed as
- * `VirtualDirectory` from `@emdzej/probe-vfs` so the same code
+ * `CsDirectory` from `@emdzej/csfs-core` so the same code
  * works against three backings:
  *
- *   • Local folder picked via `showDirectoryPicker` → `FsaDirectory`
- *   • OPFS-imported bundle (reserved — not wired yet) → `FsaDirectory`
- *   • Remote install served by `bimmerz data index` → `HttpDirectory`
+ *   • Local folder picked via `showDirectoryPicker` → `@emdzej/csfs-fsa`
+ *   • OPFS-imported bundle → `@emdzej/csfs-fsa` over the OPFS handle
+ *   • Remote install described by `probe data manifest` → `@emdzej/csfs-http`
  */
 export interface NfsxInstall {
   /** The root the user picked / mounted. */
-  root: VirtualDirectory;
+  root: CsDirectory;
   /** `<root>/EDIABAS/Ecu` — SGBD `.prg` / `.grp` files. */
-  ediabasEcu: VirtualDirectory | null;
-  /** `<root>/EC-APPS/NFS/DATA` — SP-Daten files. */
-  spDaten: VirtualDirectory | null;
+  ediabasEcu: CsDirectory | null;
+  /** Every SP-Daten drop found in the data root (see install-discovery.ts). */
+  spDatenDrops: SpDatenDrop[];
+  /** The drop in use (the first found, or the one picked in Browse); null when there is none. */
+  spDaten: CsDirectory | null;
+}
+
+/** A chassis SP-Daten folder: `data/gdaten/`, `data/<SG_TYP>/`, `kmmData/`, `sgdat/`. */
+export interface SpDatenDrop {
+  /** Path from the data root, e.g. `E46_v74`. */
+  path: string;
+  dir: CsDirectory;
 }
 
 export interface ChecksumState {
@@ -52,13 +61,6 @@ interface AppState {
   // OEM
   oemView: OemView;
   install: NfsxInstall | null;
-  /**
-   * Where the currently-loaded install came from — FSA folder pick
-   * or remote VFS URL. Reactive mirror of the localStorage marker
-   * (`getInstallSource()`) so the top-bar source pill updates
-   * mid-session when the user switches sources without reloading.
-   */
-  installSource: InstallSource | null;
   /**
    * Parsed SP-Daten snapshot. Loaded eagerly once an install is
    * mounted so Browse / Plan / Check / Flash / Verify all read from
@@ -94,11 +96,10 @@ interface AppState {
 }
 
 export const app: AppState = $state({
-  scope: "flashing",
+  scope: "oem",
 
   oemView: "picker",
   install: null,
-  installSource: getInstallSource(),
   spDaten: null,
   spDatenLoading: false,
   selectedHwnr: null,
@@ -112,7 +113,7 @@ export const app: AppState = $state({
     rewritten: null,
   },
 
-  config: loadConfig(),
+  config: sharedConfig, // the one live settings object (shell Settings pane)
   showSettings: false,
   showAbout: false,
   showConnectSession: false,

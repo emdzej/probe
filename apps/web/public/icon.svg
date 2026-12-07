@@ -1,19 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Background: accent blue (matches the in-app `bg-accent` /
-       `text-accent` colour). Rounded corners ~22% radius so the
-       icon looks balanced under both round and squircle mask
-       overlays used by Android adaptive icons. -->
-  <rect width="512" height="512" rx="112" ry="112" fill="#3b82f6" />
-  <!-- "IX" monogram in white. The X overlaps the I slightly for a
-       compact wordmark feel — the goal is a recognisable badge at
-       192×192 and a square pip at 32×32 favicon size. Font is
-       hand-tuned paths so we don't depend on a font being available
-       at icon-rendering time. -->
-  <g fill="#ffffff">
-    <!-- I -->
-    <rect x="124" y="116" width="56" height="280" rx="8" />
-    <!-- X (two diagonal bars) -->
-    <path d="M 216 116 L 268 116 L 388 396 L 336 396 Z" />
-    <path d="M 388 116 L 336 116 L 216 396 L 268 396 Z" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- PROBE app icon: the flat mark (src/shared/Logo.svelte) on the home-screen navy. Source for `pnpm pwa-assets`. -->
+  <rect width="64" height="64" rx="14" fill="#071226"/>
+  <g fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="14" y="14" width="36" height="36" rx="5"/>
+    <path d="M24 8v6M32 8v6M40 8v6M24 50v6M32 50v6M40 50v6M8 24h6M8 32h6M8 40h6M50 24h6M50 32h6M50 40h6"/>
+    <path d="M19 33H24.5L27 29L30 38L33.5 21.5L37 43L39.5 33H45"/>
   </g>
 </svg>

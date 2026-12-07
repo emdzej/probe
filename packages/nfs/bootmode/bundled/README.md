@@ -30,9 +30,10 @@ these files will fail the integrity check before they are sent to an ECU.
 
 Freeware. The MiniMon distribution is permitted for non-commercial
 redistribution per Christian Perschl's licensing on perschl.at and
-Infineon's freeware terms. The binaries here are unmodified copies; the
-host-side TypeScript that loads, sends, and orchestrates them is part
-of nfsx and licensed under the same terms as the rest of the project.
+Infineon's freeware terms. The binaries here are unmodified copies and are
+not covered by the PROBE licence. The host-side TypeScript that loads, sends,
+and orchestrates them is part of PROBE and licensed under the package
+[LICENSE](../LICENSE).
 
 ## Why HEX not binary?
 
