@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button, field } from "@emdzej/bimmerz-ui";
   import { app, writeBytes } from "../lib/state.svelte";
   import { uiPrefs, setInterpretationCollapsed } from "../lib/ui-prefs.svelte";
   import {
@@ -208,7 +209,7 @@
         <div class="flex gap-1">
           <select
             bind:value={editType}
-            class="min-w-0 flex-1 rounded border border-divider bg-base px-1 py-0.5 text-foreground focus:border-accent focus:outline-none"
+            class="{field} min-w-0 flex-1"
           >
             {#each EDITABLE_TYPES as type (type)}
               <option value={type}>{NUMERIC_TYPE_LABELS[type]}</option>
@@ -238,13 +239,13 @@
             type="text"
             bind:value={editValue}
             placeholder={isEditFloat ? "3.14" : editAsHex ? "FF" : "dec / 0x…"}
-            class="w-24 rounded border border-divider bg-base px-1 py-0.5 text-foreground focus:border-accent focus:outline-none"
+            class="{field} w-24"
           />
-          <button
+          <Button variant="primary"
             type="submit"
-            class="rounded bg-accent px-2 py-0.5 font-medium text-black transition hover:bg-accent-muted hover:text-white"
+           
             title="Write at 0x{hex(app.cursor, 6)}"
-          >Write</button>
+          >Write</Button>
         </div>
         {#if editError}
           <p class="text-red-500">{editError}</p>

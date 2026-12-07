@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button, field } from "@emdzej/bimmerz-ui";
   import type { XdfConstant, XdfDefinition } from "@emdzej/probe-tune-xdf-parser";
   import {
     resolveEmbedded,
@@ -213,12 +214,12 @@
   {/if}
 
   {#if !editing}
-    <button
+    <Button variant="primary"
       type="button"
-      class="rounded bg-accent px-3 py-1.5 text-sm font-medium text-black transition hover:bg-accent-muted hover:text-white disabled:opacity-50"
+     
       onclick={startEdit}
       disabled={!app.binary}
-    >Edit</button>
+    >Edit</Button>
   {:else}
     <form onsubmit={commit} class="space-y-2">
       <label class="flex flex-col gap-1 text-xs text-faint">
@@ -231,7 +232,7 @@
         <input
           type="text"
           bind:value={inputValue}
-          class="rounded border border-divider bg-surface px-2 py-1 font-hex text-sm text-foreground focus:border-accent focus:outline-none"
+          class="{field} font-hex"
           autofocus
         />
       </label>
@@ -239,10 +240,10 @@
         <p class="text-xs text-red-500">{error}</p>
       {/if}
       <div class="flex gap-2">
-        <button
+        <Button variant="primary"
           type="submit"
-          class="rounded bg-accent px-3 py-1.5 text-sm font-medium text-black transition hover:bg-accent-muted hover:text-white"
-        >Write</button>
+         
+        >Write</Button>
         <button
           type="button"
           class="rounded px-3 py-1.5 text-sm text-muted transition hover:text-foreground"

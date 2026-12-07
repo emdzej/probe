@@ -9,9 +9,8 @@
   import { filterScriptMenus, indexScriptMenus, type ScriptMenu } from "../lib/script-index";
   import { Favourites } from "../../../shared/favourites.svelte";
   import FavouriteStar from "../../../shared/FavouriteStar.svelte";
-  import TileWatermark from "../../../shared/TileWatermark.svelte";
-  import { watermarkFor } from "../../../shared/watermark";
-
+  import { TileWatermark, blueprintFor as watermarkFor, Notice } from "@emdzej/bimmerz-ui";
+  
   let menus = $state<ScriptMenu[]>([]);
   let loading = $state(false);
   let error = $state<string | null>(null);
@@ -88,9 +87,9 @@
 
   <div class="flex-1 overflow-auto p-6">
     {#if error}
-      <p class="mb-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-600/40 dark:bg-red-950/40 dark:text-red-300">
+      <Notice tone="error" class="mb-4">
         {error}
-      </p>
+      </Notice>
     {/if}
     {#if !loading && menus.length === 0 && !error}
       <p class="text-sm text-faint">No script menus (*.ENG) in EC-APPS/INPA/CFGDAT. Switch Settings → Diagnose to Script list.</p>

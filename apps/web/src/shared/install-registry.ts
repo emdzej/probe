@@ -12,6 +12,8 @@ const DB_NAME = "probe-web";
 const STORE = "install";
 const ROOT = "root";
 const EDITOR = "ips-editor-folder";
+/** A zip used as the data source in place (`FileSystemFileHandle`). */
+const ZIP = "zip";
 const LEGACY_DBS = ["inpax-web", "ncsx-web", "nfsx-web"];
 const REMOTE_KEY = "probe.web.install.remoteUrl";
 const LEGACY_REMOTE_KEYS = ["inpax.web.install.remoteUrl", "ncsx.web.install.remoteUrl", "nfsx.web.install.remoteUrl"];
@@ -41,16 +43,16 @@ function open(name: string, create: boolean): Promise<IDBDatabase | null> {
   });
 }
 
-async function get(db: IDBDatabase, key: string): Promise<FileSystemDirectoryHandle | null> {
+async function get<H extends FileSystemHandle = FileSystemDirectoryHandle>(db: IDBDatabase, key: string): Promise<H | null> {
   if (!db.objectStoreNames.contains(STORE)) return null;
   return new Promise((resolve, reject) => {
     const r = db.transaction(STORE, "readonly").objectStore(STORE).get(key);
-    r.onsuccess = () => resolve((r.result as FileSystemDirectoryHandle) ?? null);
+    r.onsuccess = () => resolve((r.result as H) ?? null);
     r.onerror = () => reject(r.error);
   });
 }
 
-async function put(key: string, handle: FileSystemDirectoryHandle | null): Promise<void> {
+async function put(key: string, handle: FileSystemHandle | null): Promise<void> {
   const db = await open(DB_NAME, true);
   if (!db) return;
   await new Promise<void>((resolve, reject) => {
@@ -104,7 +106,7 @@ export async function clearInstallHandle(): Promise<void> {
   }
 }
 
-export async function queryHandlePermission(handle: FileSystemDirectoryHandle): Promise<PermissionState> {
+export async function queryHandlePermission(handle: FileSystemHandle): Promise<PermissionState> {
   const h = handle as unknown as WithPerm;
   if (!h.queryPermission) return "prompt";
   try {
@@ -114,7 +116,7 @@ export async function queryHandlePermission(handle: FileSystemDirectoryHandle): 
   }
 }
 
-export async function requestHandlePermission(handle: FileSystemDirectoryHandle): Promise<PermissionState> {
+export async function requestHandlePermission(handle: FileSystemHandle): Promise<PermissionState> {
   const h = handle as unknown as WithPerm;
   if (!h.requestPermission) return "prompt";
   try {
@@ -207,4 +209,47 @@ export async function pickInstallFolder(): Promise<FileSystemDirectoryHandle> {
   ).showDirectoryPicker({ mode: "read" });
   await saveInstallHandle(handle);
   return handle;
+}
+
+/** Whether this browser can pick a file and keep its handle (Chrome, Edge, Opera); elsewhere a zip is per session. */
+export function isFilePickerSupported(): boolean {
+  return typeof window !== "undefined" && typeof (window as unknown as { showOpenFilePicker?: unknown }).showOpenFilePicker === "function";
+}
+
+/** Pick a zip to read in place; its handle is saved so a reload only asks for permission again. */
+export async function pickDataZip(): Promise<FileSystemFileHandle> {
+  const [handle] = await (
+    window as unknown as {
+      showOpenFilePicker(o: unknown): Promise<FileSystemFileHandle[]>;
+    }
+  ).showOpenFilePicker({
+    id: "probe-data-zip",
+    types: [{ description: "Zip archive", accept: { "application/zip": [".zip"] } }],
+    excludeAcceptAllOption: false,
+    multiple: false,
+  });
+  if (!handle) throw new DOMException("No file chosen", "AbortError");
+  await saveZipHandle(handle);
+  return handle;
+}
+
+export async function saveZipHandle(handle: FileSystemFileHandle | null): Promise<void> {
+  try {
+    await put(ZIP, handle);
+  } catch (err) {
+    console.warn("[probe/install-registry] save zip failed:", err);
+  }
+}
+
+export async function loadZipHandle(): Promise<FileSystemFileHandle | null> {
+  if (typeof indexedDB === "undefined") return null;
+  try {
+    const db = await open(DB_NAME, true);
+    if (!db) return null;
+    const h = await get<FileSystemFileHandle>(db, ZIP);
+    db.close();
+    return h;
+  } catch {
+    return null;
+  }
 }

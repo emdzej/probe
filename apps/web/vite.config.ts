@@ -123,7 +123,7 @@ export default defineConfig(({ mode }) => {
         "@emdzej/probe-tune-xdf-parser",
       ],
       // Source-only packages (.svelte / .svelte.ts): esbuild pre-bundling cannot run the svelte preprocessor.
-      exclude: ["@emdzej/probe-ui", "@emdzej/probe-inpa-web-provider"],
+      exclude: ["@emdzej/bimmerz-ui", "@emdzej/probe-inpa-web-provider"],
     },
     build: {
       outDir: isEmbedded ? "dist-embedded" : "dist",

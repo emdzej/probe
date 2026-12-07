@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Notice } from "@emdzej/bimmerz-ui";
   import type { XdfTable, XdfDefinition, XdfAxis } from "@emdzej/probe-tune-xdf-parser";
   import {
     resolveAddress,
@@ -433,9 +434,9 @@
     </div>
   {:else}
     {#if firstError}
-      <div class="rounded border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-300">
+      <Notice tone="warning">
         Heads up: some cells couldn't be read — {firstError}.
-      </div>
+      </Notice>
     {/if}
     <div class="overflow-auto rounded border border-divider">
       <table class="min-w-full border-collapse text-xs font-hex">

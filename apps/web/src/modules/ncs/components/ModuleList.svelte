@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button, field } from "@emdzej/bimmerz-ui";
   import { onMount } from "svelte";
   import { buildFunctionList } from "@emdzej/probe-ncs-function-list";
   import type { CabdModule } from "@emdzej/probe-ncs-chassis";
@@ -185,7 +186,7 @@
     type="search"
     placeholder="Filter (e.g. KMB, LSZ, EWS, …)"
     bind:value={filter}
-    class="mb-4 w-full rounded-lg border border-rule bg-surface px-3 py-2 text-sm text-foreground placeholder:text-faint focus:border-accent focus:outline-none"
+    class="{field} mb-4 w-full"
   />
 
   {#if loading}
@@ -215,12 +216,12 @@
           </div>
           <div class="mt-1 flex flex-wrap gap-1">
             {#each mod.codingIndexes as ci (ci)}
-              <button
-                class="rounded-lg border border-divider bg-base px-2 py-0.5 text-xs font-mono transition hover:border-accent hover:bg-elevated"
+              <Button size="sm"
+               
                 onclick={() => openModule(mod.moduleName, ci)}
               >
                 {fmtCi(ci)}
-              </button>
+              </Button>
             {/each}
           </div>
         </li>

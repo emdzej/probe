@@ -4,7 +4,7 @@
   import ToolPage from "./ToolPage.svelte";
   import Step from "./Step.svelte";
   import RunStatus from "./RunStatus.svelte";
-  import FileDrop from "../../../../shared/FileDrop.svelte";
+  import { FileDrop, Notice } from "@emdzej/bimmerz-ui";
   import { BTN, BTN_DANGER, OPTS, SELECT } from "./styles";
   import {
     bm,
@@ -116,9 +116,9 @@
   {/snippet}
 
   {#if !supported}
-    <div class="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-[13px] text-red-800 dark:border-red-500/30 dark:bg-red-950/30 dark:text-red-300">
+    <Notice tone="error">
       <span class="font-semibold">Web Serial unavailable.</span> Bootmode needs direct serial access: use Chrome, Edge or Opera.
-    </div>
+    </Notice>
   {:else}
     <LineStatus tool="Bootmode" />
     <RunStatus progress={bm.progress} error={bm.lastError} busy={bm.busy} />

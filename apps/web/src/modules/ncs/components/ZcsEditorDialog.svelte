@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button, field, Dialog, Notice } from "@emdzej/bimmerz-ui";
   import { untrack } from "svelte";
   import {
     formatGm,
@@ -671,41 +672,7 @@
 </script>
 
 {#if app.showZcsEditor}
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div
-    class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-[2px] dark:bg-black/60"
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
-    onclick={close}
-    onkeydown={(e) => e.key === "Escape" && close()}
-  >
-    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-    <div
-      class="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl border border-divider bg-surface shadow-lift"
-      role="document"
-      tabindex="-1"
-      onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => e.stopPropagation()}
-    >
-      <header class="flex items-baseline justify-between gap-4 border-b border-divider px-5 py-3.5">
-        <div>
-          <h2 class="text-sm font-bold uppercase tracking-wider text-muted">
-            Edit ZCS
-          </h2>
-          <p class="mt-0.5 text-xs text-faint">
-            Writes the same GM/SA/VN to every selected ECU via ZCS_SCHREIBEN.
-          </p>
-        </div>
-        <button
-          class="text-xs text-faint underline-offset-2 hover:text-muted hover:underline"
-          onclick={close}
-          disabled={writing}
-        >
-          close
-        </button>
-      </header>
+  <Dialog open title="Edit ZCS" description="Writes the same GM/SA/VN to every selected ECU via ZCS_SCHREIBEN." size="xl" bodyClass="p-0 text-sm" dismissable={!writing} onclose={close}>
 
       <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 text-sm">
         <!--
@@ -767,7 +734,7 @@
               <input
                 type="text"
                 maxlength="16"
-                class="min-w-0 flex-1 rounded-md border border-divider bg-base px-2 py-1 font-mono text-sm text-foreground focus:border-accent focus:outline-none"
+                class="{field} min-w-0 flex-1 font-mono"
                 bind:value={saHex}
                 spellcheck="false"
                 autocomplete="off"
@@ -818,10 +785,10 @@
             length-checks before doing anything else, so a wrong length is
             guaranteed to fail. Surfacing it here saves a write attempt.
           -->
-          <p class="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-xs">
+          <Notice tone="error">
             <span class="font-semibold">Invalid length:</span> {lengthError}.
             Check chars compute automatically; you only enter the bodies.
-          </p>
+          </Notice>
         {/if}
 
         {#if migrationHint}
@@ -845,13 +812,13 @@
         {/if}
 
         {#if unknownBits}
-          <p class="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-xs">
+          <Notice tone="warning">
             <span class="font-semibold">Heads up:</span> the SA bit-set has bits
             set that don't map to any ZST row for
             <span class="font-mono">{app.chassis?.code}</span>:
             <span class="font-mono">{unknownBits}</span>. They'll be preserved
             on write but you can't toggle them via the list below.
-          </p>
+          </Notice>
         {/if}
 
         <!-- SA bit toggles -->
@@ -864,7 +831,7 @@
             type="search"
             placeholder="Search code, comment, or FSW…"
             bind:value={search}
-            class="mb-2 w-full rounded-md border border-divider bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
+            class="{field} mb-2 w-full"
             disabled={editingDisabled}
           />
           <ul class="min-h-[10rem] flex-1 overflow-y-auto rounded-lg border border-divider bg-base text-xs">
@@ -924,19 +891,19 @@
         />
 
         {#if writeError}
-          <p class="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-xs text-rose-700 dark:text-rose-300">
+          <Notice tone="error">
             {writeError}
-          </p>
+          </Notice>
         {/if}
 
         {#if allOk}
-          <p class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-2 text-xs text-emerald-700 dark:text-emerald-300">
+          <Notice tone="success">
             All ECUs accepted the write. Dialog closing…
-          </p>
+          </Notice>
         {/if}
       </div>
-
-      <footer class="flex items-center justify-between gap-2 border-t border-divider bg-elevated/40 px-5 py-3">
+    {#snippet footer()}
+      <div class="w-full flex items-center justify-between gap-2">
         <span class="text-xs text-faint">
           {#if writing}
             writing…
@@ -953,15 +920,15 @@
           {/if}
         </span>
         <div class="flex items-center gap-2">
-          <button
-            class="rounded-lg border border-rule px-2 py-0.5 text-xs text-muted hover:bg-elevated hover:text-foreground"
+          <Button size="sm"
+           
             onclick={close}
             disabled={writing}
           >
             Cancel
-          </button>
-          <button
-            class="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
+          </Button>
+          <Button variant="primary"
+           
             onclick={commit}
             disabled={writing || !hasChanges || zcsTargets === undefined || zcsTargets.length === 0 || selectedCount === 0 || connection.status.kind !== "connected" || lengthError !== null}
             title={connection.status.kind !== "connected"
@@ -979,9 +946,9 @@
                         : `Dispatch ZCS_SCHREIBEN to ${selectedCount} ECU${selectedCount === 1 ? "" : "s"}`}
           >
             {writing ? "Writing…" : `Write to ${selectedCount} selected`}
-          </button>
+          </Button>
         </div>
-      </footer>
-    </div>
-  </div>
+      </div>
+    {/snippet}
+  </Dialog>
 {/if}

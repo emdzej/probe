@@ -2,7 +2,7 @@
   import { app, loadXdf, findXdfItem } from "../lib/state.svelte";
   import XdfTreePanel from "./XdfTreePanel.svelte";
   import XdfItemEditor from "./XdfItemEditor.svelte";
-  import FileDrop from "../../../shared/FileDrop.svelte";
+  import { FileDrop, Notice } from "@emdzej/bimmerz-ui";
 
   let importing = $state(false);
 
@@ -21,9 +21,9 @@
 <div class="flex h-full flex-col gap-3 p-3">
 
   {#if app.xdfError}
-    <div class="rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-300">
+    <Notice tone="error">
       Failed to parse <span class="font-hex">{app.xdfFilename}</span>: {app.xdfError}
-    </div>
+    </Notice>
   {/if}
 
   {#if !app.xdf}

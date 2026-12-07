@@ -1,5 +1,6 @@
 <script lang="ts">
   /** Shown by a module while there is no usable data: the source is chosen in the shell header, never here. */
+  import { Notice } from "@emdzej/bimmerz-ui";
   import { dataSource } from "./data-source.svelte";
   import { isDataPreset } from "./embedded";
 
@@ -22,9 +23,9 @@
   {/if}
   <p class="max-w-md text-xs text-faint">{needs}</p>
   {#if error}
-    <div class="max-w-md rounded border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-600/40 dark:bg-red-950/40 dark:text-red-300">
+    <Notice tone="error" class="max-w-md">
       {error}
-    </div>
+    </Notice>
   {/if}
   {@render extra?.()}
 </div>

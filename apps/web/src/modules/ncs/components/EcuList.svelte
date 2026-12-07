@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button } from "@emdzej/bimmerz-ui";
   import type { SgfamRow } from "@emdzej/probe-ncs-text-tables";
   import { getLogger } from "@emdzej/probe-logger";
   import { faToAsw } from "@emdzej/probe-ncs-fa-asw";
@@ -223,9 +224,9 @@
           {#each filtered as row (row.sgName)}
             {@const disabled = !row.sgbd || !row.cabd}
             <li>
-              <button
+              <Button variant="ghost"
                 type="button"
-                class="flex w-full items-baseline justify-between gap-2 px-3 py-1.5 text-left text-sm transition hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
+                class="w-full !justify-start"
                 onmousedown={(e) => {
                   e.preventDefault(); // keep input focus, drives onBlur timing
                   if (!disabled) onPick(row);
@@ -239,7 +240,7 @@
               >
                 <span class="font-semibold text-foreground">{row.sgName}</span>
                 <span class="font-mono text-xs text-faint">{row.sgbd ?? "—"}</span>
-              </button>
+              </Button>
             </li>
           {/each}
         </ul>

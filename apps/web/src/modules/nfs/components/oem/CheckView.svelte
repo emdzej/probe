@@ -11,6 +11,7 @@
    * `startNfsRuntime` from `@emdzej/probe-nfs-runtime` (fileBackend omitted
    * — identity IPOs don't call fileopen).
    */
+  import { Button, Notice } from "@emdzej/bimmerz-ui";
   import { resolveByHwnr, type FlashCandidate } from "@emdzej/probe-nfs-resolver";
   import { app } from "../../lib/state.svelte";
   import { connection } from "../../lib/ediabas-session.svelte";
@@ -115,23 +116,23 @@
     </div>
 
     {#if !isConnected}
-      <div class="mt-4 rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-600/40 dark:bg-amber-950/40 dark:text-amber-300">
+      <Notice tone="warning" class="mt-4">
         <strong>Not connected.</strong> Open
         <button class="underline underline-offset-2 hover:no-underline" onclick={() => (app.showSettings = true)}>
           Settings
         </button>
         and click Connect first — the identity probe needs a live wire session.
-      </div>
+      </Notice>
     {/if}
 
     <div class="mt-4 flex flex-wrap items-center gap-3">
-      <button
-        class="rounded bg-accent px-4 py-1.5 text-sm font-medium text-white hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
+      <Button variant="primary"
+       
         disabled={!isConnected || oem.busy}
         onclick={runProbe}
       >
         {oem.busy ? "Running…" : "Run identity probe"}
-      </button>
+      </Button>
       <label class="flex items-center gap-1.5 text-xs text-faint">
         <input type="checkbox" bind:checked={includeZifBackup} class="accent-accent" />
         Also read <code class="font-mono">ZIF_BACKUP</code>
@@ -144,9 +145,9 @@
       </p>
     {/if}
     {#if oem.error}
-      <div class="mt-3 rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-600/40 dark:bg-red-950/40 dark:text-red-300">
+      <Notice tone="error" class="mt-3">
         {oem.error}
-      </div>
+      </Notice>
     {/if}
 
     <!-- Per-job status -->

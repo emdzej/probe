@@ -14,6 +14,7 @@
    *     emitter, so an operator gets an audit trail even on a
    *     dry-run.
    */
+  import { Button, Notice } from "@emdzej/bimmerz-ui";
   import { resolveDirectory } from "@emdzej/csfs-core";
 import {
     FlashSession,
@@ -363,13 +364,13 @@ import {
     {/if}
 
     {#if !isConnected}
-      <div class="mt-4 rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-600/40 dark:bg-amber-950/40 dark:text-amber-300">
+      <Notice tone="warning" class="mt-4">
         <strong>Not connected.</strong> Open
         <button class="underline underline-offset-2 hover:no-underline" onclick={() => (app.showSettings = true)}>
           Settings
         </button>
         and click Connect first — the flash pipeline needs a live wire session.
-      </div>
+      </Notice>
     {/if}
 
     <!-- Run controls -->
@@ -396,7 +397,7 @@ import {
         </p>
       {/if}
       {#if !dryRun}
-        <div class="mt-3 rounded border border-red-300 bg-red-50 p-3 text-sm dark:border-red-600/40 dark:bg-red-950/30">
+        <Notice tone="error" class="mt-3">
           <p class="font-semibold text-red-800 dark:text-red-300">
             Destructive flash is not yet supported in the browser.
           </p>
@@ -414,27 +415,27 @@ import {
             bind:value={confirmText}
             class="mt-2 w-full rounded border border-red-400 bg-white px-2 py-1 font-mono text-sm text-red-800 dark:border-red-500 dark:bg-red-950 dark:text-red-200"
           />
-        </div>
+        </Notice>
       {/if}
     </div>
 
     <div class="mt-4 flex flex-wrap items-center gap-3">
-      <button
-        class="rounded bg-accent px-4 py-1.5 text-sm font-medium text-white hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
+      <Button variant="primary"
+       
         disabled={!isConnected || busy || !selectedZb}
         onclick={runFlash}
       >
         {busy ? "Running…" : dryRun ? "Run dry-run" : "Run destructive"}
-      </button>
+      </Button>
       {#if firmwareLoading}
         <span class="text-xs text-faint">Loading firmware…</span>
       {/if}
     </div>
 
     {#if error}
-      <div class="mt-3 rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-600/40 dark:bg-red-950/40 dark:text-red-300">
+      <Notice tone="error" class="mt-3">
         {error}
-      </div>
+      </Notice>
     {/if}
 
     <!-- Stage strip -->

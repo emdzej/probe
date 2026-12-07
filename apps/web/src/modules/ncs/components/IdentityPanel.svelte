@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button } from "@emdzej/bimmerz-ui";
   import { padFgnrToVin } from "@emdzej/probe-ncs-identity";
   import { tokenizeFa, faToAsw } from "@emdzej/probe-ncs-fa-asw";
   import { selectEcus } from "@emdzej/probe-ncs-ecu-select";
@@ -625,8 +626,8 @@
               <span class="ml-2 font-mono text-xs text-faint">{g.sgbd}</span>
             </span>
             <span class="flex gap-1.5">
-              <button
-                class="rounded-lg border border-divider bg-base px-2 py-0.5 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-40"
+              <Button size="sm"
+               
                 onclick={() => faRow && onReadFaFromSg(faRow)}
                 disabled={reading || faRow === null || !faRow.cabd}
                 title={faRow
@@ -634,9 +635,9 @@
                   : `${g.sgbd} has no FA-master personality in SGFAM`}
               >
                 {activeOnThisGroup && activeSgName === faRow?.sgName ? "Reading…" : "Read FA"}
-              </button>
-              <button
-                class="rounded-lg border border-divider bg-base px-2 py-0.5 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-40"
+              </Button>
+              <Button size="sm"
+               
                 onclick={() => zcsRow && onReadZcsFromSg(zcsRow)}
                 disabled={reading || zcsRow === null || !zcsRow.cabd}
                 title={zcsRow
@@ -644,7 +645,7 @@
                   : `${g.sgbd} has no ZCS-master personality in SGFAM`}
               >
                 {activeOnThisGroup && activeSgName === zcsRow?.sgName ? "Reading…" : "Read ZCS"}
-              </button>
+              </Button>
             </span>
           </li>
         {/each}

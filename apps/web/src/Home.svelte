@@ -5,7 +5,7 @@
    * uses the shared cable. It stays compact so the chassis blueprints crossfading below it (shared/Blueprints.svelte)
    * remain visible.
    */
-  import Blueprints from "./shared/Blueprints.svelte";
+  import { Blueprints } from "@emdzej/bimmerz-ui";
   import { dataSource, grantSavedFolder } from "./shared/data-source.svelte";
   import { cable } from "./shared/cable.svelte";
   import { isDataPreset } from "./shared/embedded";
@@ -31,7 +31,7 @@
     if (dataSource.busy) return dataSource.busy;
     if (dataSource.pending) return `“${dataSource.pending.name}” needs access again`;
     if (!dataSource.root) return null;
-    const kind = { folder: "Folder", remote: "Remote", bundled: "Imported bundle", preset: "Data" }[dataSource.kind ?? "folder"];
+    const kind = { folder: "Folder", zip: "Zip", remote: "Remote", bundled: "Imported bundle", preset: "Data" }[dataSource.kind ?? "folder"];
     return `${kind}: ${dataSource.label}`;
   });
 
@@ -52,7 +52,7 @@
       <li class="step {currentStep === 0 ? 'current' : ''}">
         {@render number(0, hasData)}
         <h2 class="step-title">Pick your data</h2>
-        <p class="step-text">Your BMW install: a folder on this machine, one on a server, or an imported zip. Nothing is uploaded.</p>
+        <p class="step-text">Your BMW install: a folder or a zip on this machine, or one on a server. Nothing is uploaded.</p>
         <div class="step-foot">
           {#if dataLabel}
             <p class="state {hasData ? 'ok' : 'warn'}" title={dataLabel}>{dataLabel}</p>

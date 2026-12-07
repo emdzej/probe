@@ -3,9 +3,13 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "./app.css";
 import { mount } from "svelte";
+import { initTheme } from "@emdzej/bimmerz-ui";
 import Shell from "./Shell.svelte";
 import { loadConfig } from "./shared/config";
 import { applyLoggerConfig } from "./shared/logger-wiring";
+
+// The saved light / dark / auto choice, before the first paint.
+initTheme("probe.web.theme");
 
 // Apply the persisted logging config before any module mounts (one config for the whole app).
 applyLoggerConfig(loadConfig().logging);

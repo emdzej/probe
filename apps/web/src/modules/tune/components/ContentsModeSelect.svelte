@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fieldSm } from "@emdzej/bimmerz-ui";
   import { app, type ContentsMode } from "../lib/state.svelte";
 
   const MODES: { value: ContentsMode; label: string }[] = [
@@ -26,7 +27,7 @@
     Contents
     <select
       bind:value={app.contentsMode}
-      class="rounded border border-divider bg-surface px-2 py-1 text-xs text-foreground focus:border-accent focus:outline-none"
+      class="{fieldSm}"
     >
       {#each MODES as mode (mode.value)}
         <option value={mode.value}>{mode.label}</option>

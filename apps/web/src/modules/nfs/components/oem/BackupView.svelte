@@ -9,6 +9,7 @@
    * backup (see `packages/flash/src/backup.ts` §11.6 for the
    * NCSEXPER walk-through).
    */
+  import { Button, Notice } from "@emdzej/bimmerz-ui";
   import {
     runBackup,
     defaultBackupFilename,
@@ -182,30 +183,30 @@
     </div>
 
     {#if !isConnected}
-      <div class="mt-4 rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-600/40 dark:bg-amber-950/40 dark:text-amber-300">
+      <Notice tone="warning" class="mt-4">
         <strong>Not connected.</strong> Open
         <button class="underline underline-offset-2 hover:no-underline" onclick={() => (app.showSettings = true)}>
           Settings
         </button>
         and click Connect first — the backup dispatches need a live wire session.
-      </div>
+      </Notice>
     {/if}
 
     <div class="mt-4 flex flex-wrap items-center gap-3">
-      <button
-        class="rounded bg-accent px-4 py-1.5 text-sm font-medium text-white hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
+      <Button variant="primary"
+       
         disabled={!isConnected || busy}
         onclick={captureBackup}
       >
         {busy ? "Running…" : "Capture backup"}
-      </button>
-      <button
-        class="rounded border border-rule px-3 py-1.5 text-xs text-muted hover:border-accent hover:bg-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+      </Button>
+      <Button size="sm"
+       
         disabled={!report}
         onclick={downloadBackup}
       >
         Download backup.json
-      </button>
+      </Button>
       <span class="text-xs text-faint">
         Runs {DEFAULT_BACKUP_JOBS.join(", ")} — no writes to the ECU.
       </span>
@@ -222,9 +223,9 @@
       </p>
     {/if}
     {#if error}
-      <div class="mt-3 rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-600/40 dark:bg-red-950/40 dark:text-red-300">
+      <Notice tone="error" class="mt-3">
         {error}
-      </div>
+      </Notice>
     {/if}
 
     {#if dispatchEntries.length > 0}

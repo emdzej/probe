@@ -8,6 +8,7 @@
    * All lookups run against the parsed SP-Daten snapshot in
    * `app.spDaten` — no wire access.
    */
+  import { Notice } from "@emdzej/bimmerz-ui";
   import { app, type SpDatenDrop } from "../../lib/state.svelte";
   import { loadSpDatenIntoState } from "../../lib/sp-daten-loader";
 
@@ -89,12 +90,12 @@
   </div>
 
   {#if !app.install?.spDaten}
-    <div class="mt-4 rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-600/40 dark:bg-amber-950/40 dark:text-amber-300">
+    <Notice tone="warning" class="mt-4">
       No SP-Daten found in the data folder. Put a chassis drop (a folder with
       <code class="font-mono">data/gdaten/HWNR.DA2</code>, <code class="font-mono">kmmData/</code> and
       <code class="font-mono">sgdat/</code>, e.g. <code class="font-mono">E46_v74/</code>) at the top level of the data
       folder or under <code class="font-mono">EC-APPS/NFS/DATA/</code>.
-    </div>
+    </Notice>
   {:else if app.spDatenLoading}
     <p class="mt-4 text-sm text-faint">Loading SP-Daten…</p>
   {:else if !app.spDaten}

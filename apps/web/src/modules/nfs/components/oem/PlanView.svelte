@@ -9,6 +9,7 @@
    * so we don't front-load per-SG `.DAT` files that most users
    * won't look at.
    */
+  import { Button, field } from "@emdzej/bimmerz-ui";
   import {
     resolveByHwnr,
     loadZbNrTabForSgFromSource,
@@ -94,18 +95,18 @@
     <div class="mt-4 flex items-stretch gap-2">
       <input
         type="text"
-        class="flex-1 rounded border border-rule bg-base px-3 py-1.5 font-mono text-sm text-foreground placeholder:text-faint focus:border-accent focus:outline-none"
+        class="{field} flex-1 font-mono"
         placeholder="HWNR (7-digit, e.g. 7544721)"
         bind:value={queryInput}
         onkeydown={(e) => e.key === "Enter" && search()}
       />
-      <button
-        class="rounded bg-accent px-4 py-1.5 text-sm font-medium text-white hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
+      <Button variant="primary"
+       
         onclick={search}
         disabled={queryInput.trim().length === 0}
       >
         Plan
-      </button>
+      </Button>
     </div>
 
     {#if !app.selectedHwnr}
@@ -272,30 +273,30 @@
                  make the next-step nav discoverable). -->
             <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-divider pt-3">
               <span class="text-xs text-faint">Next:</span>
-              <button
-                class="rounded border border-rule px-2 py-0.5 text-xs text-muted hover:border-accent hover:bg-elevated hover:text-foreground"
+              <Button size="sm"
+               
                 onclick={() => (app.oemView = "check")}
               >
                 Check identity →
-              </button>
-              <button
-                class="rounded border border-rule px-2 py-0.5 text-xs text-muted hover:border-accent hover:bg-elevated hover:text-foreground"
+              </Button>
+              <Button size="sm"
+               
                 onclick={() => (app.oemView = "backup")}
               >
                 Backup →
-              </button>
-              <button
-                class="rounded border border-rule px-2 py-0.5 text-xs text-muted hover:border-accent hover:bg-elevated hover:text-foreground"
+              </Button>
+              <Button size="sm"
+               
                 onclick={() => (app.oemView = "flash")}
               >
                 Flash →
-              </button>
-              <button
-                class="rounded border border-rule px-2 py-0.5 text-xs text-muted hover:border-accent hover:bg-elevated hover:text-foreground"
+              </Button>
+              <Button size="sm"
+               
                 onclick={() => (app.oemView = "verify")}
               >
                 Verify →
-              </button>
+              </Button>
             </div>
           </div>
         {/each}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button, field } from "@emdzej/bimmerz-ui";
   import type {
     FunctionItem,
     FunctionListItem,
@@ -1255,8 +1256,8 @@
   <div
     class="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-divider bg-surface p-3 shadow-card"
   >
-    <button
-      class="rounded-lg border border-divider bg-base px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
+    <Button size="sm"
+     
       onclick={onReadFromEcu}
       disabled={!canRead || reading || applying}
       title={canRead
@@ -1266,9 +1267,9 @@
           : "No SGBD resolved for this module"}
     >
       {reading ? "Reading…" : "Read from ECU"}
-    </button>
-    <button
-      class="rounded-lg border border-rose-500/70 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-900 transition hover:border-rose-400 hover:bg-rose-500/30 disabled:cursor-not-allowed disabled:opacity-40 dark:text-rose-50"
+    </Button>
+    <Button size="sm"
+     
       onclick={onApplyDefaults}
       disabled={!canApplyDefaults || applying || reading}
       title={canApplyDefaults
@@ -1282,10 +1283,10 @@
               : `This CABD's ANLIEFERZUSTAND (${app.functionList?.deliveryState.length ?? 0} bytes) doesn't cover the full CODIERDATENBLOCK (${codingRegionBytes} bytes) — Apply Defaults can't run without a complete factory netto`}
     >
       {applying ? "Writing…" : "Apply defaults"}
-    </button>
+    </Button>
     <span class="mx-1 h-5 w-px bg-divider" aria-hidden="true"></span>
-    <button
-      class="rounded-lg border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
+    <Button size="sm"
+     
       onclick={() => {
         if (app.functionList && app.lastReadNetto)
           downloadFswPsw("trc", app.functionList, app.lastReadNetto);
@@ -1296,9 +1297,9 @@
         : "Read from the ECU first — TRC mirrors the post-read FSW/PSW state"}
     >
       Export FSW_PSW.TRC
-    </button>
-    <button
-      class="rounded-lg border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
+    </Button>
+    <Button size="sm"
+     
       onclick={() => {
         if (app.functionList) downloadFswPsw("man", app.functionList, targets);
       }}
@@ -1308,7 +1309,7 @@
         : "Stage at least one PSW edit first"}
     >
       Export FSW_PSW.MAN
-    </button>
+    </Button>
     <!--
       Hidden file input pretends to be a normal button via the
       adjacent `<button>` that calls `.click()`. Keeps the styling
@@ -1322,8 +1323,8 @@
       bind:this={manFileInput}
       onchange={onImportMan}
     />
-    <button
-      class="rounded-lg border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
+    <Button size="sm"
+     
       onclick={() => manFileInput?.click()}
       disabled={!app.functionList}
       title={app.functionList
@@ -1331,7 +1332,7 @@
         : "Load a module first"}
     >
       Import FSW_PSW.MAN
-    </button>
+    </Button>
     <span class="mx-1 h-5 w-px bg-divider" aria-hidden="true"></span>
     <!--
       Patch-capture mode toggle. Default OFF — clicking PSWs stages
@@ -1354,16 +1355,16 @@
       {patchCaptureMode ? `● Capture · ${patchSelectionCount} selected` : "○ Capture"}
     </button>
     {#if patchCaptureMode && patchSelectionCount > 0}
-      <button
-        class="rounded-lg border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated"
+      <Button size="sm"
+       
         onclick={clearPatchSelection}
         title="Clear all PSWs from the patch selection."
       >
         Clear selection
-      </button>
+      </Button>
     {/if}
-    <button
-      class="rounded-lg border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
+    <Button size="sm"
+     
       onclick={() =>
         openPatchDialog("save", {
           currentTargets: patchCaptureMode ? patchSelections : targets,
@@ -1380,7 +1381,7 @@
           : "Stage at least one PSW edit first — or flip on Capture mode to build a patch from currently-coded PSWs."}
     >
       Save as patch…
-    </button>
+    </Button>
     <input
       type="file"
       accept=".yaml,.yml,.ncsxpatch"
@@ -1388,8 +1389,8 @@
       bind:this={appendPatchInput}
       onchange={onPickAppendPatch}
     />
-    <button
-      class="rounded-lg border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
+    <Button size="sm"
+     
       onclick={() => appendPatchInput?.click()}
       disabled={!app.functionList || !app.selectedModule ||
         (patchCaptureMode ? patchSelectionCount === 0 : pendingEdits.length === 0)}
@@ -1402,7 +1403,7 @@
           : "Stage at least one PSW edit first."}
     >
       Append to patch…
-    </button>
+    </Button>
     <input
       type="file"
       accept=".yaml,.yml,.ncsxpatch"
@@ -1410,8 +1411,8 @@
       bind:this={applyPatchInput}
       onchange={onPickApplyPatch}
     />
-    <button
-      class="rounded-lg border border-divider bg-base px-2 py-1 text-xs text-muted transition hover:border-accent hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
+    <Button size="sm"
+     
       onclick={() => applyPatchInput?.click()}
       disabled={!app.functionList || !app.selectedModule}
       title={app.functionList && app.selectedModule
@@ -1419,7 +1420,7 @@
         : "Load a module first"}
     >
       Apply patch…
-    </button>
+    </Button>
     <!--
       Run-job dropdown gets its own row — `basis-full` in a
       flex-wrap container forces the wrapper to break to a new
@@ -1586,8 +1587,8 @@
             rest is deliveryState filler · from {app.selectedModule?.sgbd}
           </span>
         </span>
-        <button
-          class="rounded-lg border border-divider bg-base px-2 py-0.5 text-xs text-muted transition hover:border-accent hover:bg-elevated"
+        <Button size="sm"
+         
           onclick={(e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -1603,7 +1604,7 @@
           title="Download NETTODAT.TRC — same B <addr>,<count>,<words>… format NCSEXPER's coapiTraceNettoData writes to WORK/. Only the bytes actually requested from the ECU (bold above) are dumped; deliveryState filler is omitted."
         >
           Export NETTODAT.TRC
-        </button>
+        </Button>
       </summary>
       <pre class="overflow-x-auto border-t border-divider/60 px-3 py-2 font-mono">{#each Array(Math.ceil(netto.length / 16)) as _, row (row)}{@const base = row * 16}<span class="text-faint">{base.toString(16).toUpperCase().padStart(8, "0")}</span>  {#each Array(Math.min(16, netto.length - base)) as _, col (col)}{@const i = base + col}{#if codingAddresses.has(i)}<span class="font-bold text-foreground">{netto[i]!.toString(16).toUpperCase().padStart(2, "0")}</span>{:else}<span class="text-faint">{netto[i]!.toString(16).toUpperCase().padStart(2, "0")}</span>{/if}{col < Math.min(15, netto.length - base - 1) ? " " : ""}{/each}
 {/each}</pre>
@@ -1614,7 +1615,7 @@
     type="search"
     placeholder="Filter — keyword or English (e.g. KEYCARDREADER, enabled)"
     bind:value={filter}
-    class="mb-4 w-full rounded-lg border border-rule bg-surface px-3 py-2 text-sm text-foreground placeholder:text-faint focus:border-accent focus:outline-none"
+    class="{field} mb-4 w-full"
   />
 
   {#if pendingEdits.length > 0}
@@ -1850,14 +1851,14 @@
                 <p class="mt-1 text-amber-700 dark:text-amber-300">{addParamError}</p>
               {/if}
               <div class="mt-2 flex justify-end gap-2">
-                <button
+                <Button size="sm"
                   type="button"
-                  class="rounded-lg border border-divider px-2 py-1 text-xs text-muted hover:text-foreground"
+                 
                   onclick={cancelAddParam}
                   disabled={addParamBusy}
                 >
                   Cancel
-                </button>
+                </Button>
                 <button
                   type="button"
                   class="rounded-lg bg-accent px-2 py-1 text-xs text-accent-foreground hover:bg-accent-muted disabled:opacity-50"

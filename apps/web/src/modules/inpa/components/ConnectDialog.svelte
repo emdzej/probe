@@ -21,6 +21,7 @@
    *      and subsequent jobs will emit `job:error` until the user
    *      reconnects manually from Settings.
    */
+  import { Button, Badge, Dialog, Notice } from "@emdzej/bimmerz-ui";
 
   import type { UIProvider, InputDialog } from "@emdzej/probe-inpa-ui-provider-core";
   import { app } from "../lib/state.svelte";
@@ -89,131 +90,74 @@
 </script>
 
 {#if dialog}
-  <div
-    class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-[2px] dark:bg-black/60"
-    role="dialog"
-    aria-modal="true"
+  <!-- The script waits on this answer: no Escape, no backdrop click. -->
+  <Dialog
+    open
+    size="sm"
+    dismissable={false}
+    title={isErrorDialog ? "EDIABAS connection failed" : "EDIABAS connection"}
+    description={isErrorDialog
+      ? "The script's INPAapiInit couldn't open the link."
+      : "The script is starting the diagnostic link. The browser only opens a serial port after a click, so press Connect."}
   >
-    <div class="w-full max-w-md rounded-2xl border border-divider bg-surface shadow-lift">
-      <header class="border-b border-divider px-5 py-3.5">
-        <h2 class="text-sm font-bold uppercase tracking-wider text-muted">
-          {isErrorDialog ? "EDIABAS connection failed" : "EDIABAS connection"}
-        </h2>
-        <p class="mt-1 text-xs text-faint">
-          {isErrorDialog
-            ? "The script's INPAapiInit couldn't open the link."
-            : "The script is initialising the diagnostic link. Browser security blocks an automatic connection — Web Serial requires a user gesture, so you'll need to click Connect to open the port yourself."}
+    {#if isErrorDialog}
+      <div class="space-y-3 text-muted">
+        <Notice tone="error">{dialog.text}</Notice>
+        <p class="text-xs text-faint">
+          <span class="text-muted">Retry</span> opens the connection again so you can change settings first.
+          <span class="text-muted">Continue</span> lets the script go on; its <code>INPAapiJob</code> calls fail until
+          you reconnect. <span class="text-muted">Stop</span> ends the script.
         </p>
-      </header>
-
-      {#if isErrorDialog}
-        <section class="space-y-3 px-4 py-4 text-sm text-muted">
-          <p class="rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/40 p-3 text-xs text-red-800 dark:text-red-300">
-            {dialog.text}
-          </p>
-          <p class="text-xs text-faint">
-            <span class="text-muted">Retry</span> reopens the connect dialog so you can change
-            settings and try again.
-            <span class="text-muted">Continue</span> lets the script proceed —
-            later <code>INPAapiJob</code> calls will fail until you reconnect from Settings.
-            <span class="text-muted">Stop</span> aborts the script.
-          </p>
-        </section>
-
-        <footer class="flex items-center justify-end gap-2 border-t border-divider bg-elevated/40 px-5 py-3">
-          <button
-            type="button"
-            class="rounded-lg px-3 py-1.5 text-sm text-red-700 hover:bg-red-100 hover:text-red-900 dark:text-red-400 dark:hover:bg-red-900/40 dark:hover:text-red-300"
-            onclick={stopScript}
-          >
-            Stop script
-          </button>
-          <button
-            type="button"
-            class="rounded-lg px-3 py-1.5 text-sm text-muted hover:bg-elevated hover:text-foreground"
-            onclick={continueAnyway}
-          >
-            Continue
-          </button>
-          <button
-            type="button"
-            class="rounded-lg bg-accent px-4 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-accent-muted"
-            onclick={retry}
-          >
-            Retry
-          </button>
-        </footer>
-      {:else}
-        <section class="space-y-3 px-4 py-4 text-sm text-muted">
-          <div class="flex items-center justify-between">
-            <span class="text-muted">Connection</span>
-            <span class="font-mono text-foreground">
-              {#if app.config.mode === "client"}
-                {#if app.config.connectionMethod === "connect"}
-                  Bimmerz Connect
-                {:else}
-                  {app.config.serverUrl ?? "(server URL not set)"}
-                {/if}
+      </div>
+    {:else}
+      <div class="space-y-3 text-muted">
+        <div class="flex items-center justify-between">
+          <span>Connection</span>
+          <span class="font-mono text-foreground">
+            {#if app.config.mode === "client"}
+              {#if app.config.connectionMethod === "connect"}
+                Bimmerz Connect
               {:else}
-                {app.config.interface}
+                {app.config.serverUrl ?? "(server URL not set)"}
               {/if}
-            </span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-muted">Status</span>
-            <span
-              class="rounded px-2 py-0.5 text-xs"
-              class:bg-green-100={connection.phase === "connected"}
-              class:text-green-800={connection.phase === "connected"}
-              class:dark:bg-green-900={connection.phase === "connected"}
-              class:dark:text-green-200={connection.phase === "connected"}
-              class:bg-amber-100={connection.phase === "connecting"}
-              class:text-amber-800={connection.phase === "connecting"}
-              class:dark:bg-amber-900={connection.phase === "connecting"}
-              class:dark:text-amber-200={connection.phase === "connecting"}
-              class:bg-red-100={connection.phase === "error"}
-              class:text-red-800={connection.phase === "error"}
-              class:dark:bg-red-900={connection.phase === "error"}
-              class:dark:text-red-200={connection.phase === "error"}
-              class:bg-elevated={connection.phase === "idle" || connection.phase === "disconnected"}
-              class:text-muted={connection.phase === "idle" || connection.phase === "disconnected"}
-            >
-              {connection.message}
-            </span>
-          </div>
-          {#if connection.errorMessage}
-            <p class="rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/40 p-2 text-xs text-red-800 dark:text-red-300">
-              {connection.errorMessage}
-            </p>
-          {/if}
-        </section>
-
-        <footer class="flex items-center justify-between gap-2 border-t border-divider bg-elevated/40 px-5 py-3">
-          <button
-            type="button"
-            class="rounded-lg border border-rule px-3 py-1 text-xs text-muted hover:border-rule"
-            onclick={openSettings}
+            {:else}
+              {app.config.interface}
+            {/if}
+          </span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span>Status</span>
+          <Badge
+            tone={connection.phase === "connected"
+              ? "success"
+              : connection.phase === "connecting"
+                ? "warning"
+                : connection.phase === "error"
+                  ? "error"
+                  : "neutral"}>{connection.message}</Badge
           >
-            Settings…
-          </button>
-          <div class="flex gap-2">
-            <button
-              type="button"
-              class="rounded-lg px-3 py-1.5 text-sm text-muted hover:bg-elevated hover:text-foreground"
-              onclick={skip}
-            >
-              Skip
-            </button>
-            <ConnectButton
-              phase={connection.phase}
-              message={connection.message}
-              errorMessage={connection.errorMessage ?? undefined}
-              onconnect={doConnect}
-              ondisconnect={disconnect}
-            />
-          </div>
-        </footer>
+        </div>
+        {#if connection.errorMessage}
+          <Notice tone="error">{connection.errorMessage}</Notice>
+        {/if}
+      </div>
+    {/if}
+    {#snippet footer()}
+      {#if isErrorDialog}
+        <Button variant="ghost" class="mr-auto text-rose-700 hover:text-rose-800 dark:text-rose-400" onclick={stopScript}>Stop script</Button>
+        <Button variant="ghost" onclick={continueAnyway}>Continue</Button>
+        <Button variant="primary" onclick={retry}>Retry</Button>
+      {:else}
+        <Button size="sm" class="mr-auto" onclick={openSettings}>Settings…</Button>
+        <Button variant="ghost" onclick={skip}>Skip</Button>
+        <ConnectButton
+          phase={connection.phase}
+          message={connection.message}
+          errorMessage={connection.errorMessage ?? undefined}
+          onconnect={doConnect}
+          ondisconnect={disconnect}
+        />
       {/if}
-    </div>
-  </div>
+    {/snippet}
+  </Dialog>
 {/if}

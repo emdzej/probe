@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fieldSm } from "@emdzej/bimmerz-ui";
   import type { XdfDefinition, XdfItem } from "@emdzej/probe-tune-xdf-parser";
   import { app, selectXdfItem } from "../lib/state.svelte";
   import { hex } from "../lib/format";
@@ -81,7 +82,7 @@
       type="search"
       placeholder="Filter items…"
       bind:value={search}
-      class="w-full rounded border border-divider bg-base px-2 py-1 text-xs text-foreground focus:border-accent focus:outline-none"
+      class="{fieldSm} w-full"
     />
   </div>
 

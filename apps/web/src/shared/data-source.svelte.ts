@@ -1,11 +1,13 @@
 /**
- * The one data source of the whole app: a local folder, a remote HTTP folder, an imported bundle (OPFS), or the
- * dongle's `/data` in the embedded build. Only the shell header changes it; every module derives its own view
+ * The one data source of the whole app: a local folder, a zip read in place (local or remote), a remote HTTP folder,
+ * an imported bundle (OPFS), or the dongle's `/data` in the embedded build. Only the shell header changes it; every module derives its own view
  * (INPA scripts, NCS DATEN, NFS SP-Daten) from `dataSource.root` through `followDataSource`.
  */
 import { NotDataError, type CsDirectory } from "@emdzej/csfs-core";
 import { fsaFileSystem } from "@emdzej/csfs-fsa";
 import { httpFileSystem } from "@emdzej/csfs-http";
+import { MANIFEST_VERSION } from "@emdzej/csfs-manifest";
+import { zipFileSystem, zipFromBlob } from "@emdzej/csfs-zip";
 import { isDataPreset, isEmbedded, presetDataUrl } from "./embedded";
 import {
   clearInstallHandle,
@@ -13,11 +15,14 @@ import {
   isFileSystemAccessSupported,
   loadInstallHandle,
   loadRemoteInstallUrl,
+  loadZipHandle,
+  pickDataZip,
   pickInstallFolder,
   queryHandlePermission,
   requestHandlePermission,
   saveInstallHandle,
   saveRemoteInstallUrl,
+  saveZipHandle,
 } from "./install-registry";
 import {
   clearInstallSource,
@@ -31,15 +36,15 @@ import {
 } from "./bundled-install";
 
 /** `preset`: fixed at build time (`PROBE_DATA_URL`, or the dongle in the embedded build). */
-export type DataKind = "folder" | "remote" | "bundled" | "preset";
+export type DataKind = "folder" | "zip" | "remote" | "bundled" | "preset";
 
 interface DataSourceState {
   root: CsDirectory | null;
   kind: DataKind | null;
   /** Folder name or URL, for the header. */
   label: string;
-  /** A saved folder whose read permission must be re-granted (needs a click). */
-  pending: FileSystemDirectoryHandle | null;
+  /** A saved folder or zip whose read permission must be re-granted (needs a click). */
+  pending: FileSystemDirectoryHandle | FileSystemFileHandle | null;
   busy: string | null;
   error: string | null;
 }
@@ -116,6 +121,74 @@ async function openRemote(url: string): Promise<CsDirectory> {
   }
 }
 
+/** Top-level names a data tree has; a zip without any of them but with one folder is a wrapped tree. */
+const TREE_NAMES = new Set(["ediabas", "ec-apps", "ncsexper", "csfs-manifest.json"]);
+
+/**
+ * A zip made with "compress folder" holds the tree inside one folder (`probe/EDIABAS/…`). Step into it, so either
+ * shape works. Only one level, and only when the top has nothing of a tree's own.
+ */
+async function unwrap(root: CsDirectory): Promise<CsDirectory> {
+  const entries = await root.entries();
+  if (entries.some((e) => TREE_NAMES.has(e.name.toLowerCase()))) return root;
+  const dirs = entries.filter((e) => e.kind === "directory" && !e.name.startsWith("__MACOSX"));
+  const files = entries.filter((e) => e.kind === "file");
+  if (dirs.length !== 1 || files.length > 0) return root;
+  return (await root.directory(dirs[0]!.name)) ?? root;
+}
+
+/**
+ * A zip read in place: only its central directory is read up front, then each file as something asks for it. No
+ * copy, so a 2 GB bundle opens in a second. Case-insensitive like a folder.
+ */
+async function openZip(file: Blob & { name?: string }): Promise<CsDirectory> {
+  try {
+    const root = await zipFromBlob(file, { caseInsensitive: true }).directory("/");
+    if (!root) throw new Error("empty archive");
+    return await unwrap(root);
+  } catch (err) {
+    throw new Error(`Can't read ${file.name ?? "the zip"} as a zip (${err instanceof Error ? err.message : String(err)})`);
+  }
+}
+
+/** Whether a data URL points at a zip rather than a folder with a manifest. */
+const isZipUrl = (url: string): boolean => /\.zip$/i.test(new URL(url, window.location.href).pathname);
+
+/**
+ * A zip on a web server, read by HTTP range requests: the central directory, then each file as it's used, never the
+ * whole archive. Needs a host that honours `Range` (most static hosts do) and, cross-origin, CORS that exposes
+ * `Content-Length` and `Content-Range`. No manifest: the archive is its own index.
+ */
+async function openRemoteZip(url: string): Promise<CsDirectory> {
+  const abs = new URL(url, window.location.href);
+  const name = decodeURIComponent(abs.pathname.slice(abs.pathname.lastIndexOf("/") + 1));
+  const base = abs.href.slice(0, abs.href.lastIndexOf("/"));
+  try {
+    const head = await fetch(abs.href, { method: "HEAD", cache: "no-cache" });
+    if (!head.ok) throw new Error(`HTTP ${head.status}`);
+    const size = Number(head.headers.get("content-length"));
+    if (!Number.isFinite(size) || size <= 0) throw new Error("the server doesn't say how big it is (no Content-Length)");
+    const http = httpFileSystem(base, { manifest: { csfs: MANIFEST_VERSION, files: { [`/${name}`]: size } }, ranges: "require" });
+    const file = await http.file(`/${name}`);
+    if (!file) throw new Error("not found");
+    const root = await zipFileSystem(file, { caseInsensitive: true }).directory("/");
+    if (!root) throw new Error("empty archive");
+    return await unwrap(root);
+  } catch (err) {
+    const why = err instanceof Error ? err.message : String(err);
+    throw new Error(`Can't read the zip at ${url} (${why}). The server must allow range requests.`);
+  }
+}
+
+/** A remote data source: a zip, or a folder described by its manifest. */
+const openRemoteData = (url: string): Promise<CsDirectory> => (isZipUrl(url) ? openRemoteZip(url) : openRemote(url));
+
+/** Forget every saved local source (folder handle, zip handle); the caller sets the new one. */
+async function clearLocalHandles(): Promise<void> {
+  await clearInstallHandle();
+  await saveZipHandle(null);
+}
+
 let restored: Promise<void> | null = null;
 
 /**
@@ -143,7 +216,7 @@ export function restoreDataSource(): Promise<void> {
   restored ??= run("Loading data…", async () => {
     const preset = presetDataUrl();
     if (preset) {
-      set(await openRemote(preset), "preset", isEmbedded ? "dongle" : preset);
+      set(await openRemoteData(preset), "preset", isEmbedded ? "dongle" : preset);
       return;
     }
     const marker = getInstallSource();
@@ -156,17 +229,26 @@ export function restoreDataSource(): Promise<void> {
         !hasOther ||
         window.confirm(`This link opens PROBE with the data folder at\n${linked}\n\nUse it instead of your current data?`);
       if (ok) {
-        const root = await openRemote(linked);
+        const root = await openRemoteData(linked);
         saveRemoteInstallUrl(linked);
-        await clearInstallHandle();
+        await clearLocalHandles();
         setInstallSource({ source: "remote" });
         set(root, "remote", linked);
         return;
       }
     }
     const url = loadRemoteInstallUrl();
-    if (url && marker?.source !== "bundled" && marker?.source !== "fs-access") {
-      set(await openRemote(url), "remote", url);
+    if (url && marker?.source !== "bundled" && marker?.source !== "fs-access" && marker?.source !== "zip") {
+      set(await openRemoteData(url), "remote", url);
+      return;
+    }
+    if (marker?.source === "zip") {
+      const zh = await loadZipHandle();
+      if (!zh) return; // picked without the file picker: that zip was for one session
+      const perm = await queryHandlePermission(zh);
+      if (perm === "granted") set(await openZip(await zh.getFile()), "zip", zh.name);
+      else if (perm === "denied") await saveZipHandle(null);
+      else dataSource.pending = zh;
       return;
     }
     if (marker?.source === "bundled") {
@@ -187,14 +269,43 @@ export function restoreDataSource(): Promise<void> {
   return restored;
 }
 
-/** Re-grant the saved folder (user gesture). */
+/** Re-grant the saved folder or zip (user gesture). */
 export function grantSavedFolder(): Promise<void> {
   const h = dataSource.pending;
   if (!h) return Promise.resolve();
-  return run("Opening folder…", async () => {
+  return run(h.kind === "file" ? "Opening zip…" : "Opening folder…", async () => {
     if ((await requestHandlePermission(h)) !== "granted") throw new Error(`Access to “${h.name}” was not granted`);
-    setInstallSource({ source: "fs-access" });
-    set(await openLocal(h), "folder", h.name);
+    if (h.kind === "file") {
+      setInstallSource({ source: "zip" });
+      set(await openZip(await h.getFile()), "zip", h.name);
+    } else {
+      setInstallSource({ source: "fs-access" });
+      set(await openLocal(h), "folder", h.name);
+    }
+  });
+}
+
+/**
+ * Pick a zip and read it in place (user gesture). With the file picker its handle is saved, so a reload only asks
+ * for permission again; without it (Firefox, Safari) pass the file from an `<input type="file">`: it lasts until
+ * the page is closed.
+ */
+export function chooseDataZip(file?: File): Promise<void> {
+  return run("Opening zip…", async () => {
+    let zip: File;
+    let saved = false;
+    if (file) zip = file;
+    else {
+      const handle = await pickDataZip();
+      zip = await handle.getFile();
+      saved = true;
+    }
+    const root = await openZip(zip);
+    clearRemoteInstallUrl();
+    await clearInstallHandle();
+    if (!saved) await saveZipHandle(null);
+    setInstallSource({ source: "zip" });
+    set(root, "zip", zip.name);
   });
 }
 
@@ -203,6 +314,7 @@ export function chooseDataFolder(): Promise<void> {
   return run("Opening folder…", async () => {
     const handle = await pickInstallFolder();
     clearRemoteInstallUrl();
+    await saveZipHandle(null);
     setInstallSource({ source: "fs-access" });
     set(await openLocal(handle), "folder", handle.name);
   });
@@ -212,20 +324,21 @@ export function chooseDataFolder(): Promise<void> {
 export function useDataFolder(handle: FileSystemDirectoryHandle): Promise<void> {
   return run("Opening folder…", async () => {
     await saveInstallHandle(handle);
+    await saveZipHandle(null);
     clearRemoteInstallUrl();
     setInstallSource({ source: "fs-access" });
     set(await openLocal(handle), "folder", handle.name);
   });
 }
 
-/** Use a folder served over HTTP (described by a `csfs-manifest.json`). */
+/** Use a folder served over HTTP (described by a `csfs-manifest.json`), or a zip on a web server. */
 export function mountRemoteData(raw: string): Promise<void> {
   const url = raw.trim();
-  return run("Connecting to remote folder…", async () => {
-    if (!/^https?:\/\//i.test(url)) throw new Error("Remote folder URL must start with http:// or https://");
-    const root = await openRemote(url);
+  return run("Connecting to remote data…", async () => {
+    if (!/^https?:\/\//i.test(url)) throw new Error("A remote data URL must start with http:// or https://");
+    const root = await openRemoteData(url);
     saveRemoteInstallUrl(url);
-    await clearInstallHandle();
+    await clearLocalHandles();
     setInstallSource({ source: "remote" });
     set(root, "remote", url);
   });
@@ -242,7 +355,7 @@ export async function importDataBundle(
     failures = [...result.failures];
     const h = await loadBundledInstall();
     if (!h) throw new Error("Bundle import finished but the OPFS root is unavailable");
-    await clearInstallHandle();
+    await clearLocalHandles();
     clearRemoteInstallUrl();
     set(await openLocal(h), "bundled", file.name);
   });
@@ -253,7 +366,7 @@ export async function importDataBundle(
 export async function forgetDataSource(): Promise<void> {
   if (isDataPreset) return;
   if (dataSource.kind === "bundled") await evictBundledInstall();
-  await clearInstallHandle();
+  await clearLocalHandles();
   clearRemoteInstallUrl();
   clearInstallSource();
   dataSource.root = null;

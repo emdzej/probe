@@ -1,5 +1,5 @@
 <script lang="ts">
-  import FileDrop from "../../../../shared/FileDrop.svelte";
+  import { FileDrop } from "@emdzej/bimmerz-ui";
   import { app } from "../../lib/state.svelte";
   import {
     detectVariant,

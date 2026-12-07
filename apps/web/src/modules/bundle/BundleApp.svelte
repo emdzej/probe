@@ -5,6 +5,7 @@
    * the base up in place. Every output gets csfs-manifest.json, so the bundle can be served over HTTP as it is.
    * The rules and the plan are @emdzej/probe-data-bundle's, shared with `probe data bundle`.
    */
+  import { Notice } from "@emdzej/bimmerz-ui";
   import type { CsDirectory } from "@emdzej/csfs-core";
   import { fsaFileSystem } from "@emdzej/csfs-fsa";
   import { zipFromBlob } from "@emdzej/csfs-zip";
@@ -281,10 +282,10 @@
     </div>
 
     {#if !canPickFolders}
-      <p class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-[13px] text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200">
+      <Notice tone="warning">
         This needs a Chromium-based browser (Chrome, Edge, Opera) to open and write folders. On another browser, use
         <span class="font-mono">probe data bundle</span> from the command line.
-      </p>
+      </Notice>
     {/if}
 
     <!-- 1. Sources -->
@@ -335,7 +336,7 @@
         {/if}
       </div>
     {/if}
-    {#if error}<p class="rounded-xl border border-red-300 bg-red-50 px-4 py-2.5 text-[13px] text-red-800 dark:border-red-500/30 dark:bg-red-950/30 dark:text-red-300">{error}</p>{/if}
+    {#if error}<Notice tone="error">{error}</Notice>{/if}
     {#if done}
       <div class="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-[13px] text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-950/30 dark:text-emerald-200">
         <span class="min-w-0 flex-1">{done.text}</span>
@@ -444,7 +445,7 @@
         </div>
 
         {#if inPlace}
-          <div class="mt-4 rounded-lg border border-red-300 bg-red-50/60 p-4 text-[13px] dark:border-red-500/30 dark:bg-red-950/20">
+          <Notice tone="error" class="mt-4">
             <p class="font-medium text-red-800 dark:text-red-300">
               In {sources[0]?.label}: {inPlace.writes.length.toLocaleString()} files written, {inPlace.deletes.length.toLocaleString()} files removed. This can't be undone.
             </p>
@@ -460,7 +461,7 @@
               <button type="button" class="rounded-lg bg-red-600 px-3.5 py-1.5 text-[13px] font-medium text-white shadow-card hover:bg-red-700 disabled:opacity-45" disabled={!inPlaceOk || busy} onclick={() => void runInPlace()}>Clean up {sources[0]?.label}</button>
               <button type="button" class={BTN} onclick={() => (inPlace = null)}>Cancel</button>
             </div>
-          </div>
+          </Notice>
         {/if}
       </section>
     {/if}

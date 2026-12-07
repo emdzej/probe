@@ -3,6 +3,7 @@
    * Header cable indicators: the device (USB cable, or a server/relay), the K-line, and EDIABAS activity. Each is an
    * icon with a tooltip; Disconnect stays a separate button so a stray click on a light can't drop the cable.
    */
+  import { Button } from "@emdzej/bimmerz-ui";
   import { cable } from "./cable.svelte";
   import { isEmbedded } from "./embedded";
   import type { LaneInfo } from "./broker";
@@ -96,15 +97,15 @@
     <span class="h-2 w-2 animate-pulse rounded-full bg-amber-500" aria-hidden="true"></span>Connecting…
   </span>
 {:else}
-  <button
-    class="flex items-center gap-2 rounded-lg bg-accent px-3 py-1.5 font-medium text-white shadow-card transition hover:opacity-90"
+  <Button variant="primary"
+   
     title="Connect: {summary}"
     onclick={onConnect}
   >
     <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
       ><path d="M9 2.5v4 M15 2.5v4 M6.5 6.5h11v4.5a5.5 5.5 0 0 1-11 0z M12 16.5v5" /></svg
     >Connect
-  </button>
+  </Button>
 {/if}
 {#if status.kind === "error" && !open}
   <span class="max-w-64 truncate text-red-500" title={status.message}>{status.message}</span>

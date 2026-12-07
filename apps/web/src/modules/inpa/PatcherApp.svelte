@@ -36,7 +36,7 @@
   import { app } from "./lib/state.svelte";
   import { followDataSource } from "../../shared/data-source.svelte";
   import { mountInpaInstall } from "./lib/install-mount";
-  import FileDrop from "../../shared/FileDrop.svelte";
+  import { FileDrop } from "@emdzej/bimmerz-ui";
 
   const CODEPAGE = "cp1252"; // what INPA reads every .ipo as
 

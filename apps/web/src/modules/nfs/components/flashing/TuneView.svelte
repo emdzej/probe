@@ -1,5 +1,4 @@
 <script lang="ts">
-  import FileDrop from "../../../../shared/FileDrop.svelte";
   /**
    * Offline BIN tune editor — mirrors `nfsx tune read | apply`.
    *
@@ -13,6 +12,7 @@
    * Zero-hardware — everything runs client-side against a Uint8Array
    * copy of the file.
    */
+  import { FileDrop, Button, field, Notice } from "@emdzej/bimmerz-ui";
   import {
     detectVariant,
     resolveLayout,
@@ -217,20 +217,20 @@
         <span class="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
           modified, not saved
         </span>
-        <button
-          class="ml-auto rounded-lg bg-accent px-3.5 py-1.5 text-[13px] font-medium text-white shadow-card transition hover:bg-accent-muted"
+        <Button variant="primary"
+          class="ml-auto"
           onclick={download}
         >
           Download patched .bin
-        </button>
+        </Button>
       {/if}
     </div>
   {/if}
 
   {#if s.error}
-    <div class="mt-4 rounded-xl border border-red-300 bg-red-50 px-4 py-2.5 text-[13px] text-red-800 dark:border-red-500/30 dark:bg-red-950/30 dark:text-red-300">
+    <Notice tone="error" class="mt-4">
       {s.error}
-    </div>
+    </Notice>
   {/if}
 
   {#if s.buffer && s.layout}
@@ -318,18 +318,18 @@
         <input
           type="text"
           maxlength="17"
-          class="mt-2 w-full rounded border border-rule bg-base px-2 py-1 font-mono text-sm text-foreground placeholder:text-faint focus:border-accent focus:outline-none"
+          class="{field} mt-2 w-full font-mono"
           bind:value={s.newVin}
           onchange={(e) => (s.newVin = (e.currentTarget as HTMLInputElement).value.toUpperCase())}
           placeholder="WBAXX00000AA00000"
         />
-        <button
-          class="mt-2 w-full rounded border border-rule px-3 py-1.5 text-xs text-muted transition hover:border-accent hover:bg-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+        <Button size="sm"
+          class="mt-2 w-full"
           disabled={!canApplyVin}
           onclick={applyVinChange}
         >
           Apply VIN
-        </button>
+        </Button>
       </div>
       <div class="rounded border border-divider bg-surface p-4">
         <h3 class="text-sm font-semibold text-foreground">Virginize</h3>
@@ -338,13 +338,13 @@
           0x{s.layout.immoClearOffset.toString(16).toUpperCase()}). Clears ISN
           + EWS pairing so the DME can re-pair via INPA.
         </p>
-        <button
-          class="mt-2 w-full rounded border border-rule px-3 py-1.5 text-xs text-muted transition hover:border-accent hover:bg-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+        <Button size="sm"
+          class="mt-2 w-full"
           disabled={!canVirginize}
           onclick={applyVirginize}
         >
           {s.immo?.virgin ? "Already virgin" : "Clear immobilizer"}
-        </button>
+        </Button>
       </div>
     </div>
   {/if}

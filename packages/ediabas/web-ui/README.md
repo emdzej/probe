@@ -14,7 +14,7 @@ Currently ships:
 ## Install
 
 ```bash
-pnpm add @emdzej/probe-ediabas-web-ui @emdzej/probe-theme
+pnpm add @emdzej/probe-ediabas-web-ui @emdzej/bimmerz-theme
 ```
 
 ## Use
@@ -46,7 +46,7 @@ Tailwind tree-shakes any class it doesn't see in its `content` glob. Workspace p
 
 ```ts
 // tailwind.config.ts (consumer)
-import bimmerzPreset from '@emdzej/probe-theme';
+import bimmerzPreset from '@emdzej/bimmerz-theme';
 
 export default {
   content: [
@@ -66,12 +66,12 @@ Without this, components render with no colour (Tailwind generates no CSS for un
 
 ## Theming
 
-Components use Tailwind tokens from the [`@emdzej/probe-theme`](https://www.npmjs.com/package/@emdzej/probe-theme) preset: `bg-surface`, `text-muted`, `border-divider`, etc. The consumer must:
+Components use Tailwind tokens from the [`@emdzej/bimmerz-theme`](https://www.npmjs.com/package/@emdzej/bimmerz-theme) preset: `bg-surface`, `text-muted`, `border-divider`, etc. The consumer must:
 
 1. Apply the preset in `tailwind.config.ts` (`presets: [bimmerzPreset]`).
 2. Import the tokens in `app.css`:
    ```css
-   @import "@emdzej/probe-theme/tokens.css";
+   @import "@emdzej/bimmerz-theme/tokens.css";
    @tailwind base;
    @tailwind components;
    @tailwind utilities;
@@ -83,5 +83,5 @@ Per-app accent (e.g. cyan for ediabasx, blue for inpax) stays in the consumer's 
 ## Peer deps
 
 - `svelte ^5.0.0`
-- `@emdzej/probe-theme ^0.1.0`
+- `@emdzej/bimmerz-theme ^0.1.0`
 - `tailwindcss ^3.4.0`

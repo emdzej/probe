@@ -53,6 +53,7 @@
 </script>
 
 <script lang="ts">
+  import { Button } from "@emdzej/bimmerz-ui";
   import type { Snippet } from "svelte";
 
   interface Props extends WriteTargetListProps {
@@ -166,14 +167,14 @@
             </span>
           </label>
           {#if status?.kind === "error"}
-            <button
-              class="rounded-lg border border-divider px-2 py-0.5 text-xs text-muted hover:border-accent hover:bg-elevated disabled:opacity-40"
+            <Button size="sm"
+             
               onclick={() => onRetry(row)}
               disabled={writing}
               title={status.message}
             >
               retry
-            </button>
+            </Button>
           {/if}
         </li>
         {#if status?.kind === "error"}

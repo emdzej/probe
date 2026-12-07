@@ -4,9 +4,8 @@
   import ToolPage from "./ToolPage.svelte";
   import Step from "./Step.svelte";
   import RunStatus from "./RunStatus.svelte";
-  import FileDrop from "../../../../shared/FileDrop.svelte";
-  import Segmented from "../../../../shared/Segmented.svelte";
-  import { BTN, BTN_DANGER, OPTS, SELECT } from "./styles";
+  import { FileDrop, Segmented, Notice } from "@emdzej/bimmerz-ui";
+    import { BTN, BTN_DANGER, OPTS, SELECT } from "./styles";
   import {
     dm,
     releaseDirectmode,
@@ -99,16 +98,16 @@
   {/snippet}
 
   {#if !supported}
-    <div class="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-[13px] text-red-800 dark:border-red-500/30 dark:bg-red-950/30 dark:text-red-300">
+    <Notice tone="error">
       Web Serial is not available in this browser. Use Chrome, Edge or Opera over HTTPS or localhost.
-    </div>
+    </Notice>
   {:else}
     <LineStatus tool="Direct DS2" />
     {#if readOnly}
-      <div class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-[13px] text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200">
+      <Notice tone="warning">
         <span class="font-medium">{variant} is read-only:</span> a full 256 KB dump at 9600 baud (about 6 min). Writing is off because
         there is no verified erase/program sequence for this ECU.
-      </div>
+      </Notice>
     {/if}
     <RunStatus progress={dm.progress} error={dm.lastError} busy={dm.busy} />
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { loadBinary, app } from "../lib/state.svelte";
-  import FileDrop from "../../../shared/FileDrop.svelte";
+  import { FileDrop } from "@emdzej/bimmerz-ui";
 
   let error = $state<string | null>(null);
 

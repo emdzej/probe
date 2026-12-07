@@ -7,6 +7,7 @@
    * (black out parts first). Never your BMW data: attachments are images only. Without VITE_ALIAS_URL /
    * VITE_ALIAS_KEY at build time there is no button.
    */
+  import { Button, Card, Checkbox, Dialog, Field, Icon, IconButton, Input, Segmented, Select, Textarea } from "@emdzej/bimmerz-ui";
   import type { AliasClient, Ticket } from "alias-support";
   import { cable } from "./cable.svelte";
   import { dataSource } from "./data-source.svelte";
@@ -206,104 +207,86 @@
     listMsg = "Erased.";
   }
 
-  const INPUT = "rounded-md border border-divider bg-base px-2.5 py-1.5 text-sm text-foreground outline-none focus:border-accent focus:ring-2 focus:ring-accent/20";
 </script>
 
 {#if KEY && URL_}
-  <button
-    class="relative grid h-8 w-8 place-items-center rounded-lg text-muted transition hover:bg-elevated hover:text-foreground"
-    title={unseen ? `Support: ${unseen} new answer${unseen === 1 ? "" : "s"}` : "Support: report a problem, ask a question"}
-    aria-label="Support"
-    onclick={show}
-  >
-    <!-- lifebuoy -->
-    <svg viewBox="0 0 24 24" class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-      ><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3.6" /><path d="M5.6 5.6l3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9" /></svg
-    >
+  <IconButton label="Support" title={unseen ? `Support: ${unseen} new answer${unseen === 1 ? "" : "s"}` : "Support: report a problem, ask a question"} onclick={show}>
+    <Icon name="lifebuoy" />
     {#if unseen}<span class="absolute right-1 top-1 h-2 w-2 rounded-full bg-accent" aria-hidden="true"></span>{/if}
-  </button>
+  </IconButton>
 
-  {#if open}
-    <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-[2px] dark:bg-black/60" role="presentation" onclick={(e) => e.target === e.currentTarget && (open = false)}>
-      <div class="flex max-h-[88vh] w-full max-w-xl flex-col rounded-2xl border border-divider bg-surface text-foreground shadow-lift" role="dialog" aria-modal="true" aria-label="Support">
-        <header class="flex items-center gap-3 border-b border-divider px-5 py-3.5">
-          <h2 class="text-[15px] font-semibold">Support</h2>
-          <div class="inline-flex gap-0.5 rounded-lg bg-elevated p-0.5">
-            <button type="button" class="rounded-md px-3 py-1 text-[13px] font-medium {tab === 'write' ? 'bg-surface text-foreground shadow-card' : 'text-muted hover:text-foreground'}" onclick={() => (tab = "write")}>Write</button>
-            <button type="button" class="rounded-md px-3 py-1 text-[13px] font-medium {tab === 'list' ? 'bg-surface text-foreground shadow-card' : 'text-muted hover:text-foreground'}" onclick={() => void list()}>Messages{unseen ? ` · ${unseen}` : ""}</button>
-          </div>
-          <span class="flex-1"></span>
-          <button type="button" class="text-faint hover:text-foreground" aria-label="Close" onclick={() => (open = false)}>✕</button>
-        </header>
-
-        {#if tab === "write"}
-          <section class="flex flex-col gap-3 overflow-y-auto px-5 py-4 text-sm">
-            <label class="flex items-center gap-3"
-              ><span class="w-14 text-muted">About</span>
-              <select class={INPUT} bind:value={topic}>
-                {#each TOPICS as [v, l] (v)}<option value={v}>{l}</option>{/each}
-              </select></label
-            >
-            <textarea class="{INPUT} h-32 resize-y" placeholder="What happened, or what would you like?" bind:value={note}></textarea>
-            <p class="text-[12px] leading-relaxed text-faint">
-              Sent with it: where you are ({where}), the connection's state, your data source's kind (not its name or address),
-              your browser and PROBE's version. Never your BMW data.
-            </p>
-            <label class="flex items-start gap-2 text-[13px]"
-              ><input type="checkbox" class="mt-0.5 accent-accent" bind:checked={withLog} />
-              <span>Attach the recent log (the last few hundred lines; VINs masked). It can name modules and jobs you ran.</span></label
-            >
-            <div class="flex flex-wrap items-center gap-2 text-[13px]">
-              <label class="cursor-pointer rounded-lg border border-divider px-2.5 py-1 shadow-card hover:border-accent/50">
-                {picture ? "Change picture…" : "Attach a picture…"}
-                <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange={(e) => void pickPicture(e)} />
-              </label>
-              {#if picture}<span class="text-faint">picture attached ({Math.round(picture.size / 1024)} KB)</span><button type="button" class="text-faint hover:text-foreground" onclick={() => (picture = null)}>remove</button>{:else}<span class="text-[12px] text-faint">a screenshot; you can black out parts first</span>{/if}
-            </div>
-            <label class="flex items-center gap-3"
-              ><span class="w-14 text-muted">Email</span>
-              <input class="{INPUT} min-w-0 flex-1" type="email" placeholder="optional, for an answer by email" bind:value={email} oninput={() => void loadConsent()} /></label
-            >
-            {#if email.trim() && consent}
-              <label class="flex items-start gap-2 text-[12px]"><input type="checkbox" class="mt-0.5 accent-accent" bind:checked={agreed} /> <span>{consent.text}</span></label>
-            {/if}
-            <div class="flex items-center gap-3">
-              <button type="button" class="rounded-lg bg-accent px-4 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-accent-muted disabled:opacity-50" disabled={sending} onclick={() => void send()}>Send</button>
-              <span class="text-muted" aria-live="polite">{msg}</span>
-            </div>
-            <p class="text-[12px] text-faint">
-              Anonymous: this browser gets an id from the support service, nothing about you.
-              <a class="underline hover:text-foreground" href="https://bimmerz.app/privacy" target="_blank" rel="noreferrer">Privacy</a>
-            </p>
-          </section>
-        {:else}
-          <section class="flex flex-col gap-3 overflow-y-auto px-5 py-4 text-sm">
-            {#if listMsg}<p class="text-muted">{listMsg}</p>{/if}
-            {#each tickets ?? [] as { t, full } (t.id)}
-              <article class="rounded-xl border border-divider p-3">
-                <h4 class="flex gap-2 text-[12px] text-muted">#{t.id} · {t.status}<span class="flex-1"></span><time>{new Date(t.created_at).toLocaleString()}</time></h4>
-                <p class="mt-1 whitespace-pre-wrap">{t.note}</p>
-                {#each (full.thread ?? []).filter((e) => e.kind === "comment") as e, i (i)}
-                  <p class="mt-2 whitespace-pre-wrap {e.author === 'support' ? 'border-l-2 border-accent pl-2' : ''}">
-                    {#if e.author === "support"}<b>{e.name || "Support"}{e.agent ? " (automated reply)" : ""}: </b>{/if}{e.body}
-                  </p>
-                {/each}
-                <div class="mt-2 flex gap-2">
-                  <textarea class="{INPUT} h-12 min-w-0 flex-1" placeholder="Reply" bind:value={replies[t.id]}></textarea>
-                  <button type="button" class="rounded-lg border border-divider px-3 text-[13px] hover:border-accent/50" onclick={() => void reply(t.id)}>Reply</button>
-                </div>
-              </article>
-            {/each}
-            {#if hasIdentity()}
-              <footer class="flex flex-wrap gap-2 border-t border-divider pt-3 text-[12px]">
-                <button type="button" class="rounded-lg border border-divider px-2.5 py-1 hover:border-accent/50" onclick={() => void myData()}>Download my data</button>
-                <button type="button" class="rounded-lg border border-divider px-2.5 py-1 hover:border-accent/50" onclick={() => void withdraw()}>Withdraw my email</button>
-                <button type="button" class="rounded-lg border border-divider px-2.5 py-1 text-red-600 hover:border-red-400 dark:text-red-400" onclick={() => void erase()}>Erase everything</button>
-              </footer>
-            {/if}
-          </section>
+  <Dialog bind:open title="Support" description="Report a problem or ask a question. Answers arrive here.">
+    {#snippet header()}
+      <Segmented
+        label="Support"
+        value={tab}
+        onchange={(v) => (v === "list" ? void list() : (tab = "write"))}
+        options={[
+          { value: "write", label: "Write" },
+          { value: "list", label: `Messages${unseen ? ` · ${unseen}` : ""}` },
+        ]}
+      />
+    {/snippet}
+    {#if tab === "write"}
+      <div class="flex flex-col gap-3">
+        <Field label="About" id="support-topic">
+          <Select id="support-topic" bind:value={topic}>
+            {#each TOPICS as [v, l] (v)}<option value={v}>{l}</option>{/each}
+          </Select>
+        </Field>
+        <Textarea class="h-32 resize-y" placeholder="What happened, or what would you like?" bind:value={note} />
+        <p class="text-[12px] leading-relaxed text-faint">
+          Sent with it: where you are ({where}), the connection's state, your data source's kind (not its name or address),
+          your browser and PROBE's version. Never your BMW data.
+        </p>
+        <Checkbox bind:checked={withLog}>Attach the recent log (the last few hundred lines; VINs masked). It can name modules and jobs you ran.</Checkbox>
+        <div class="flex flex-wrap items-center gap-2 text-[13px]">
+          <label class="cursor-pointer rounded-md border border-divider bg-surface px-2 py-1 text-xs font-medium text-foreground transition hover:border-rule hover:bg-elevated">
+            {picture ? "Change picture…" : "Attach a picture…"}
+            <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange={(e) => void pickPicture(e)} />
+          </label>
+          {#if picture}<span class="text-faint">picture attached ({Math.round(picture.size / 1024)} KB)</span><Button size="sm" variant="ghost" onclick={() => (picture = null)}>Remove</Button>{:else}<span class="text-[12px] text-faint">a screenshot; you can black out parts first</span>{/if}
+        </div>
+        <Field label="Email" id="support-email" hint="Optional, for an answer by email.">
+          <Input id="support-email" type="email" placeholder="you@example.com" bind:value={email} oninput={() => void loadConsent()} />
+        </Field>
+        {#if email.trim() && consent}
+          <Checkbox bind:checked={agreed}><span class="text-[12px]">{consent.text}</span></Checkbox>
         {/if}
+        <p class="text-[12px] text-faint">
+          Anonymous: this browser gets an id from the support service, nothing about you.
+          <a class="underline hover:text-foreground" href="https://bimmerz.app/privacy" target="_blank" rel="noreferrer">Privacy</a>
+        </p>
       </div>
-    </div>
-  {/if}
+    {:else}
+      <div class="flex flex-col gap-3">
+        {#if listMsg}<p class="text-muted">{listMsg}</p>{/if}
+        {#each tickets ?? [] as { t, full } (t.id)}
+          <Card padding="sm">
+            <h4 class="flex gap-2 text-[12px] text-muted">#{t.id} · {t.status}<span class="flex-1"></span><time>{new Date(t.created_at).toLocaleString()}</time></h4>
+            <p class="mt-1 whitespace-pre-wrap">{t.note}</p>
+            {#each (full.thread ?? []).filter((e) => e.kind === "comment") as e, i (i)}
+              <p class="mt-2 whitespace-pre-wrap {e.author === 'support' ? 'border-l-2 border-accent pl-2' : ''}">
+                {#if e.author === "support"}<b>{e.name || "Support"}{e.agent ? " (automated reply)" : ""}: </b>{/if}{e.body}
+              </p>
+            {/each}
+            <div class="mt-2 flex gap-2">
+              <Textarea class="h-12 min-w-0 flex-1" placeholder="Reply" bind:value={replies[t.id]} />
+              <Button onclick={() => void reply(t.id)}>Reply</Button>
+            </div>
+          </Card>
+        {/each}
+      </div>
+    {/if}
+    {#snippet footer()}
+      {#if tab === "write"}
+        <span class="mr-auto text-muted" aria-live="polite">{msg}</span>
+        <Button variant="primary" disabled={sending} onclick={() => void send()}>Send</Button>
+      {:else if hasIdentity()}
+        <Button size="sm" onclick={() => void myData()}>Download my data</Button>
+        <Button size="sm" onclick={() => void withdraw()}>Withdraw my email</Button>
+        <Button size="sm" variant="danger" onclick={() => void erase()}>Erase everything</Button>
+      {/if}
+    {/snippet}
+  </Dialog>
 {/if}

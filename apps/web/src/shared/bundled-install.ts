@@ -48,7 +48,9 @@ export type InstallSource =
       fileCount: number;
       bytes: number; // uncompressed sum
     }
-  | { source: "remote" };
+  | { source: "remote" }
+  /** A zip read in place: its handle is in the install registry (or, without the file picker, this session only). */
+  | { source: "zip" };
 
 /** Read the current source marker, or `null` if none set yet. */
 export function getInstallSource(): InstallSource | null {

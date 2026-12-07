@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button } from "@emdzej/bimmerz-ui";
   import { app } from "./lib/state.svelte";
   import FilePicker from "./components/FilePicker.svelte";
   import RawEditor from "./components/RawEditor.svelte";
@@ -47,13 +48,13 @@
 
     {#if app.binary}
       <SaveButton />
-      <button
-        class="rounded-lg border border-divider bg-surface px-2.5 py-1 text-xs text-muted shadow-card transition hover:border-accent/50 hover:text-foreground"
+      <Button size="sm"
+       
         onclick={() => setView("picker")}
         title="Load a different binary"
       >
         Open…
-      </button>
+      </Button>
     {/if}
   </header>
   {#if app.view === "structured"}<XdfBar />{/if}

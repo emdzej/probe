@@ -4,9 +4,8 @@
   import { app } from "../lib/state.svelte";
   import { Favourites } from "../../../shared/favourites.svelte";
   import FavouriteStar from "../../../shared/FavouriteStar.svelte";
-  import TileWatermark from "../../../shared/TileWatermark.svelte";
-  import { watermarkFor } from "../../../shared/watermark";
-
+  import { TileWatermark, blueprintFor as watermarkFor } from "@emdzej/bimmerz-ui";
+  
   const log = getLogger("NCSX.web.chassis-list");
 
   // Same search-over-tiles layout as Diagnose → Script search; here the tiles are the declared chassis codes.

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { useEmbeddedAutoConnect } from "@emdzej/probe-ui";
+  import { useEmbeddedAutoConnect } from "@emdzej/bimmerz-ui";
   import { getLogger } from "@emdzej/probe-logger";
   import { app } from "./lib/state.svelte";
   import { connection, connect, disconnect } from "./lib/ediabas-session.svelte";

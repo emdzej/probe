@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button, field } from "@emdzej/bimmerz-ui";
   import { app, setCursor } from "../lib/state.svelte";
   import {
     bookmarks,
@@ -149,17 +150,17 @@
       <span class="text-faint">({totalCount})</span>
     </h2>
     <div class="flex items-center gap-1">
-      <button
-        class="rounded border border-divider bg-elevated px-2 py-0.5 text-xs text-foreground transition hover:border-accent"
+      <Button size="sm"
+       
         onclick={openNewBookmark}
         disabled={!app.binary}
         title="Add bookmark at cursor"
-      >+ Bookmark</button>
-      <button
-        class="rounded border border-divider bg-elevated px-2 py-0.5 text-xs text-foreground transition hover:border-accent"
+      >+ Bookmark</Button>
+      <Button size="sm"
+       
         onclick={openNewFolder}
         title="Add folder"
-      >+ Folder</button>
+      >+ Folder</Button>
     </div>
   </header>
 
@@ -170,7 +171,7 @@
         <input
           type="text"
           bind:value={formOffset}
-          class="rounded border border-divider bg-surface px-2 py-1 font-hex text-foreground focus:border-accent focus:outline-none"
+          class="{field} font-hex"
           placeholder="0x… or decimal"
         />
       </label>
@@ -179,7 +180,7 @@
         <input
           type="text"
           bind:value={formName}
-          class="rounded border border-divider bg-surface px-2 py-1 text-foreground focus:border-accent focus:outline-none"
+          class="{field}"
         />
       </label>
       <label class="flex flex-col gap-0.5">
@@ -187,14 +188,14 @@
         <textarea
           bind:value={formDescription}
           rows="2"
-          class="rounded border border-divider bg-surface px-2 py-1 text-foreground focus:border-accent focus:outline-none"
+          class="{field}"
         ></textarea>
       </label>
       <label class="flex flex-col gap-0.5">
         <span class="text-faint">Folder</span>
         <select
           bind:value={formFolderId}
-          class="rounded border border-divider bg-surface px-2 py-1 text-foreground focus:border-accent focus:outline-none"
+          class="{field}"
         >
           {#each folders as folder (folder.id)}
             <option value={folder.id}>{folder.name}</option>
@@ -210,10 +211,10 @@
           class="rounded px-2 py-1 text-muted transition hover:text-foreground"
           onclick={cancel}
         >Cancel</button>
-        <button
+        <Button variant="primary"
           type="submit"
-          class="rounded bg-accent px-2 py-1 font-medium text-black transition hover:bg-accent-muted hover:text-white"
-        >{active.kind === "new-bookmark" ? "Add" : "Save"}</button>
+         
+        >{active.kind === "new-bookmark" ? "Add" : "Save"}</Button>
       </div>
     </form>
   {/if}
@@ -224,12 +225,12 @@
         type="text"
         bind:value={folderNameInput}
         placeholder="Folder name"
-        class="flex-1 rounded border border-divider bg-surface px-2 py-1 text-foreground focus:border-accent focus:outline-none"
+        class="{field} flex-1"
       />
-      <button
+      <Button variant="primary"
         type="submit"
-        class="rounded bg-accent px-2 py-1 font-medium text-black transition hover:bg-accent-muted hover:text-white"
-      >{active.kind === "new-folder" ? "Add" : "Save"}</button>
+       
+      >{active.kind === "new-folder" ? "Add" : "Save"}</Button>
       <button
         type="button"
         class="rounded px-2 py-1 text-muted transition hover:text-foreground"

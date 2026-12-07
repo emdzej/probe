@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fieldSm } from "@emdzej/bimmerz-ui";
   import { app, setCursor } from "../lib/state.svelte";
   import { parseOffsetInput } from "../lib/format";
 
@@ -28,7 +29,7 @@
     type="text"
     bind:value={raw}
     placeholder="0x… or decimal"
-    class="w-32 rounded border border-divider bg-surface px-2 py-1 font-hex text-xs text-foreground focus:border-accent focus:outline-none"
+    class="{fieldSm} w-32 font-hex"
   />
   <button
     type="submit"

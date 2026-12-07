@@ -6,7 +6,7 @@
  * and breaks tree-shaking + HMR.
  *
  * Theming: components use Tailwind tokens (`bg-surface`, `text-muted`,
- * `border-divider`, …) from the `@emdzej/probe-theme` preset. The
+ * `border-divider`, …) from the `@emdzej/bimmerz-theme` preset. The
  * consumer must apply that preset; otherwise the classes resolve to
  * nothing and the components render unstyled.
  */

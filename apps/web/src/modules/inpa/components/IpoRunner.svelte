@@ -11,6 +11,7 @@
    * scripts disposes the old runtime and rebuilds against the same
    * transport, so the cable stays open.
    */
+  import { Notice } from "@emdzej/bimmerz-ui";
 
   import { app } from "../lib/state.svelte";
   import { getActiveIEdiabas } from "../lib/connection.svelte";
@@ -357,9 +358,9 @@
         </div>
       {:else if error}
         <div class="flex h-full items-center justify-center">
-          <div class="max-w-xl rounded border border-red-300 dark:border-red-600/40 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-800 dark:text-red-300">
+          <Notice tone="error" class="max-w-xl">
             {error}
-          </div>
+          </Notice>
         </div>
       {:else if runtime}
         <!-- ScreenCanvas fills the full section height via its own

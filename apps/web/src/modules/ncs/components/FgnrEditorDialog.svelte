@@ -19,6 +19,7 @@
    * ECU write loop as for ZCS — the only per-ECU difference is the
    * value map keyed by FAHRGESTELL_NR[i].
    */
+  import { Button, field, Dialog, Notice } from "@emdzej/bimmerz-ui";
   import { untrack } from "svelte";
   import { buildSlotsFromValues } from "@emdzej/probe-ncs-coder";
   import { mod36Checksum } from "@emdzej/probe-ncs-identity";
@@ -395,33 +396,7 @@
 </script>
 
 {#if app.showFgnrEditor}
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div
-    class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-[2px] dark:bg-black/60"
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
-    onclick={close}
-    onkeydown={(e) => e.key === "Escape" && close()}
-  >
-    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-    <div
-      class="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-divider bg-surface shadow-lift"
-      role="document"
-      tabindex="-1"
-      onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => e.stopPropagation()}
-    >
-      <header class="border-b border-divider px-5 py-3.5">
-        <h2 class="text-sm font-bold uppercase tracking-wider text-muted">
-          Edit VIN (FGNR)
-        </h2>
-        <p class="mt-0.5 text-xs text-faint">
-          Writes the same VIN to every selected ECU. BMW's convention is
-          that FAHRGESTELL_NR should agree across all modules that store it.
-        </p>
-      </header>
+  <Dialog open title="Edit VIN (FGNR)" description="Writes the same VIN to every selected ECU. BMW's convention is that FAHRGESTELL_NR should agree across all modules that store it." size="lg" bodyClass="p-0 text-sm" dismissable={!writing} onclose={close}>
 
       <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 text-sm">
         <label class="text-xs text-muted">
@@ -430,7 +405,7 @@
             <input
               type="text"
               maxlength="17"
-              class="min-w-0 flex-1 rounded-md border border-divider bg-base px-2 py-1 font-mono text-sm text-foreground focus:border-accent focus:outline-none"
+              class="{field} min-w-0 flex-1 font-mono"
               bind:value={vinBody}
               spellcheck="false"
               autocomplete="off"
@@ -468,35 +443,35 @@
           }}
         />
 
-        <p class="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-muted">
+        <Notice tone="warning">
           <span class="font-semibold">Heads up:</span> ECUs typically
           store only a SUBSET of the VIN (e.g. chars 11..17 — the
           production sequence). The rest stays where the chassis
           assumes them (<code class="font-mono">WBAAA00000</code>
           padding convention). Chars 13..17 must be digits in those
           slots — non-digits will be rejected by the SGBD.
-        </p>
+        </Notice>
 
         {#if lengthError}
-          <p class="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-xs">
+          <Notice tone="error">
             <span class="font-semibold">Invalid:</span> {lengthError}.
-          </p>
+          </Notice>
         {/if}
 
         {#if writeError}
-          <p class="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-xs text-rose-700 dark:text-rose-300">
+          <Notice tone="error">
             {writeError}
-          </p>
+          </Notice>
         {/if}
 
         {#if allOk}
-          <p class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-2 text-xs text-emerald-700 dark:text-emerald-300">
+          <Notice tone="success">
             All ECUs accepted the write. Dialog closing…
-          </p>
+          </Notice>
         {/if}
       </div>
-
-      <footer class="flex items-center justify-between gap-2 border-t border-divider bg-elevated/40 px-5 py-3">
+    {#snippet footer()}
+      <div class="w-full flex items-center justify-between gap-2">
         <span class="text-xs text-faint">
           {#if writing}
             writing…
@@ -511,15 +486,15 @@
           {/if}
         </span>
         <div class="flex items-center gap-2">
-          <button
-            class="rounded-lg border border-rule px-2 py-0.5 text-xs text-muted hover:bg-elevated hover:text-foreground"
+          <Button size="sm"
+           
             onclick={close}
             disabled={writing}
           >
             Close
-          </button>
-          <button
-            class="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
+          </Button>
+          <Button variant="primary"
+           
             onclick={commit}
             disabled={writing || fgnrTargets === undefined || fgnrTargets.length === 0 || selectedCount === 0 || connection.status.kind !== "connected" || lengthError !== null}
             title={connection.status.kind !== "connected"
@@ -535,9 +510,9 @@
                       : `Dispatch FGNR_SCHREIBEN to ${selectedCount} ECU${selectedCount === 1 ? "" : "s"}`}
           >
             {writing ? "Writing…" : `Write to ${selectedCount} selected`}
-          </button>
+          </Button>
         </div>
-      </footer>
-    </div>
-  </div>
+      </div>
+    {/snippet}
+  </Dialog>
 {/if}

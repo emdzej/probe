@@ -6,6 +6,7 @@
    * categories), Diagnose (INPA runtime options) and Data (the shared data source).
    * Loaded lazily: the panels and log-category lists pull in library code the shell doesn't otherwise need.
    */
+  import { Button, Dialog, Segmented } from "@emdzej/bimmerz-ui";
   import {
     ConnectConfigPanel,
     InterfaceConfigPanel,
@@ -66,37 +67,9 @@
   }
 </script>
 
-<svelte:window onkeydown={(e) => e.key === "Escape" && close()} />
-
-<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-[2px] dark:bg-black/60" role="presentation" onclick={close}>
-  <div
-    class="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl border border-divider bg-surface text-foreground shadow-lift"
-    role="dialog"
-    aria-modal="true"
-    aria-label="Settings"
-    tabindex="-1"
-    onclick={(e) => e.stopPropagation()}
-    onkeydown={(e) => e.stopPropagation()}
-  >
-    <header class="flex items-center justify-between border-b border-divider px-5 py-3.5">
-      <div>
-        <h2 class="text-sm font-bold uppercase tracking-wider text-muted">Settings</h2>
-        <p class="mt-1 text-xs text-faint">One set for every module. Saved in this browser.</p>
-      </div>
-      <button class="text-faint hover:text-foreground" onclick={close} aria-label="Close settings">✕</button>
-    </header>
-
-    <div class="mx-5 mt-4 flex gap-0.5 self-start rounded-lg bg-elevated p-0.5" role="tablist">
-      {#each TABS as t (t.id)}
-        <button
-          role="tab"
-          aria-selected={settingsUi.tab === t.id}
-          class="rounded-md px-3 py-1 text-[13px] font-medium transition {settingsUi.tab === t.id
-            ? 'bg-surface text-foreground shadow-card'
-            : 'text-muted hover:text-foreground'}"
-          onclick={() => (settingsUi.tab = t.id)}>{t.label}</button
-        >
-      {/each}
+<Dialog open title="Settings" description="One set for every module. Saved in this browser." size="lg" bodyClass="p-0" onclose={close} class="max-h-[85vh]">
+    <div class="mx-5 mt-4">
+      <Segmented label="Settings sections" size="md" bind:value={settingsUi.tab} options={TABS.map((t) => ({ value: t.id, label: t.label }))} />
     </div>
 
     <div class="flex-1 overflow-auto px-5 py-4 text-sm">
@@ -240,13 +213,10 @@ copy C:\EC-APPS\INPA\CFGDAT\INPA.INI  C:\EC-APPS\INPA\CFGDAT\INPA.INIX</code
       {/if}
     </div>
 
-    <footer class="flex items-center justify-between border-t border-divider bg-elevated/40 px-5 py-3">
+    {#snippet footer()}
       {#if settingsUi.tab === "connection" && !isEmbedded}
-        <button class="rounded-lg border border-divider px-3 py-1 text-xs text-muted hover:text-foreground" onclick={resetSharedConfig}
-          >Reset connection</button
-        >
-      {:else}<span></span>{/if}
-      <button class="rounded-md bg-accent px-4 py-1 text-sm font-medium text-white hover:bg-accent-muted" onclick={close}>Done</button>
-    </footer>
-  </div>
-</div>
+        <Button size="sm" variant="ghost" class="mr-auto" onclick={resetSharedConfig}>Reset connection</Button>
+      {/if}
+      <Button variant="primary" onclick={close}>Done</Button>
+    {/snippet}
+</Dialog>

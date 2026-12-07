@@ -12,6 +12,7 @@
    * and a hidden `<input type="file">` for picking patches to read.
    * Keeps the build cross-browser without permission prompts.
    */
+  import { Button, field, Dialog, Notice } from "@emdzej/bimmerz-ui";
   import { app } from "../lib/state.svelte";
   import {
     closePatchDialog,
@@ -297,38 +298,7 @@
 </script>
 
 {#if patchDialog.open}
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div
-    class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-[2px] dark:bg-black/60"
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
-    onclick={close}
-    onkeydown={(e) => e.key === "Escape" && close()}
-  >
-    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-    <div
-      class="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-divider bg-surface shadow-lift"
-      role="document"
-      tabindex="-1"
-      onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => e.stopPropagation()}
-    >
-      <header class="flex items-baseline justify-between gap-4 border-b border-divider px-5 py-3.5">
-        <div>
-          <h2 class="text-sm font-bold uppercase tracking-wider text-muted">
-            {headerTitle}
-          </h2>
-          <p class="mt-0.5 text-xs text-faint">{headerSubtitle}</p>
-        </div>
-        <button
-          class="text-xs text-faint underline-offset-2 hover:text-muted hover:underline"
-          onclick={close}
-        >
-          close
-        </button>
-      </header>
+  <Dialog open title={headerTitle} description={headerSubtitle} size="lg" bodyClass="p-0 text-sm" onclose={close}>
 
       <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 text-sm">
         {#if patchDialog.mode === "save" || patchDialog.mode === "append"}
@@ -341,7 +311,7 @@
                 type="text"
                 bind:value={title}
                 placeholder="e.g. DRL via parking lights (E46 LCM)"
-                class="rounded-md border border-divider bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
+                class="{field}"
               />
             </label>
             <label class="flex flex-col gap-1">
@@ -352,7 +322,7 @@
                 bind:value={description}
                 rows="3"
                 placeholder="What does this patch change? Why?"
-                class="rounded-md border border-divider bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
+                class="{field}"
               ></textarea>
             </label>
             <div class="grid grid-cols-2 gap-2">
@@ -364,7 +334,7 @@
                   type="text"
                   bind:value={author}
                   placeholder="name / handle / email"
-                  class="rounded-md border border-divider bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
+                  class="{field}"
                 />
               </label>
               <label class="flex flex-col gap-1">
@@ -375,7 +345,7 @@
                   type="text"
                   bind:value={keywordsText}
                   placeholder="DRL, lights, retrofit"
-                  class="rounded-md border border-divider bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
+                  class="{field}"
                 />
               </label>
             </div>
@@ -406,7 +376,7 @@
                 </span>
                 <select
                   bind:value={mergeMode}
-                  class="rounded-md border border-divider bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
+                  class="{field}"
                 >
                   <option value="merge">Merge — keep existing edits, overlay these</option>
                   <option value="replace">Replace — wipe existing edits, use only these</option>
@@ -421,7 +391,7 @@
                 type="text"
                 bind:value={moduleDescription}
                 placeholder="What does this module block do?"
-                class="rounded-md border border-divider bg-base px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
+                class="{field}"
               />
             </label>
           {/if}
@@ -474,11 +444,11 @@
           </div>
 
           {#if matchingBlocks.length === 0}
-            <p class="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-xs text-rose-700 dark:text-rose-300">
+            <Notice tone="error">
               This patch has no entries for <span class="font-mono">{moduleName}</span>.
               Modules covered: {patchDialog.loadedPatch?.modules.map((m) => m.module).join(", ") || "(none)"}.
               Load the right module and re-apply, or pick a different patch.
-            </p>
+            </Notice>
           {:else}
             <div class="rounded-lg border border-divider bg-base p-2 text-xs">
               <p class="mb-1 font-semibold text-muted">
@@ -500,75 +470,75 @@
           {/if}
 
           {#if applyOutcome.warnings.length > 0}
-            <div class="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-800 dark:text-amber-300">
+            <Notice tone="warning">
               <p class="mb-1 font-semibold">Warnings</p>
               <ul class="list-inside list-disc space-y-0.5">
                 {#each applyOutcome.warnings as w (w)}
                   <li>{w}</li>
                 {/each}
               </ul>
-            </div>
+            </Notice>
           {/if}
 
           {#if applyOutcome.requireCurrentMismatches.length > 0}
-            <div class="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-xs text-rose-700 dark:text-rose-300">
+            <Notice tone="error">
               <p class="mb-1 font-semibold">require_current mismatches</p>
               <ul class="list-inside list-disc space-y-0.5">
                 {#each applyOutcome.requireCurrentMismatches as m (m)}
                   <li>{m}</li>
                 {/each}
               </ul>
-            </div>
+            </Notice>
           {/if}
 
           {#if editCount > 0}
-            <p class="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-800 dark:text-amber-300">
+            <Notice tone="warning">
               You already have {editCount} staged edit{editCount === 1 ? "" : "s"} —
               the patch will overlay them by FSW id.
-            </p>
+            </Notice>
           {/if}
         {/if}
 
         {#if error}
-          <p class="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-xs text-rose-700 dark:text-rose-300">
+          <Notice tone="error">
             {error}
-          </p>
+          </Notice>
         {/if}
       </div>
-
-      <footer class="flex items-center justify-end gap-2 border-t border-divider bg-elevated/40 px-5 py-3">
-        <button
-          class="rounded-lg border border-rule px-2 py-0.5 text-xs text-muted hover:bg-elevated hover:text-foreground"
+    {#snippet footer()}
+      <div class="w-full flex items-center justify-end gap-2">
+        <Button size="sm"
+         
           onclick={close}
         >
           Cancel
-        </button>
+        </Button>
         {#if patchDialog.mode === "save"}
-          <button
-            class="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
+          <Button variant="primary"
+           
             onclick={onSave}
             disabled={editCount === 0 || !title.trim()}
           >
             Download patch
-          </button>
+          </Button>
         {:else if patchDialog.mode === "append"}
-          <button
-            class="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
+          <Button variant="primary"
+           
             onclick={onAppend}
             disabled={editCount === 0 || !patchDialog.loadedPatch}
           >
             Download merged patch
-          </button>
+          </Button>
         {:else}
-          <button
-            class="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
+          <Button variant="primary"
+           
             onclick={onApply}
             disabled={!applyOutcome || Object.keys(applyOutcome.targets).length === 0}
           >
             Stage edits
-          </button>
+          </Button>
         {/if}
-      </footer>
-    </div>
-  </div>
+      </div>
+    {/snippet}
+  </Dialog>
 {/if}

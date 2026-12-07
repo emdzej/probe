@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button } from "@emdzej/bimmerz-ui";
   import type { XdfPatch } from "@emdzej/probe-tune-xdf-parser";
   import { patchEntryState, type PatchEntryState } from "@emdzej/probe-tune-xdf-parser";
   import { app, writeBytes, isRangeChanged } from "../lib/state.svelte";
@@ -115,12 +116,12 @@
   </div>
 
   <div class="flex flex-wrap gap-2">
-    <button
+    <Button variant="primary"
       type="button"
-      class="rounded bg-accent px-3 py-1.5 text-sm font-medium text-black transition hover:bg-accent-muted hover:text-white disabled:opacity-50"
+     
       onclick={applyAll}
       disabled={!app.binary || overall === "applied"}
-    >Apply patch</button>
+    >Apply patch</Button>
     <button
       type="button"
       class="rounded border border-divider bg-surface px-3 py-1.5 text-sm text-foreground transition hover:border-accent disabled:opacity-50"
@@ -149,18 +150,18 @@
           <dt>base</dt><dd class="break-all" class:text-foreground={e.hasBase} class:text-faint={!e.hasBase}>{e.baseHex || "(none)"}</dd>
         </dl>
         <div class="mt-2 flex gap-2">
-          <button
+          <Button variant="primary" size="sm"
             type="button"
-            class="rounded bg-accent px-2 py-0.5 text-xs font-medium text-black transition hover:bg-accent-muted hover:text-white disabled:opacity-50"
+           
             onclick={() => applyEntry(idx)}
             disabled={!app.binary || e.state === "applied"}
-          >Apply</button>
-          <button
+          >Apply</Button>
+          <Button size="sm"
             type="button"
-            class="rounded border border-divider px-2 py-0.5 text-xs text-foreground transition hover:border-accent disabled:opacity-50"
+           
             onclick={() => revertEntry(idx)}
             disabled={!app.binary || !e.hasBase || e.state === "virgin"}
-          >Revert</button>
+          >Revert</Button>
         </div>
       </li>
     {/each}

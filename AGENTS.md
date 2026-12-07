@@ -5,7 +5,10 @@
 - **No BMW data in the repo.** No IPOs, INPA scripts, SGBDs/PRG/GRP, NCS DATEN, firmware or dumps, not even in
   fixtures. Tests build synthetic files; real-file checks run against the user's local copy only.
 - **No decompiled BMW code.** `ediabasx/reference/` (decompiled DLLs) stays in the frozen ediabasx repo.
-- The old TS repos (ediabasx, inpax, ncsx, nfsx, tunex, bimmerz-core) are **frozen**. Fix things here, not there.
+- The old TS repos (ediabasx, inpax, ncsx, nfsx, tunex) are **frozen**. Fix things here, not there.
+- **UI comes from the bimmerz kit** (`@emdzej/bimmerz-theme`, `@emdzej/bimmerz-ui`, in the bimmerz-core repo; its
+  `DESIGN.md` has the rules, the `bimmerz-ui-design` skill the workflow). Use its components and tokens; a pattern two
+  bimmerz apps need goes into the kit first, not into `apps/web/src/shared`.
 - The C VMs are **not frozen and not in this repo**: ediabasx-embedded and inpax-embedded are their one source,
   checked out as submodules at `native/ediabas` and `native/inpa`. C changes are committed there, then the
   submodule is bumped here.
@@ -32,7 +35,7 @@ C (`native/ediabas`, `native/inpa`) is the canonical VM. TS interpreters (`packa
 ## Layout
 
 - `packages/<group>/<pkg>` published as `@emdzej/probe-<group>-<pkg>` (core: `probe-<pkg>`; `ediabas/ediabas` is `@emdzej/probe-ediabas`).
-- Groups: `core` (logger/ui/theme/rpc/session/ignore), `ediabas` (BEST/2 VM + interfaces), `inpa` (IPO VM), `ncs`, `nfs`, `tune`.
+- Groups: `core` (logger/rpc/session/ignore/data-bundle), `ediabas` (BEST/2 VM + interfaces), `inpa` (IPO VM), `ncs`, `nfs`, `tune`.
 - File access goes through [csfs](https://github.com/emdzej/csfs) (`@emdzej/csfs-*`, MIT): `csfs-fsa` for local
   folders and OPFS bundles, `csfs-http` for remote trees, always opened with `caseInsensitive` (BMW installs mix
   `EC-APPS`/`ec-apps`). A remote tree needs a `csfs-manifest.json` at its root: `probe data manifest <dir>`. The old
