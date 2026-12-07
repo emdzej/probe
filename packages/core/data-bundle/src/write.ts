@@ -30,6 +30,11 @@ export function bundleManifest(plan: Plan, opts: { label?: string; builtAt?: str
   return { csfs: MANIFEST_VERSION, ...(opts.builtAt ? { builtAt: opts.builtAt } : {}), ...(opts.label ? { label: opts.label } : {}), files };
 }
 
+/** The manifest as the text of `csfs-manifest.json` (for writers that aren't a filesystem, such as a zip stream). */
+export function bundleManifestJson(plan: Plan, opts: { label?: string; builtAt?: string } = {}): { name: string; text: string } {
+  return { name: MANIFEST_FILE, text: formatManifest(bundleManifest(plan, { builtAt: new Date().toISOString(), ...opts })) };
+}
+
 async function writeManifest(plan: Plan, out: WritableFileSystem, opts: WriteOptions): Promise<void> {
   if (opts.manifest === false) return;
   const m = bundleManifest(plan, { builtAt: new Date().toISOString(), ...(opts.manifest ?? {}) });
