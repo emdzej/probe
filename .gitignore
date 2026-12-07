@@ -12,3 +12,6 @@ coverage/
 *.prg
 *.grp
 *.bin
+
+# Local secrets (the ALIAS key for the Support button)
+.env*.local

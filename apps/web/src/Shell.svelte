@@ -21,6 +21,7 @@
   import Logo from "./shared/Logo.svelte";
   import ModuleLoader from "./shared/ModuleLoader.svelte";
   import CableStatus from "./shared/CableStatus.svelte";
+  import Support from "./shared/Support.svelte";
   import { theme, cycleTheme } from "./shared/theme.svelte";
 
   let host = $state<HTMLDivElement>();
@@ -275,6 +276,11 @@
           </div>
         {/if}
       </div>
+      <!-- Support (ALIAS): only with VITE_ALIAS_URL / VITE_ALIAS_KEY at build time. The label is the module's ticket label. -->
+      <Support
+        where={current?.label ?? "Start"}
+        area={current ? (({ inpa: "diagnose", ncs: "code", nfs: "flash", tune: "tune" } as Record<string, string>)[current.id] ?? "utilities") : ""}
+      />
       <button
         class="grid h-8 w-8 place-items-center rounded-lg text-muted transition hover:bg-elevated hover:text-foreground"
         title="Settings: connection, logging, Diagnose and data (one set for every module)"

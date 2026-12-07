@@ -36,6 +36,10 @@ jobs:
       # The web app plus its workspace deps (`...` is pnpm-filter for "and dependencies").
       - name: Build
         run: pnpm --filter @emdzej/probe-web... build
+        # The Support button's ALIAS deployment (a repo variable) and product key (a repo secret); unset: no button.
+        env:
+          VITE_ALIAS_URL: ${{ vars.VITE_ALIAS_URL }}
+          VITE_ALIAS_KEY: ${{ secrets.VITE_ALIAS_KEY }}
 
       # Binds the Pages site to the custom domain; without it the DNS resolves but Pages 404s.
       - name: Add CNAME

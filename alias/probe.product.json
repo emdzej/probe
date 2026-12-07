@@ -1,0 +1,139 @@
+{
+  "id": "probe",
+  "name": "Bimmerz PROBE",
+  "admin_role": "",
+  "branding": {
+    "accent": "#3b82f6",
+    "colour": "#071226"
+  },
+  "attachments": {
+    "bytes": 10485760,
+    "max": 3,
+    "types": [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ]
+  },
+  "contact": "optional",
+  "contact_kinds": [
+    "email"
+  ],
+  "contact_consent": "Bimmerz PROBE keeps this email so we can answer you outside this page. Only the people answering see it, every look at it is logged, and you can withdraw it here at any time.",
+  "conversations": {
+    "idle_minutes": 15,
+    "mode": "tickets",
+    "switch": "none"
+  },
+  "fields": [
+    {
+      "label": "About",
+      "name": "topic",
+      "type": "text"
+    },
+    {
+      "label": "Where",
+      "name": "area",
+      "type": "text"
+    },
+    {
+      "label": "Connection",
+      "name": "connection",
+      "type": "text"
+    },
+    {
+      "label": "Data",
+      "name": "data",
+      "type": "text"
+    },
+    {
+      "label": "Browser",
+      "name": "browser",
+      "type": "text"
+    }
+  ],
+  "keep_done_days": 365,
+  "keep_unseen_days": 730,
+  "labels": [
+    {
+      "colour": "#ef4444",
+      "id": "bug",
+      "name": "Bug"
+    },
+    {
+      "colour": "#0ea5e9",
+      "id": "question",
+      "name": "Question"
+    },
+    {
+      "colour": "#eab308",
+      "id": "idea",
+      "name": "Idea"
+    },
+    {
+      "colour": "#3b82f6",
+      "id": "diagnose",
+      "name": "Diagnose"
+    },
+    {
+      "colour": "#2563eb",
+      "id": "code",
+      "name": "Code"
+    },
+    {
+      "colour": "#f97316",
+      "id": "flash",
+      "name": "Flash"
+    },
+    {
+      "colour": "#22c55e",
+      "id": "tune",
+      "name": "Tune"
+    },
+    {
+      "colour": "#a855f7",
+      "id": "utilities",
+      "name": "Utilities"
+    },
+    {
+      "colour": "#14b8a6",
+      "id": "connection",
+      "name": "Connection"
+    },
+    {
+      "colour": "#64748b",
+      "id": "data",
+      "name": "Data"
+    }
+  ],
+  "limits": {
+    "comments_per_user": 30,
+    "identities_per_key": 500,
+    "reads_per_user": 240,
+    "reports_per_ip": 10,
+    "reports_per_key": 500,
+    "reports_per_user": 10
+  },
+  "origins": [
+    "https://probe.bimmerz.app",
+    "http://localhost:5180",
+    "http://localhost:4173"
+  ],
+  "privacy_url": "https://bimmerz.app/privacy",
+  "redact": [
+    {
+      "path": "/telemetry/log",
+      "strategy": "truncate",
+      "max": 4000
+    }
+  ],
+  "remote": {
+    "ask_minutes": 10,
+    "channels": [],
+    "minutes": 30
+  },
+  "removable": [
+    "/telemetry/log"
+  ],
+  "telemetry_max": 16384
+}

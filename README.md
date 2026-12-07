@@ -23,6 +23,17 @@ Packages publish under `@emdzej/probe-*`.
 
 `pnpm install && pnpm build && pnpm test`. Design record and progress: [docs/merge-analysis.md](docs/merge-analysis.md).
 
+## Support (ALIAS)
+
+The header's **Support** button is ALIAS product `probe` ("Bimmerz PROBE") on help.getalias.support, set up in
+[`alias/probe.product.json`](alias/probe.product.json): change it there and apply it with
+`aliasctl products apply alias/probe.product.json`. The build reads `VITE_ALIAS_URL` and `VITE_ALIAS_KEY` (in CI the
+URL is a repo variable and the key a repo secret; `apps/web/.env.local` locally, git-ignored); without them there's
+no Support button. A report carries what it's about, where in PROBE the user was, the connection's state, the data
+source's kind (never its name or address), the browser and the version; the recent log (VINs masked) and a picture
+only if ticked. Never BMW data: attachments are images only. Answer from the desk, or with
+`aliasctl tickets list --product probe`. Privacy text: bimmerz.app/privacy (one page for every tool with support).
+
 ## License
 
 PROBE is dual-licensed:

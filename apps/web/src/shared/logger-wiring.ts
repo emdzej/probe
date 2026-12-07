@@ -8,7 +8,7 @@
  * entry shouldn't crash boot.
  */
 
-import { configureLogger, type LogLevel } from "@emdzej/probe-logger";
+import { bufferSink, configureLogger, consoleSink, type LogLevel, type Sink } from "@emdzej/probe-logger";
 import type { WebLoggerConfig } from "./config";
 
 const VALID_LEVELS = new Set<LogLevel>([
@@ -41,12 +41,21 @@ function sanitizeCategories(
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
+/** The last few hundred log lines, kept in memory for the Support button's optional "attach the log". */
+export const recentLog = bufferSink({ capacity: 400 });
+const console_ = consoleSink();
+const both: Sink = {
+  write(record) {
+    console_.write(record);
+    recentLog.write(record);
+  },
+};
+
 export function applyLoggerConfig(logging?: WebLoggerConfig): void {
   configureLogger({
     level: sanitizeLevel(logging?.level) ?? "info",
     categories: sanitizeCategories(logging?.categories) ?? {},
-    // Sink stays the default (consoleSink) — appropriate for the
-    // browser and tree-shake-friendly. If we ever want a buffer sink
-    // for a "Download log" button, wire it here.
+    // The console as before, plus the in-memory ring Support can attach (only if the user ticks it).
+    sink: both,
   });
 }
