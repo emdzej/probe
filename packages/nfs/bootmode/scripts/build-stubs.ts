@@ -345,7 +345,174 @@ function buildAutoSelectProbeStub(): Buffer {
   return Buffer.from(code);
 }
 
+// ─── Mini assembler (only the C166 forms the C165 stub uses) ────
+// Encodings from the C166 Family Instruction Set Manual, checked by
+// disassembling the output with c166dis and by running the stubs on the
+// ms43-emu CPU against an AM29F200 model (scripts/verify-stubs.ts).
+
+type Item = { bytes: (pc: number, labels: Map<string, number>) => number[]; size: number };
+
+class Asm {
+  private items: Item[] = [];
+  private labels = new Map<string, number>();
+  private pc = 0;
+  private put(size: number, bytes: Item['bytes']): this {
+    this.items.push({ size, bytes });
+    this.pc += size;
+    return this;
+  }
+  label(name: string): this {
+    this.labels.set(name, this.pc);
+    return this;
+  }
+  /** MOV Rn, #imm16 */
+  movi(n: number, v: number): this {
+    return this.put(4, () => [0xe6, 0xf0 | n, v & 0xff, (v >> 8) & 0xff]);
+  }
+  /** MOV Rn, Rm */
+  mov(n: number, m: number): this {
+    return this.put(2, () => [0xf0, (n << 4) | m]);
+  }
+  /** MOV Rn, [Rm] */
+  load(n: number, m: number): this {
+    return this.put(2, () => [0xa8, (n << 4) | m]);
+  }
+  /** MOV [Rm], Rn */
+  store(m: number, n: number): this {
+    return this.put(2, () => [0xb8, (n << 4) | m]);
+  }
+  /** EXTS Rn, #1: the next data access uses segment Rn */
+  exts(n: number): this {
+    return this.put(2, () => [0xdc, n]);
+  }
+  /** XOR Rn, Rm */
+  xor(n: number, m: number): this {
+    return this.put(2, () => [0x50, (n << 4) | m]);
+  }
+  /** CMP Rn, Rm */
+  cmp(n: number, m: number): this {
+    return this.put(2, () => [0x40, (n << 4) | m]);
+  }
+  /** AND / CMP / ADD / SUB Rn, #imm16 */
+  andi(n: number, v: number): this {
+    return this.put(4, () => [0x66, 0xf0 | n, v & 0xff, (v >> 8) & 0xff]);
+  }
+  cmpi(n: number, v: number): this {
+    return this.put(4, () => [0x46, 0xf0 | n, v & 0xff, (v >> 8) & 0xff]);
+  }
+  addi(n: number, v: number): this {
+    return this.put(4, () => [0x06, 0xf0 | n, v & 0xff, (v >> 8) & 0xff]);
+  }
+  subi(n: number, v: number): this {
+    return this.put(4, () => [0x26, 0xf0 | n, v & 0xff, (v >> 8) & 0xff]);
+  }
+  /** JMPR cc, label (cc: 0 UC, 2 Z, 3 NZ) */
+  jmpr(cc: number, to: string): this {
+    const at = this.pc;
+    return this.put(2, (_, l) => [(cc << 4) | 0x0d, rel8(l, to, at + 2)]);
+  }
+  /** JNB Rn.bit, label */
+  jnb(n: number, bit: number, to: string): this {
+    const at = this.pc;
+    return this.put(4, (_, l) => [0x9a, 0xf0 | n, rel8(l, to, at + 4), bit << 4]);
+  }
+  rets(): this {
+    return this.put(2, () => [0xdb, 0x00]);
+  }
+  build(): Buffer {
+    const out: number[] = [];
+    let pc = 0;
+    for (const it of this.items) {
+      const b = it.bytes(pc, this.labels);
+      if (b.length !== it.size) throw new Error(`size mismatch at ${pc}`);
+      out.push(...b);
+      pc += it.size;
+    }
+    return Buffer.from(out);
+  }
+}
+
+function rel8(labels: Map<string, number>, to: string, next: number): number {
+  const t = labels.get(to);
+  if (t === undefined) throw new Error(`unknown label ${to}`);
+  const words = (t - next) / 2;
+  if (!Number.isInteger(words) || words < -128 || words > 127) throw new Error(`jump to ${to} out of range`);
+  return words & 0xff;
+}
+
+const UC = 0, Z = 2, NZ = 3;
+
+// ─── C165 programmer stub (AM29F200BB, word mode) ───────────────
+// For the C165 TV tuner module (board 37137.010). Runs from internal RAM,
+// below MiniMon (which uses 0xFA00-0xFBE7). Unlike PROGRAMMER_STUB it takes
+// the flash segment in a register and waits by data polling (DQ7, DQ5)
+// with a loop bound, as AMD's datasheet algorithm and MiniMon's own
+// A29F200B driver do, instead of a fixed delay.
+//
+// Input:  R9  = byte count (even, > 0)
+//         R10 = source offset, R11 = source segment (the data buffer)
+//         R12 = flash segment of the destination (also used for the commands:
+//               the AM29F200 ignores A11 and up in unlock cycles)
+//         R13 = destination offset within that segment
+// Output: R15 = 0 OK, 1 DQ5 timeout, 2 verify mismatch, 3 poll limit
+//         R8  = destination offset that failed, R4 = data, R6 = last read
+
+function buildC165ProgrammerStub(): Buffer {
+  const a = new Asm();
+  a.movi(0, 0xaaaa) // command address 1 (word 0x5555)
+    .movi(1, 0x5554) // command address 2 (word 0x2AAA)
+    .movi(2, 0x00aa)
+    .movi(3, 0x0055)
+    .movi(5, 0x00a0) // program command
+    .movi(15, 0)
+    .label('loop')
+    .exts(11).load(4, 10) // R4 = next source word
+    .cmpi(4, 0xffff) // an erased word needs no programming
+    .jmpr(Z, 'next')
+    .exts(12).store(0, 2) // AA -> 5555
+    .exts(12).store(1, 3) // 55 -> 2AAA
+    .exts(12).store(0, 5) // A0 -> 5555
+    .exts(12).store(13, 4) // data -> destination
+    .movi(14, 0xffff) // poll limit
+    .label('poll')
+    .exts(12).load(6, 13)
+    .mov(7, 6).xor(7, 4).andi(7, 0x0080)
+    .jmpr(Z, 'done') // DQ7 shows the true data: finished
+    .subi(14, 1)
+    .jmpr(Z, 'limit')
+    .jnb(6, 5, 'poll') // DQ5 clear: still busy
+    .exts(12).load(6, 13) // DQ5 set: read once more
+    .mov(7, 6).xor(7, 4).andi(7, 0x0080)
+    .jmpr(Z, 'done')
+    .movi(15, 1)
+    .jmpr(UC, 'fail')
+    .label('limit')
+    .movi(15, 3)
+    .jmpr(UC, 'fail')
+    .label('done')
+    .exts(12).load(6, 13)
+    .cmp(6, 4)
+    .jmpr(Z, 'next')
+    .movi(15, 2)
+    .label('fail')
+    .mov(8, 13)
+    .movi(7, 0x00f0) // reset to read mode
+    .exts(12).store(0, 7)
+    .rets()
+    .label('next')
+    .addi(10, 2)
+    .addi(13, 2)
+    .subi(9, 2)
+    .jmpr(NZ, 'loop')
+    .rets();
+  return a.build();
+}
+
 // ─── Main ────────────────────────────────────────────────────────
+
+/** C165 internal RAM layout for the TV module (MiniMon owns 0xFA00-0xFBE7). */
+const C165_STUB_ADDR = 0xf600; // PROBE_STUB / ERASE_STUB are position-independent and load here too
+const C165_PROGRAMMER_LOAD_ADDR = 0xf700;
 
 const ERASE_LOAD_ADDR = 0xe200;
 const PROGRAMMER_LOAD_ADDR = 0xe300;
@@ -367,3 +534,9 @@ writeFileSync(resolve(BUNDLED_DIR, 'PROBE_STUB.bin'), probeBin);
 console.log(`ERASE_STUB:      ${eraseBin.length} bytes → ERASE_STUB.{bin,hex} (load @ 0x${ERASE_LOAD_ADDR.toString(16)})`);
 console.log(`PROGRAMMER_STUB: ${programmerBin.length} bytes → PROGRAMMER_STUB.{bin,hex} (load @ 0x${PROGRAMMER_LOAD_ADDR.toString(16)})`);
 console.log(`PROBE_STUB:      ${probeBin.length} bytes → PROBE_STUB.{bin,hex} (load @ 0x${PROBE_LOAD_ADDR.toString(16)})`);
+
+const c165ProgBin = buildC165ProgrammerStub();
+if (C165_STUB_ADDR + Math.max(eraseBin.length, probeBin.length) > C165_PROGRAMMER_LOAD_ADDR) throw new Error('C165 stubs overlap');
+writeFileSync(resolve(BUNDLED_DIR, 'C165_PROGRAMMER_STUB.hex'), toIntelHex(c165ProgBin, C165_PROGRAMMER_LOAD_ADDR));
+writeFileSync(resolve(BUNDLED_DIR, 'C165_PROGRAMMER_STUB.bin'), c165ProgBin);
+console.log(`C165_PROGRAMMER_STUB: ${c165ProgBin.length} bytes → C165_PROGRAMMER_STUB.{bin,hex} (load @ 0x${C165_PROGRAMMER_LOAD_ADDR.toString(16)})`);

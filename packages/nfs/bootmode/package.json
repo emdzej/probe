@@ -2,7 +2,7 @@
   "name": "@emdzej/probe-nfs-bootmode",
   "license": "AGPL-3.0-only",
   "version": "0.1.0",
-  "description": "Bootmode flashing for Infineon C167-based ECUs (BMW MS42/MS43, Bosch ME 7.2). Implements the C167 silicon BSL handshake and the MiniMon-style RAM monitor command protocol over K-line / ASC0 serial.",
+  "description": "Bootmode flashing for Infineon C16x boards: BMW MS42/MS43 and Bosch ME 7.2 (C167), and the C165 TV tuner module. Implements the C16x silicon BSL handshake and the MiniMon RAM monitor protocol over K-line / I-Bus / ASC0 serial.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {

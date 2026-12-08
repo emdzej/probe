@@ -21,20 +21,26 @@ import type { BundleLoader, BundleManifest, IntegrityReport } from "@emdzej/prob
 import manifestJson from "@emdzej/probe-nfs-bootmode/bundled/manifest.json";
 import LOADK_URL from "@emdzej/probe-nfs-bootmode/bundled/LOADK.hex?url";
 import MINIMONK_URL from "@emdzej/probe-nfs-bootmode/bundled/MINIMONK.hex?url";
+import LOAD_URL from "@emdzej/probe-nfs-bootmode/bundled/LOAD.hex?url";
+import MINIMON_URL from "@emdzej/probe-nfs-bootmode/bundled/MINIMON.hex?url";
 import JMG_LOADK_URL from "@emdzej/probe-nfs-bootmode/bundled/JMG_LOADK.hex?url";
 import JMG_BLOB_URL from "@emdzej/probe-nfs-bootmode/bundled/JMG_BLOB.hex?url";
 import ERASE_STUB_URL from "@emdzej/probe-nfs-bootmode/bundled/ERASE_STUB.hex?url";
 import PROGRAMMER_STUB_URL from "@emdzej/probe-nfs-bootmode/bundled/PROGRAMMER_STUB.hex?url";
 import PROBE_STUB_URL from "@emdzej/probe-nfs-bootmode/bundled/PROBE_STUB.hex?url";
+import C165_PROGRAMMER_STUB_URL from "@emdzej/probe-nfs-bootmode/bundled/C165_PROGRAMMER_STUB.hex?url";
 
 const BLOB_URLS: Record<string, string> = {
   "LOADK.hex": LOADK_URL,
   "MINIMONK.hex": MINIMONK_URL,
+  "LOAD.hex": LOAD_URL,
+  "MINIMON.hex": MINIMON_URL,
   "JMG_LOADK.hex": JMG_LOADK_URL,
   "JMG_BLOB.hex": JMG_BLOB_URL,
   "ERASE_STUB.hex": ERASE_STUB_URL,
   "PROGRAMMER_STUB.hex": PROGRAMMER_STUB_URL,
   "PROBE_STUB.hex": PROBE_STUB_URL,
+  "C165_PROGRAMMER_STUB.hex": C165_PROGRAMMER_STUB_URL,
 };
 
 const blobCache = new Map<string, Uint8Array>();

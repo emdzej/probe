@@ -1,7 +1,8 @@
 # @emdzej/probe-nfs-bootmode
 
-Bootmode (Infineon C167 BSL) flashing for BMW MS42 / MS43 engine ECUs
-and Bosch ME 7.2 — anything built on the C16x / ST10 family. Bypasses
+Bootmode (Infineon C16x BSL) flashing for BMW MS42 / MS43 engine ECUs,
+Bosch ME 7.2, and the C165 TV tuner module (see [below](#the-c165-tv-tuner-module)):
+anything built on the C16x / ST10 family. Bypasses
 DS2 entirely: at power-on with the BOOT pin grounded, the C167 mask
 ROM enters its silicon Bootstrap Loader; this package uploads
 **MiniMon** (Christian Perschl / Infineon AP16064) into the MCU's
@@ -15,10 +16,14 @@ read, erase, and program the AMD AM29F400B flash chip.
 
 ## What's in the package
 
-- **Bundled binaries** (`bundled/`) — verbatim from MiniMon v2.30:
-  - `LOADK.hex` — 32-byte primary loader (C167 BSL hard-caps this size)
-  - `MINIMONK.hex` — secondary monitor (~394 bytes)
-  - `A29F400B.hex` — AMD AM29F400B flash driver
+- **Bundled binaries** (`bundled/`): the MiniMon v2.30 blobs, verbatim, and PROBE's own stubs:
+  - `LOADK.hex` — 32-byte primary loader, K-line variant (the BSL hard-caps this size)
+  - `MINIMONK.hex` — secondary monitor, K-line variant (~394 bytes)
+  - `LOAD.hex` / `MINIMON.hex` — the plain UART pair, for links where the
+    MCU doesn't hear its own echo (the C165 split link)
+  - PROBE's flash stubs (not MiniMon), built by `scripts/build-stubs.ts`: `PROBE_STUB`
+    (autoselect ID), `ERASE_STUB`, `PROGRAMMER_STUB` (MS42/MS43) and
+    `C165_PROGRAMMER_STUB` (TV module)
   - `manifest.json` — SHA-256 hashes; verified at runtime before any
     bytes go on the wire (`verifyBundleIntegrity()`)
   - `README.md` — provenance + license details
@@ -118,9 +123,48 @@ console.log(result); // { verified: true }
    `C_CALL_FUNCTION` with `FC_UNLOCK` → `FC_ERASE` → `FC_PROG` →
    readback verify via `C_READ_BLOCK`.
 
-Full protocol-level explanation in
-[`docs/raw-ds2-flashing.md` §7](../../docs/raw-ds2-flashing.md) of the
-parent repo.
+Full protocol-level explanation, with the stub disassembly, in
+`docs/bootmode.md` of the frozen nfsx repo (the MS42/MS43 path moved here
+unchanged).
+
+## The C165 TV tuner module
+
+BMW's analog TV tuner module (Loewe, board 37137.010): a ROMless C165 with a
+256 KB AMD AM29F200BB, on the I-Bus. `src/c165.ts`; the CLI is
+`probe nfs bootmode tv probe|read|write`, the web app's Flash → Bootmode has a
+"TV module (C165)" target. What's different: BSL ID `0xB5`; the module sleeps,
+so a wake byte goes first and the boot pad is held through it; its bus
+transceiver's bit compare blocks the C165's replies, so the default **split
+link** sends on the bus adapter and receives with a TTL adapter on C165 pin 20
+(`SplitBootmodeTransport`, with the plain UART MiniMon pair); no bus setup (the
+flash shows at 0x040000); stubs in internal RAM. The full write-up:
+[`docs/bootmode-c165-tv.md`](../../../docs/bootmode-c165-tv.md).
+
+```ts
+import { connectC165, readC165Flash, writeC165Flash, SplitBootmodeTransport } from '@emdzej/probe-nfs-bootmode';
+import { NodeBootmodeTransport, createNodeBundleLoader } from '@emdzej/probe-nfs-bootmode/node';
+
+const transport = new SplitBootmodeTransport(
+  new NodeBootmodeTransport({ device: '/dev/cu.usbserial-BUS', baud: 9600, defaultTimeoutMs: 3000, hasAdapterEcho: false }),
+  new NodeBootmodeTransport({ device: '/dev/cu.usbserial-TTL', baud: 9600, defaultTimeoutMs: 3000, hasAdapterEcho: false }),
+);
+await transport.open();
+const bundle = createNodeBundleLoader();
+const mm = await connectC165({ transport, bundle }); // wake, BSL (0xB5), LOAD + MINIMON
+const image = await readC165Flash(mm); // 256 KB, every block read twice
+// writeC165Flash(mm, bundle, next, { current: image }) writes only the sectors that differ
+```
+
+### Checking the stubs
+
+The stubs are hand-assembled. Run them on a real C166 CPU model before they
+touch a board:
+
+```sh
+node --experimental-strip-types scripts/build-stubs.ts    # rebuild (MS42/MS43 stubs come out byte-identical)
+MS43_EMU_CORE=…/ms43-emu/packages/core/dist \
+  node --experimental-strip-types scripts/verify-stubs.ts  # ms43-emu's C167 core + an AM29F200BB model
+```
 
 ## Provenance and licensing
 
@@ -138,8 +182,14 @@ References:
 
 ## Status
 
-Code paths and tests are complete; **not yet validated against a real
-bench ECU**. The first real-hardware run will be the user's; bring a
-backup BIN and an extra ECU. The host-side code aborts on echo
-mismatch, BSL-ID mismatch, or any handshake stage failure rather than
-proceeding into a half-written state.
+- **MS42/MS43:** bench-verified in nfsx (2026-06-01): MiniMon + custom
+  stubs wrote and read back a full 512 KB image, compared clean; the JMG
+  path matched byte for byte. Not re-run on hardware since the move into
+  PROBE (`docs/bench-checklist.md`).
+- **C165 TV module:** reading bench-verified (2026-12-08: two reads from
+  separate power-ups, byte-identical). Writing is checked on the ms43-emu
+  CPU, not yet on a module.
+
+The host-side code aborts on echo mismatch, BSL-ID mismatch, or any
+handshake stage failure rather than proceeding into a half-written state;
+the C165 write checks the flash ID before erasing anything.

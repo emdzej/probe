@@ -1,6 +1,6 @@
 # Bundled MiniMon binaries
 
-This directory contains three Intel-HEX blobs from the **MiniMon v2.30**
+This directory contains Intel-HEX blobs from the **MiniMon v2.30**
 distribution by Christian Perschl, distributed by Infineon as freeware.
 They are used as-is, byte-for-byte from the original installer.
 
@@ -10,7 +10,8 @@ They are used as-is, byte-for-byte from the original installer.
 |---|---|---|
 | `LOADK.hex` | Primary loader, K-line variant — exactly 32 bytes after HEX decoding. Uploaded into top-of-RAM by the C167 silicon BSL and then executed. | 90 bytes HEX / 32 bytes binary |
 | `MINIMONK.hex` | Secondary monitor (Minimon kernel), K-line variant. Staged into RAM by the primary loader. Implements the `0x82/0xCD/0x84/0x85/0x9F/0x33` command set. | 970 bytes HEX / ~394 bytes binary |
-| `A29F400B.hex` | AMD AM29F400B flash driver — the chip used in MS42 and MS43. Uploaded into RAM via `C_WRITE_BLOCK` and invoked via `C_CALL_FUNCTION` with the FC sub-commands. | 1120 bytes HEX |
+| `LOAD.hex` | Primary loader, plain UART variant — 32 bytes. Waits for the transmit flag, not its own echo: for links where the MCU doesn't hear itself (the C165 TV module's split link). | 32 bytes binary |
+| `MINIMON.hex` | Secondary monitor, plain UART variant. Same command set as `MINIMONK.hex`. | 392 bytes binary |
 
 ## Provenance
 
@@ -44,3 +45,10 @@ The Intel HEX format is:
   byte going through cleanly, and HEX gives an easy way to detect
   corruption at distribution time)
 - Trivially convertible to bytes by `parseIntelHex()` in the package
+
+## Custom stubs (not MiniMon)
+
+`PROBE_STUB`, `ERASE_STUB`, `PROGRAMMER_STUB` and `C165_PROGRAMMER_STUB` are
+PROBE's own, hand-assembled in `../scripts/build-stubs.ts` (the annotated
+source) and checked on a C166 CPU model by `../scripts/verify-stubs.ts`. They
+are covered by the PROBE licence.

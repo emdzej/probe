@@ -19,6 +19,16 @@ import {
   probeBootmode as pkgProbe,
   readFullFlash as pkgReadFullFlash,
   writeFullFlash as pkgWriteFullFlash,
+  connectC165,
+  readC165BusState,
+  readC165Flash,
+  identifyC165Flash,
+  writeC165Flash,
+  SplitBootmodeTransport,
+  type C165BusState,
+  type C165FlashId,
+  type MinimonLike,
+  type WriteC165Options,
   type BootmodeProgress,
   type BootmodeSessionConfig,
   type BootmodeTransport,
@@ -65,6 +75,8 @@ let activeTransport: BootmodeTransport | null = null;
 let activeLease: RawLease | null = null;
 let activeLine: KLine | null = null;
 let activeBaud = 0;
+/** Whether the borrowed line's transport verifies (and so consumes) the K-line echo; the C165 split link sends without it. */
+let activeEcho = true;
 /** The view was left mid-operation: hand the line back once the operation ends. */
 let releaseWhenIdle = false;
 let bundleLoader: BundleLoader = createWebBundleLoader();
@@ -154,12 +166,13 @@ async function openOn(line: KLine, baud: number, hasAdapterEcho = true): Promise
  * Borrow the header's cable (no Connect button of our own) and make sure it runs at `baud`. A baud change reopens
  * the transport on the same line without giving it back.
  */
-async function ensureLine(baud: number): Promise<BootmodeTransport> {
-  if (activeTransport && activeLine && activeBaud === baud) return activeTransport;
+async function ensureLine(baud: number, echo = true): Promise<BootmodeTransport> {
+  if (activeTransport && activeLine && activeBaud === baud && activeEcho === echo) return activeTransport;
   if (activeTransport && activeLine) {
     await activeTransport.close();
-    activeTransport = await openOn(activeLine, baud);
+    activeTransport = await openOn(activeLine, baud, echo);
     activeBaud = baud;
+    activeEcho = echo;
     bm.status = { kind: "connected", portInfo: lineLabel(), baud };
     return activeTransport;
   }
@@ -168,8 +181,9 @@ async function ensureLine(baud: number): Promise<BootmodeTransport> {
     by: "Bootmode",
     async open(line) {
       activeLine = line;
-      activeTransport = await openOn(line, baud);
+      activeTransport = await openOn(line, baud, echo);
       activeBaud = baud;
+      activeEcho = echo;
       return { transport: null, close: () => activeTransport?.close() };
     },
     revoke: () => dropLine(),
@@ -206,6 +220,8 @@ async function dropLine(): Promise<void> {
   activeTransport = null;
   activeLine = null;
   activeBaud = 0;
+  await closeTvRx();
+  tv.running = false;
 }
 
 /** Hand the line back to EDIABAS (view left). Waits for a running operation to finish first. */
@@ -218,12 +234,12 @@ export async function releaseBootmode(): Promise<void> {
 }
 
 /** One operation on the borrowed line at `baud`; errors land in `bm.lastError`. */
-async function run<T>(baud: number, op: (cfg: BootmodeSessionConfig) => Promise<T>): Promise<T | null> {
+async function run<T>(baud: number, op: (cfg: BootmodeSessionConfig) => Promise<T>, echo = true): Promise<T | null> {
   bm.busy = true;
   bm.lastError = null;
   bm.progress = null;
   try {
-    const transport = await ensureLine(baud);
+    const transport = await ensureLine(baud, echo);
     setLineActivity(true);
     return await op({ transport, bundle: bundleLoader });
   } catch (err) {
@@ -288,6 +304,107 @@ export async function verifyBundleIntegrityWeb(): Promise<IntegrityReport | null
   } finally {
     bm.busy = false;
   }
+}
+
+// ── C165 TV tuner module (split link) ──────────────────────────────
+//
+// The module's bus transceiver blocks the C165's replies (bit compare), so the header cable only sends and a
+// second adapter, its RX on C165 pin 20, receives. See packages/nfs/bootmode/src/c165.ts.
+
+interface TvState {
+  /** The receive adapter (C165 pin 20), as the browser describes it. */
+  rxLabel: string | null;
+  /** MiniMon is running on the C165 (a probe/read/write connected): later steps reuse it, no power-cycle. */
+  running: boolean;
+  busState: C165BusState | null;
+  flashId: C165FlashId | null;
+}
+
+export const tv: TvState = $state({ rxLabel: null, running: false, busState: null, flashId: null });
+
+let tvRxPort: PortHandle | null = null;
+let tvRx: WebBootmodeTransport | null = null;
+let tvRxBaud = 0;
+
+/** Ask the browser for the receive adapter's port. */
+export async function chooseTvRxPort(): Promise<void> {
+  if (!isWebSerialAvailable()) {
+    bm.lastError = "Choosing a second port needs Web Serial: use Chrome, Edge or Opera.";
+    return;
+  }
+  try {
+    const serial = (navigator as unknown as { serial: { requestPort(): Promise<PortHandle> } }).serial;
+    const port = await serial.requestPort();
+    await closeTvRx();
+    tvRxPort = port;
+    const info = port.getInfo?.() ?? {};
+    tv.rxLabel =
+      info.usbVendorId !== undefined
+        ? `USB ${info.usbVendorId.toString(16).padStart(4, "0")}:${(info.usbProductId ?? 0).toString(16).padStart(4, "0")}`
+        : "serial port";
+    tv.running = false;
+  } catch (err) {
+    if ((err as Error).name !== "NotFoundError") bm.lastError = (err as Error).message; // NotFoundError: the picker was cancelled
+  }
+}
+
+async function closeTvRx(): Promise<void> {
+  const t = tvRx;
+  tvRx = null;
+  tvRxBaud = 0;
+  await t?.close().catch(() => {});
+}
+
+/** One TV module operation: the split link at `baud`, MiniMon started (or reused), then `op`. */
+async function runTv<T>(baud: number, op: (mm: MinimonLike) => Promise<T>): Promise<T | null> {
+  if (!tvRxPort) {
+    bm.lastError = "Choose the receive port first: the adapter with its RX on C165 pin 20.";
+    return null;
+  }
+  return run(baud, async ({ transport: tx }) => {
+    if (!tvRx || tvRxBaud !== baud) {
+      await closeTvRx();
+      tvRx = new WebBootmodeTransport(tvRxPort as unknown as PortHandle, { baudRate: baud, hasAdapterEcho: false });
+      await tvRx.open();
+      tvRxBaud = baud;
+      tv.running = false;
+    }
+    // Both halves are already open: the split only routes writes to the cable and reads to pin 20.
+    const transport = new SplitBootmodeTransport(tx, tvRx);
+    try {
+      const mm = await connectC165({ transport, bundle: bundleLoader, attached: tv.running }, onProgress);
+      tv.running = true;
+      return await op(mm);
+    } catch (err) {
+      tv.running = false; // a failed step may have lost MiniMon: the next one starts from a fresh power-up
+      throw err;
+    }
+  }, false);
+}
+
+/** Wake the module, start MiniMon, read the bus setup (and, if asked, the flash chip ID). */
+export async function probeTvModule(baud: number, withId: boolean): Promise<boolean> {
+  const ok = await runTv(baud, async (mm) => {
+    tv.busState = await readC165BusState(mm);
+    tv.flashId = withId ? await identifyC165Flash(mm, bundleLoader) : null;
+    bm.progress = { stage: "done", message: "MiniMon running on the C165", fraction: 1 };
+    return true;
+  });
+  return ok ?? false;
+}
+
+/** Read the TV module's 256 KB flash (each block read twice). */
+export async function readTvModuleFlash(baud: number): Promise<Uint8Array | null> {
+  return runTv(baud, (mm) => readC165Flash(mm, {}, onProgress));
+}
+
+/** Erase, program and verify sectors of the TV module's flash. */
+export async function writeTvModuleFlash(
+  baud: number,
+  image: Uint8Array,
+  opts: WriteC165Options,
+): Promise<{ sectors: number[]; verified: boolean } | null> {
+  return runTv(baud, (mm) => writeC165Flash(mm, bundleLoader, image, opts, onProgress));
 }
 
 // ── Web Serial types (minimal — matches WebBootmodeTransport's shape) ──

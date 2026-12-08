@@ -45,6 +45,40 @@ export interface BootmodeTransport {
 }
 
 /**
+ * Two ports as one link: writes go out on `tx`, reads come from `rx`.
+ *
+ * For targets whose bus transceiver won't pass the MCU's replies (the C165 TV
+ * module: its transceiver's bit compare blocks them), send on the bus adapter
+ * and receive with a second adapter's RX on the MCU's TxD pin. Open both with
+ * `hasAdapterEcho: false`: `tx`'s own echo is dropped here, and `rx` only ever
+ * sees what the MCU sends.
+ */
+export class SplitBootmodeTransport implements BootmodeTransport {
+  constructor(
+    readonly tx: BootmodeTransport,
+    readonly rx: BootmodeTransport,
+  ) {}
+  async open(): Promise<void> {
+    await this.tx.open();
+    await this.rx.open();
+  }
+  async close(): Promise<void> {
+    await Promise.allSettled([this.tx.close(), this.rx.close()]);
+  }
+  async write(data: Uint8Array): Promise<void> {
+    await this.tx.write(data);
+    this.tx.flushInput(); // our echo, and anything else on the bus
+  }
+  read(count: number, timeoutMs?: number): Promise<Uint8Array> {
+    return this.rx.read(count, timeoutMs);
+  }
+  flushInput(): void {
+    this.tx.flushInput();
+    this.rx.flushInput();
+  }
+}
+
+/**
  * In-memory transport for tests. Pre-load `enqueueResponse` with the
  * bytes the fake ECU will respond, then drive your higher-level protocol
  * code as usual. `writtenBytes` records everything the host sent.

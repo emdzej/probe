@@ -1,5 +1,6 @@
 /**
- * @emdzej/probe-nfs-bootmode — bootmode (C167 BSL) flashing for BMW MS42/MS43.
+ * @emdzej/probe-nfs-bootmode — bootmode (C16x BSL) flashing for BMW MS42/MS43
+ * (C167CR + AM29F400BB) and the C165 TV tuner module (C165 + AM29F200BB, `c165.ts`).
  *
  * Browser-safe surface. High-level API: `readFullFlash`, `writeFullFlash`,
  * `probeBootmode`. The caller passes in an already-opened `BootmodeTransport`
@@ -46,6 +47,7 @@ export {
 
 export {
   MockBootmodeTransport,
+  SplitBootmodeTransport,
   type BootmodeTransport,
   type BootmodeTransportConfig,
 } from './transport-interface.js';
@@ -84,3 +86,25 @@ export {
   le16,
   le24,
 } from './bytes.js';
+
+export {
+  connectC165,
+  readC165BusState,
+  readC165Flash,
+  identifyC165Flash,
+  planC165Write,
+  writeC165Flash,
+  C165_BSL_ID,
+  TV_FLASH_BASE,
+  TV_FLASH_SIZE,
+  AM29F200BB_SECTORS,
+  AMD_MANUFACTURER_ID,
+  AM29F200BB_DEVICE_ID,
+  type C165Link,
+  type C165SessionConfig,
+  type C165BusState,
+  type C165FlashId,
+  type MinimonLike,
+  type ReadC165Options,
+  type WriteC165Options,
+} from './c165.js';

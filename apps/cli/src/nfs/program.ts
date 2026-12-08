@@ -30,6 +30,7 @@ import {
   runBootmodeVerifyBundle,
   DEFAULT_BSL_ID,
 } from './bootmode.js';
+import { runTvProbe, runTvRead, runTvWrite, DEFAULT_TV_BSL_ID } from './bootmode-tv.js';
 import {
   runDirectmodeProbe,
   runDirectmodeRead,
@@ -228,7 +229,7 @@ program
 const bootmode = program
   .command('bootmode')
   .description(
-    'Infineon C167 BSL bootmode flashing (BMW MS42/MS43, Bosch ME 7.2). Bench-only: ECU must be pulled from the vehicle and BOOT pin grounded.',
+    'Infineon C16x BSL bootmode flashing (BMW MS42/MS43, Bosch ME 7.2; `tv` for the C165 TV tuner module). Bench-only: ECU must be pulled from the vehicle and BOOT pin grounded.',
   );
 
 bootmode
@@ -311,6 +312,66 @@ bootmode
       calculateChecksum: opts.calculateChecksum,
       alt: opts.alt,
     });
+    if (code !== 0) process.exit(code);
+  });
+
+// ── bootmode tv (C165 TV tuner module) ─────────────────────────────
+const tv = bootmode
+  .command('tv')
+  .description(
+    'The C165 TV tuner module (C165 + AM29F200BB, board 37137.010) on the I-Bus. Bench-only: boot pad shorted through the wake byte, fresh power-up per run. See docs/bootmode-c165-tv.md.',
+  );
+
+interface TvOpts {
+  bus: string;
+  rx?: string;
+  link: 'split' | 'single-wire';
+  baud: number;
+  wake: number;
+  bslId: number;
+  json: boolean;
+}
+const tvLink = (v: string): 'split' | 'single-wire' => {
+  if (v !== 'split' && v !== 'single-wire') throw new Error(`--link is split or single-wire (got ${v})`);
+  return v;
+};
+const withTvOptions = (c: import('commander').Command) =>
+  c
+    .requiredOption('--bus <path>', 'the I-Bus adapter (sends; with --link single-wire, also receives)')
+    .option('--rx <path>', 'split link: a TTL adapter with its RX on C165 pin 20 (TxD0) and GND')
+    .option('--link <kind>', 'split (bench-verified) or single-wire (SEN/STA pulled low; untested)', tvLink, 'split')
+    .option('--baud <rate>', 'baud rate (the transceiver is rated to 9600)', parseBaud, 9600)
+    .option('--wake <ms>', 'wait after the wake byte; 0 = no wake byte', (v) => Number.parseInt(v, 10), 1500)
+    .option('--bsl-id <hex>', 'expected BSL ID (C165 = 0xB5)', parseHexByte, DEFAULT_TV_BSL_ID)
+    .option('--json', 'machine-readable output', false);
+const tvBase = (o: TvOpts) => ({ bus: o.bus, rx: o.rx, link: o.link, baud: o.baud, wake: o.wake, bslId: o.bslId, json: o.json });
+
+withTvOptions(
+  tv.command('probe').description('Wake, handshake, start MiniMon; show the bus setup and the start of the flash. Read-only.'),
+)
+  .option('--id', 'also read the flash chip ID (AMD autoselect: command cycles only)', false)
+  .action(async (o: TvOpts & { id: boolean }) => {
+    const code = await runTvProbe({ ...tvBase(o), id: o.id });
+    if (code !== 0) process.exit(code);
+  });
+
+withTvOptions(tv.command('read').description('Read the 256 KB flash (every 1 KB block twice) to a file.'))
+  .requiredOption('-o, --output <path>', 'destination .bin')
+  .action(async (o: TvOpts & { output: string }) => {
+    const code = await runTvRead({ ...tvBase(o), output: o.output });
+    if (code !== 0) process.exit(code);
+  });
+
+withTvOptions(
+  tv.command('write').description('Erase, program and verify sectors from a 256 KB image. Checks the flash ID first; needs --yes.'),
+)
+  .requiredOption('-i, --input <path>', 'the 256 KB image to write')
+  .option('--current <path>', 'a verified read of the flash as it is: only the sectors that differ are written')
+  .option('--sectors <list>', 'only these sectors, e.g. 4,5 (AM29F200BB: 0-6)', (v) => v.split(',').map((x) => Number.parseInt(x, 10)))
+  .option('--skip-verify', 'skip the read-back of the written sectors', false)
+  .option('--yes', 'confirm: this erases flash', false)
+  .action(async (o: TvOpts & { input: string; current?: string; sectors?: number[]; skipVerify: boolean; yes: boolean }) => {
+    const code = await runTvWrite({ ...tvBase(o), input: o.input, current: o.current, sectors: o.sectors, skipVerify: o.skipVerify, yes: o.yes });
     if (code !== 0) process.exit(code);
   });
 

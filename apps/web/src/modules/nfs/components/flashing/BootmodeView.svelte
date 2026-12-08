@@ -4,7 +4,8 @@
   import ToolPage from "./ToolPage.svelte";
   import Step from "./Step.svelte";
   import RunStatus from "./RunStatus.svelte";
-  import { FileDrop, Notice } from "@emdzej/bimmerz-ui";
+  import { Button, Dialog, FileDrop, Notice, Segmented } from "@emdzej/bimmerz-ui";
+  import { AM29F200BB_SECTORS, planC165Write, TV_FLASH_SIZE } from "@emdzej/probe-nfs-bootmode";
   import { BTN, BTN_DANGER, OPTS, SELECT } from "./styles";
   import {
     bm,
@@ -14,6 +15,11 @@
     writeBootmodeFlash,
     verifyBundleIntegrityWeb,
     isWebSerialSupported,
+    tv,
+    chooseTvRxPort,
+    probeTvModule,
+    readTvModuleFlash,
+    writeTvModuleFlash,
   } from "../../lib/bootmode-session.svelte";
   import {
     verifyMs4xChecksums,
@@ -35,6 +41,83 @@
   let writeVerified: boolean | null = $state(null);
 
   const BAUDS = [9600, 19200, 38400, 57600, 115200];
+
+  /* Which board: the MS42/MS43 ECU (C167CR, 512 KB) or the C165 TV tuner module (256 KB, split link). */
+  type Target = "ms4x" | "tv";
+  let target: Target = $state("ms4x");
+  const TARGETS: { value: Target; label: string }[] = [
+    { value: "ms4x", label: "MS42 / MS43 ECU" },
+    { value: "tv", label: "TV module (C165)" },
+  ];
+  $effect(() => {
+    if (target === "tv") baudRate = 9600; // the module's bus transceiver is rated to 9600
+  });
+
+  let tvWithId = $state(true);
+  let tvProbeOk: boolean | null = $state(null);
+  let tvImage: File | null = $state(null);
+  let tvCurrent: File | null = $state(null);
+  let tvPlan: number[] | null = $state(null);
+  let tvConfirm = $state(false);
+  let tvResult: { sectors: number[]; verified: boolean } | null = $state(null);
+  const hex4 = (n: number) => `0x${n.toString(16).padStart(4, "0")}`;
+
+  function download(image: Uint8Array, name: string): void {
+    const ab = new ArrayBuffer(image.byteLength);
+    new Uint8Array(ab).set(image);
+    const url = URL.createObjectURL(new Blob([ab], { type: "application/octet-stream" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function handleTvProbe() {
+    tvProbeOk = null;
+    tvProbeOk = await probeTvModule(baudRate, tvWithId);
+  }
+
+  async function handleTvRead() {
+    const image = await readTvModuleFlash(baudRate);
+    if (image) download(image, `tv-module_${Date.now()}.bin`);
+  }
+
+  async function tvFiles(): Promise<{ image: Uint8Array; current?: Uint8Array } | null> {
+    if (!tvImage) return null;
+    const image = new Uint8Array(await tvImage.arrayBuffer());
+    const current = tvCurrent ? new Uint8Array(await tvCurrent.arrayBuffer()) : undefined;
+    return { image, current };
+  }
+
+  /** Work out the sectors, then ask. */
+  async function askTvWrite() {
+    tvResult = null;
+    const f = await tvFiles();
+    if (!f) return;
+    try {
+      tvPlan = planC165Write(f.image, { current: f.current });
+    } catch (err) {
+      bm.lastError = (err as Error).message;
+      return;
+    }
+    tvConfirm = true;
+  }
+
+  async function handleTvWrite() {
+    const f = await tvFiles();
+    if (!f || !tvPlan) return;
+    tvResult = await writeTvModuleFlash(baudRate, f.image, { sectors: tvPlan });
+    tvConfirm = false;
+  }
+
+  function setTvFile(which: "image" | "current", file: File | null): void {
+    if (which === "image") tvImage = file;
+    else tvCurrent = file;
+    tvResult = null;
+    const bad = file && file.size !== TV_FLASH_SIZE;
+    bm.lastError = bad ? `${file!.name} is ${file!.size.toLocaleString()} bytes; a TV module image is exactly ${TV_FLASH_SIZE.toLocaleString()} (256 KB)` : null;
+  }
 
   async function handleVerifyBundle() {
     await verifyBundleIntegrityWeb();
@@ -96,9 +179,11 @@
 </script>
 
 <ToolPage
-  eyebrow="Flash · K-line"
-  title="C167 Bootmode"
-  description="The Infineon C167 silicon bootstrap loader. Bypasses the BMW firmware: uploads a loader into RAM and drives the flash chip directly. Bench only, with the ECU's BOOT pin grounded."
+  eyebrow={target === "tv" ? "Flash · I-Bus" : "Flash · K-line"}
+  title={target === "tv" ? "C165 Bootmode" : "C167 Bootmode"}
+  description={target === "tv"
+    ? "The C165's silicon bootstrap loader in the TV tuner module (board 37137.010). Bypasses the module's firmware: uploads a loader into RAM and drives the AM29F200 flash directly. Bench only, with the boot pad shorted."
+    : "The Infineon C167 silicon bootstrap loader. Bypasses the BMW firmware: uploads a loader into RAM and drives the flash chip directly. Bench only, with the ECU's BOOT pin grounded."}
 >
   {#snippet aside()}
     <label class="flex items-center gap-2 text-[13px] text-muted">
@@ -120,6 +205,7 @@
       <span class="font-semibold">Web Serial unavailable.</span> Bootmode needs direct serial access: use Chrome, Edge or Opera.
     </Notice>
   {:else}
+    <Segmented label="Board" bind:value={target} options={TARGETS} size="md" />
     <LineStatus tool="Bootmode" />
     <RunStatus progress={bm.progress} error={bm.lastError} busy={bm.busy} />
 
@@ -147,6 +233,7 @@
       </div>
     {/if}
 
+    {#if target === "ms4x"}
     <div class="divide-y divide-divider rounded-xl border border-divider bg-surface shadow-card">
       <Step n={1} title="Probe" description="BSL handshake and a comms test.">
         {#snippet action()}
@@ -209,5 +296,137 @@
     <p class="px-1 text-[12px] text-faint">
       Uses MiniMon with custom stubs. Flash chip: AM29F400B (512 KB, bottom boot, 11 sectors).
     </p>
+    {:else}
+    <Notice tone="info" title="Two adapters, one fresh power-up">
+      The module's bus chip blocks the C165's replies, so the header cable only sends (on the module's I-Bus pin) and a
+      second adapter receives: its RX on C165 pin 20 (TxD0) and GND, at 5 V. Before the first step: power off, short the
+      boot pad, power on. The pad must stay shorted until the first step has started; after that, release it. Later steps
+      reuse the running loader.
+    </Notice>
+
+    <div class="divide-y divide-divider rounded-xl border border-divider bg-surface shadow-card">
+      <Step n={1} title="Receive port" description="The adapter on C165 pin 20.">
+        {#snippet action()}
+          <button class={BTN} disabled={bm.busy} onclick={chooseTvRxPort}>{tv.rxLabel ? "Change port…" : "Choose port…"}</button>
+        {/snippet}
+        {#snippet result()}
+          {#if tv.rxLabel}<p class="text-[12px] text-muted">Receiving on {tv.rxLabel}{tv.running ? " · loader running" : ""}</p>{/if}
+        {/snippet}
+      </Step>
+
+      <Step n={2} title="Probe" description="Wake the module, start the loader, check the flash shows.">
+        {#snippet options()}
+          <div class={OPTS}>
+            <label class="flex items-center gap-1.5" title="AMD autoselect: writes command cycles only, no data">
+              <input type="checkbox" bind:checked={tvWithId} class="accent-accent" />
+              Read the flash chip ID
+            </label>
+          </div>
+        {/snippet}
+        {#snippet action()}
+          <button class={BTN} disabled={!connected || bm.busy || !tv.rxLabel} onclick={handleTvProbe}>Probe</button>
+        {/snippet}
+        {#snippet result()}
+          {#if tvProbeOk && tv.busState}
+            {@const st = tv.busState}
+            <p class="font-mono text-[12px] text-muted">
+              SYSCON {hex4(st.syscon)} · BUSCON0 {hex4(st.buscon0)} · flash starts {[...st.head].map((b) => b.toString(16).padStart(2, "0")).join(" ")}
+            </p>
+            {#if st.head[0] !== 0xfa}<p class="text-[12px] text-amber-700 dark:text-amber-400">⚠ The flash doesn't start with a jump: check the module before reading.</p>{/if}
+            {#if tv.flashId}
+              <p class="text-[12px] {tv.flashId.isAm29f200bb ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}">
+                {tv.flashId.isAm29f200bb
+                  ? "✓ AMD AM29F200BB: writes reach the chip"
+                  : `✗ Flash ID ${hex4(tv.flashId.manufacturer)}/${hex4(tv.flashId.device)}, not AM29F200BB: writing is blocked`}
+              </p>
+            {/if}
+          {:else if tvProbeOk === false}
+            <p class="text-[12px] text-red-600 dark:text-red-400">✗ Probe failed: power off, short the boot pad, power on, try again.</p>
+          {/if}
+        {/snippet}
+      </Step>
+
+      <Step n={3} title="Read" description="The 256 KB flash to a .bin, each block read twice. Save two reads before writing.">
+        {#snippet action()}
+          <button class={BTN} disabled={!connected || bm.busy || !tv.rxLabel} onclick={handleTvRead}>Read flash</button>
+        {/snippet}
+      </Step>
+
+      <Step n={4} title="Write" description="Erase, program and verify. Add a current read to write only the sectors that differ.">
+        {#snippet options()}
+          <FileDrop
+            accept=".bin"
+            label="Drop the 256 KB image to write"
+            hint="exactly 262,144 bytes"
+            name={tvImage?.name}
+            size={tvImage?.size}
+            onfile={(f) => setTvFile("image", f)}
+            onclear={() => setTvFile("image", null)}
+          />
+          <FileDrop
+            accept=".bin"
+            label="Optional: a read of the flash as it is now"
+            hint="only the sectors that differ get written"
+            name={tvCurrent?.name}
+            size={tvCurrent?.size}
+            onfile={(f) => setTvFile("current", f)}
+            onclear={() => setTvFile("current", null)}
+          />
+        {/snippet}
+        {#snippet action()}
+          <button
+            class={BTN_DANGER}
+            disabled={!connected || bm.busy || !tv.rxLabel || !tvImage || tvImage.size !== TV_FLASH_SIZE || (tvCurrent !== null && tvCurrent.size !== TV_FLASH_SIZE)}
+            onclick={askTvWrite}>Write flash…</button
+          >
+        {/snippet}
+        {#snippet result()}
+          {#if tvResult}
+            <p class="text-[12px] text-green-700 dark:text-green-400">
+              ✓ Wrote sector{tvResult.sectors.length === 1 ? "" : "s"} {tvResult.sectors.join(", ") || "none"}{tvResult.verified ? ", verified" : ""}
+            </p>
+          {/if}
+        {/snippet}
+      </Step>
+    </div>
+
+    <p class="px-1 text-[12px] text-faint">
+      Uses MiniMon (plain UART pair) with custom stubs in the C165's internal RAM. Flash chip: AM29F200BB (256 KB, bottom
+      boot, 7 sectors).
+    </p>
+    {/if}
   {/if}
 </ToolPage>
+
+<Dialog
+  bind:open={tvConfirm}
+  title="Write the TV module's flash"
+  description="Erases and reprograms flash in the module."
+  dismissable={!bm.busy}
+>
+  {#if tvPlan && tvPlan.length === 0}
+    <p class="text-muted">The image matches the current read: there's nothing to write.</p>
+  {:else if tvPlan}
+    <p class="text-muted">
+      This erases and rewrites sector{tvPlan.length === 1 ? "" : "s"}
+      <span class="font-mono text-foreground">{tvPlan.join(", ")}</span>
+      ({tvPlan.reduce((n, i) => n + AM29F200BB_SECTORS[i]!.size, 0) / 1024} KB) of the AM29F200, then reads them back.
+      It checks the flash chip ID first and stops before erasing anything if the chip doesn't answer.
+    </p>
+    <p class="mt-2 text-muted">
+      Keep the module powered until it finishes. If it's interrupted, the module won't start, but the boot loader still
+      works: rewrite it from your backup.
+    </p>
+    {#if bm.busy && bm.progress}
+      <p class="mt-3 text-[12px] text-faint" role="status">
+        {bm.progress.message}{bm.progress.fraction !== undefined ? ` · ${Math.round(bm.progress.fraction * 100)}%` : ""}
+      </p>
+    {/if}
+  {/if}
+  {#snippet footer()}
+    <Button variant="ghost" disabled={bm.busy} onclick={() => (tvConfirm = false)}>{tvPlan?.length ? "Cancel" : "Close"}</Button>
+    {#if tvPlan?.length}
+      <Button variant="danger" disabled={bm.busy} onclick={handleTvWrite}>{bm.busy ? "Writing…" : "Write"}</Button>
+    {/if}
+  {/snippet}
+</Dialog>
