@@ -41,6 +41,7 @@
   import TuneView from "./components/flashing/TuneView.svelte";
   import DirectmodeView from "./components/flashing/DirectmodeView.svelte";
   import BootmodeView from "./components/flashing/BootmodeView.svelte";
+  import { pendingForFlash } from "../../shared/image-handoff.svelte";
 
   /*
    * One sidebar, no nested tabs: the OEM flow's steps (Plan onwards need a picked HWNR) and the standalone tools.
@@ -132,6 +133,15 @@
 
   $effect(() => {
     followDataSource("nfs", mountNfsInstall, clearNfsInstall, (m) => (app.error = m));
+  });
+
+  /* An image handed over from Tune: open the tool it's meant for; the tool puts it in its write step. */
+  $effect(() => {
+    const img = pendingForFlash();
+    if (!img) return;
+    app.error = null;
+    app.scope = "flashing";
+    app.flashingTab = img.target === "directmode" ? "directmode" : "bootmode";
   });
 
 </script>

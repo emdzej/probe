@@ -15,6 +15,8 @@
     isWebSerialSupported,
   } from "../../lib/directmode-session.svelte";
   import { ALL_VARIANTS, getProfile, type EcuVariant, type FlashMode } from "@emdzej/probe-nfs-directmode";
+  import { Button } from "@emdzej/bimmerz-ui";
+  import { handoffFile, openInTune, takeForFlash } from "../../../../shared/image-handoff.svelte";
 
   const supported = isWebSerialSupported();
   /* Actions borrow the header cable's line on demand (no Connect button here); it goes back when the page is left. */
@@ -39,6 +41,12 @@
   let writeBaud: number = $state(38400);
   let skipVerify = $state(false);
   let writeFile: File | null = $state(null);
+  /* An image sent from Tune lands in the write step. */
+  const fromTune = takeForFlash("directmode");
+  if (fromTune) writeFile = handoffFile(fromTune);
+  let writeFromTune = $state(fromTune !== null);
+  /* The last read, kept so it can go to Tune without a round trip through the file system. */
+  let lastRead: { bytes: Uint8Array; name: string } | null = $state(null);
 
   async function handleProbe() {
     await probeEcu(forceVariant);
@@ -65,6 +73,7 @@
     a.download = `${name}_${calAvailable ? readMode : "full"}${swapBytes ? "_swapped" : ""}.bin`;
     a.click();
     URL.revokeObjectURL(url);
+    lastRead = { bytes: image, name: a.download };
   }
 
   async function handleWrite() {
@@ -150,6 +159,16 @@
         {#snippet action()}
           <button class={BTN} disabled={!connected || dm.busy} onclick={handleRead}>Read flash</button>
         {/snippet}
+        {#snippet result()}
+          {#if lastRead}
+            <div class="flex flex-wrap items-center gap-3">
+              <p class="text-[12px] text-muted">
+                Saved <span class="font-hex text-foreground">{lastRead.name}</span> ({lastRead.bytes.length.toLocaleString()} bytes)
+              </p>
+              <Button size="sm" onclick={() => lastRead && openInTune({ ...lastRead, origin: "Direct DS2 read" })}>Open in Tune</Button>
+            </div>
+          {/if}
+        {/snippet}
       </Step>
 
       <Step n={3} title="Write" description="Erase and program a .bin over DS2.">
@@ -161,9 +180,12 @@
             name={writeFile?.name}
             size={writeFile?.size}
             disabled={readOnly}
-            onfile={(f) => (writeFile = f)}
-            onclear={() => (writeFile = null)}
+            onfile={(f) => ((writeFile = f), (writeFromTune = false))}
+            onclear={() => ((writeFile = null), (writeFromTune = false))}
           />
+          {#if writeFromTune && writeFile}
+            <p class="text-[12px] text-muted">From Tune. Pick the write range and baud, then write.</p>
+          {/if}
           <div class={OPTS}>
             <Segmented label="Write range" bind:value={writeMode} options={modes} disabled={readOnly} />
             <label class="flex items-center gap-2">

@@ -1,12 +1,36 @@
 <script lang="ts">
-  import { Button } from "@emdzej/bimmerz-ui";
-  import { app } from "./lib/state.svelte";
+  import { Button, Dialog } from "@emdzej/bimmerz-ui";
+  import { app, loadBinary } from "./lib/state.svelte";
+  import { pendingForTune, takeForTune, type HandoffImage } from "../../shared/image-handoff.svelte";
+  import FlashDialog from "./components/FlashDialog.svelte";
   import FilePicker from "./components/FilePicker.svelte";
   import RawEditor from "./components/RawEditor.svelte";
   import StructuredEditor from "./components/StructuredEditor.svelte";
   import SaveButton from "./components/SaveButton.svelte";
   import XdfBar from "./components/XdfBar.svelte";
 
+
+  let flashOpen = $state(false);
+
+  /* An image handed over from Flash (a read): load it, or ask first if it would throw away unsaved edits. */
+  let incoming = $state<HandoffImage | null>(null);
+  let replaceOpen = $state(false);
+  $effect(() => {
+    if (!pendingForTune()) return;
+    const img = takeForTune();
+    if (!img) return;
+    if (app.binary && app.dirty) {
+      incoming = img;
+      replaceOpen = true;
+    } else {
+      loadBinary(img.bytes, img.name);
+    }
+  });
+  function replace(): void {
+    if (incoming) loadBinary(incoming.bytes, incoming.name);
+    incoming = null;
+    replaceOpen = false;
+  }
 
   function setView(v: typeof app.view): void {
     app.view = v;
@@ -48,8 +72,10 @@
 
     {#if app.binary}
       <SaveButton />
+      <Button size="sm" onclick={() => (flashOpen = true)} title="Write this image to an ECU or module in Flash">
+        Flash…
+      </Button>
       <Button size="sm"
-       
         onclick={() => setView("picker")}
         title="Load a different binary"
       >
@@ -71,3 +97,20 @@
     {/if}
   </main>
 </div>
+
+<FlashDialog bind:open={flashOpen} />
+
+<Dialog
+  bind:open={replaceOpen}
+  title="Replace the image in Tune?"
+  description="{app.filename} has changes you haven't saved."
+>
+  <p class="text-muted">
+    Opening <span class="font-hex text-foreground">{incoming?.name}</span> from {incoming?.origin ?? "Flash"} replaces it,
+    and the changes are lost. Save first to keep them.
+  </p>
+  {#snippet footer()}
+    <Button variant="ghost" onclick={() => { incoming = null; replaceOpen = false; }}>Keep the current image</Button>
+    <Button variant="danger" onclick={replace}>Replace</Button>
+  {/snippet}
+</Dialog>

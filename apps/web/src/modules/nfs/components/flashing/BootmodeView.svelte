@@ -25,6 +25,7 @@
     verifyMs4xChecksums,
     rewriteMs4xChecksums,
   } from "@emdzej/probe-nfs-flash-data";
+  import { handoffFile, openInTune, takeForFlash } from "../../../../shared/image-handoff.svelte";
 
   const AM29F400B_TOTAL_BYTES = 0x80000;
 
@@ -80,7 +81,10 @@
 
   async function handleTvRead() {
     const image = await readTvModuleFlash(baudRate);
-    if (image) download(image, `tv-module_${Date.now()}.bin`);
+    if (!image) return;
+    const name = `tv-module_${Date.now()}.bin`;
+    download(image, name);
+    lastTvRead = { bytes: image, name };
   }
 
   async function tvFiles(): Promise<{ image: Uint8Array; current?: Uint8Array } | null> {
@@ -112,8 +116,10 @@
   }
 
   function setTvFile(which: "image" | "current", file: File | null): void {
-    if (which === "image") tvImage = file;
-    else tvCurrent = file;
+    if (which === "image") {
+      tvImage = file;
+      fromTune = null;
+    } else tvCurrent = file;
     tvResult = null;
     const bad = file && file.size !== TV_FLASH_SIZE;
     bm.lastError = bad ? `${file!.name} is ${file!.size.toLocaleString()} bytes; a TV module image is exactly ${TV_FLASH_SIZE.toLocaleString()} (256 KB)` : null;
@@ -142,6 +148,7 @@
     a.download = `bootmode_${Date.now()}.bin`;
     a.click();
     URL.revokeObjectURL(url);
+    lastRead = { bytes: image, name: a.download };
   }
 
   async function handleWrite() {
@@ -171,12 +178,42 @@
   function setWriteFile(file: File | null): void {
     writeFile = file;
     writeVerified = null;
+    fromTune = null;
     bm.lastError =
       file && file.size !== AM29F400B_TOTAL_BYTES
         ? `${file.name} is ${file.size.toLocaleString()} bytes; a bootmode image must be exactly ${AM29F400B_TOTAL_BYTES.toLocaleString()} (512 KB)`
         : null;
   }
+
+  /* The last read of each board, kept so it can go to Tune directly. */
+  let lastRead: { bytes: Uint8Array; name: string } | null = $state(null);
+  let lastTvRead: { bytes: Uint8Array; name: string } | null = $state(null);
+
+  /* An image sent from Tune lands in the matching board's write step. */
+  let fromTune: "ms4x" | "tv" | null = $state(null);
+  const tuneMs4x = takeForFlash("bootmode-ms4x");
+  const tuneTv = takeForFlash("bootmode-tv");
+  if (tuneMs4x) {
+    target = "ms4x";
+    setWriteFile(handoffFile(tuneMs4x));
+    fromTune = "ms4x";
+  } else if (tuneTv) {
+    target = "tv";
+    setTvFile("image", handoffFile(tuneTv));
+    fromTune = "tv";
+  }
 </script>
+
+{#snippet readResult(read: { bytes: Uint8Array; name: string } | null, origin: string)}
+  {#if read}
+    <div class="flex flex-wrap items-center gap-3">
+      <p class="text-[12px] text-muted">
+        Saved <span class="font-hex text-foreground">{read.name}</span> ({read.bytes.length.toLocaleString()} bytes)
+      </p>
+      <Button size="sm" onclick={() => openInTune({ ...read, origin })}>Open in Tune</Button>
+    </div>
+  {/if}
+{/snippet}
 
 <ToolPage
   eyebrow={target === "tv" ? "Flash · I-Bus" : "Flash · K-line"}
@@ -252,6 +289,7 @@
         {#snippet action()}
           <button class={BTN} disabled={!connected || bm.busy} onclick={handleRead}>Read flash</button>
         {/snippet}
+        {#snippet result()}{@render readResult(lastRead, "Bootmode read")}{/snippet}
       </Step>
 
       <Step n={3} title="Write" description="Erase and write a 512 KB image.">
@@ -265,6 +303,9 @@
             onfile={setWriteFile}
             onclear={() => setWriteFile(null)}
           />
+          {#if fromTune === "ms4x" && writeFile}
+            <p class="text-[12px] text-muted">From Tune. Probe first, then write.</p>
+          {/if}
           <div class={OPTS}>
             <label class="flex items-center gap-1.5">
               <input type="checkbox" bind:checked={calculateChecksum} class="accent-accent" />
@@ -350,6 +391,7 @@
         {#snippet action()}
           <button class={BTN} disabled={!connected || bm.busy || !tv.rxLabel} onclick={handleTvRead}>Read flash</button>
         {/snippet}
+        {#snippet result()}{@render readResult(lastTvRead, "TV module read")}{/snippet}
       </Step>
 
       <Step n={4} title="Write" description="Erase, program and verify. Add a current read to write only the sectors that differ.">
@@ -363,6 +405,9 @@
             onfile={(f) => setTvFile("image", f)}
             onclear={() => setTvFile("image", null)}
           />
+          {#if fromTune === "tv" && tvImage}
+            <p class="text-[12px] text-muted">From Tune. Add a current read below to write only the sectors that differ.</p>
+          {/if}
           <FileDrop
             accept=".bin"
             label="Optional: a read of the flash as it is now"
