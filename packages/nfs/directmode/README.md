@@ -117,9 +117,11 @@ BIN with the program region unchanged from the original.
 
 If a third-party-authored BIN has modified checksums or CRC tables
 that the ECU validates on boot, pair this with the
-`--calculate-checksum` flag on the CLI (or call `verifyMs4xChecksums`
-+ `rewriteMs4xChecksums` from `@emdzej/probe-nfs-flash-data`) to recompute
-them before flashing.
+`--calculate-checksum` flag on the CLI, or call `prepareMs4xChecksums`
+from `@emdzej/probe-nfs-flash-data`, which rewrites, re-verifies and throws
+if the image still isn't valid. In the web app, Flash's write step checks
+MS42/MS43 images when you pick them and corrects the checksums before
+writing (on by default).
 
 ## Status
 

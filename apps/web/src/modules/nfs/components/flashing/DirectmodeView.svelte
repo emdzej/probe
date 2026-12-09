@@ -4,6 +4,8 @@
   import ToolPage from "./ToolPage.svelte";
   import Step from "./Step.svelte";
   import RunStatus from "./RunStatus.svelte";
+  import ChecksumCheck from "./ChecksumCheck.svelte";
+  import { correctChecksumsForWrite } from "../../lib/ms4x-checksum-step";
   import { FileDrop, Segmented, Notice } from "@emdzej/bimmerz-ui";
     import { BTN, BTN_DANGER, OPTS, SELECT } from "./styles";
   import {
@@ -41,6 +43,10 @@
   let writeBaud: number = $state(38400);
   let skipVerify = $state(false);
   let writeFile: File | null = $state(null);
+  /* MS42/MS43 checksums: corrected before writing when they don't match (ChecksumCheck shows the state). */
+  let fixChecksums = $state(true);
+  let checksumsNeedFix = $state(false);
+  let checksumNote: string | null = $state(null);
   /* An image sent from Tune lands in the write step. */
   const fromTune = takeForFlash("directmode");
   if (fromTune) writeFile = handoffFile(fromTune);
@@ -79,6 +85,15 @@
   async function handleWrite() {
     if (!writeFile) return;
     const buf = new Uint8Array(await writeFile.arrayBuffer());
+    checksumNote = null;
+    if (checksumsNeedFix && fixChecksums) {
+      try {
+        checksumNote = correctChecksumsForWrite(buf);
+      } catch (err) {
+        dm.lastError = `Checksums couldn't be corrected, nothing was written: ${(err as Error).message}`;
+        return;
+      }
+    }
     await writeEcuFlash(buf, writeMode, { skipVerify, writeBaud, forceVariant });
   }
 
@@ -180,9 +195,10 @@
             name={writeFile?.name}
             size={writeFile?.size}
             disabled={readOnly}
-            onfile={(f) => ((writeFile = f), (writeFromTune = false))}
-            onclear={() => ((writeFile = null), (writeFromTune = false))}
+            onfile={(f) => ((writeFile = f), (writeFromTune = false), (checksumNote = null))}
+            onclear={() => ((writeFile = null), (writeFromTune = false), (checksumNote = null))}
           />
+          <ChecksumCheck file={writeFile} bind:fix={fixChecksums} bind:needsFix={checksumsNeedFix} />
           {#if writeFromTune && writeFile}
             <p class="text-[12px] text-muted">From Tune. Pick the write range and baud, then write.</p>
           {/if}
@@ -204,6 +220,9 @@
           <button class={BTN_DANGER} disabled={!connected || dm.busy || !writeFile || readOnly} onclick={handleWrite}>
             Write flash
           </button>
+        {/snippet}
+        {#snippet result()}
+          {#if checksumNote}<p class="text-[12px] text-muted">{checksumNote}</p>{/if}
         {/snippet}
       </Step>
     </div>

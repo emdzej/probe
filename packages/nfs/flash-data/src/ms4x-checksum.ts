@@ -984,3 +984,45 @@ export function rewriteChecksums(
 
   return verifyChecksums(buf, { variant });
 }
+
+// ── pre-flash preparation ───────────────────────────────────────────
+
+export interface PrepareChecksumsResult {
+  variant: EcuVariant;
+  /** Report on the image as handed in. */
+  before: ChecksumReport;
+  /** Report after the rewrite (equals `before` when nothing was rewritten). */
+  after: ChecksumReport;
+  /** True when at least one stored checksum was changed. */
+  rewritten: boolean;
+  /** Names of the checksums whose stored value changed. */
+  changed: ChecksumName[];
+}
+
+/**
+ * Make an MS42/MS43 image flash-ready: verify, rewrite in place if any
+ * checksum is stale, then verify again. Throws when the image is not an
+ * MS42/MS43 BIN or when a checksum is still invalid after the rewrite, so
+ * callers can abort the flash instead of writing an image that won't start.
+ */
+export function prepareChecksums(
+  buf: Uint8Array,
+  options: VerifyChecksumsOptions = {},
+): PrepareChecksumsResult {
+  const before = verifyChecksums(buf, options);
+  if (before.allValid) {
+    return { variant: before.variant, before, after: before, rewritten: false, changed: [] };
+  }
+  const after = rewriteChecksums(buf, options);
+  if (!after.allValid) {
+    const bad = after.results.filter((r) => r.supported && !r.match).map((r) => r.name);
+    throw new Error(`checksums still invalid after rewrite: ${bad.join(', ')}`);
+  }
+  const changed = after.results
+    .filter((r) => {
+      const b = before.results.find((x) => x.name === r.name);
+      return r.supported && b !== undefined && b.stored !== r.stored;
+    })
+    .map((r) => r.name);
+  return { variant: after.variant, before, after, rewritten: changed.length > 0, changed };
+}

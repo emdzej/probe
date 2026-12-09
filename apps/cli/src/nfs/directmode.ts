@@ -11,6 +11,7 @@
  * user's `~/.config/ediabasx/config.json` (kdcan interface).
  */
 import chalk from 'chalk';
+import { recalcChecksumsBeforeFlash } from './flash-checksum.js';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -28,10 +29,6 @@ import {
   type FlashMode,
 } from '@emdzej/probe-nfs-directmode';
 import { NodeDirectModeTransport } from '@emdzej/probe-nfs-directmode/node';
-import {
-  verifyMs4xChecksums,
-  rewriteMs4xChecksums,
-} from '@emdzej/probe-nfs-flash-data';
 
 type ForceVariant = EcuVariant | undefined;
 
@@ -182,33 +179,7 @@ export async function runDirectmodeWrite(opts: DirectModeWriteOpts): Promise<num
     return 2;
   }
 
-  if (opts.calculateChecksum) {
-    try {
-      const pre = verifyMs4xChecksums(image);
-      if (!opts.json) {
-        process.stderr.write(chalk.dim(`checksum precheck — variant ${pre.variant}\n`));
-        for (const r of pre.results) {
-          if (!r.supported) continue;
-          const status = r.match ? chalk.green('match') : chalk.yellow('rewrite needed');
-          process.stderr.write(
-            chalk.dim(
-              `  ${r.name.padEnd(14)} ${status} (stored 0x${r.stored.toString(16).padStart(4, '0').toUpperCase()})\n`,
-            ),
-          );
-        }
-      }
-      if (!pre.allValid) {
-        rewriteMs4xChecksums(image);
-        if (!opts.json) process.stderr.write(chalk.dim(`  → recomputed CRC-16s before flashing\n`));
-      }
-    } catch (err) {
-      if (!opts.json) {
-        process.stderr.write(
-          chalk.yellow(`(checksum precheck skipped: ${(err as Error).message})\n`),
-        );
-      }
-    }
-  }
+  if (opts.calculateChecksum && !recalcChecksumsBeforeFlash(image, opts.json)) return 2;
 
   const onProgress = makeProgressPrinter(opts.json);
   let iface: NodeDirectModeTransport | null = null;

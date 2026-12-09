@@ -21,10 +21,8 @@
     readTvModuleFlash,
     writeTvModuleFlash,
   } from "../../lib/bootmode-session.svelte";
-  import {
-    verifyMs4xChecksums,
-    rewriteMs4xChecksums,
-  } from "@emdzej/probe-nfs-flash-data";
+  import ChecksumCheck from "./ChecksumCheck.svelte";
+  import { correctChecksumsForWrite } from "../../lib/ms4x-checksum-step";
   import { handoffFile, openInTune, takeForFlash } from "../../../../shared/image-handoff.svelte";
 
   const AM29F400B_TOTAL_BYTES = 0x80000;
@@ -36,7 +34,10 @@
 
   let baudRate: number = $state(19200);
   let skipVerify = $state(false);
-  let calculateChecksum = $state(false);
+  /* MS42/MS43 checksums: corrected before writing when they don't match (ChecksumCheck shows the state). */
+  let fixChecksums = $state(true);
+  let checksumsNeedFix = $state(false);
+  let checksumNote: string | null = $state(null);
   let writeFile: File | null = $state(null);
   let probeSuccess: boolean | null = $state(null);
   let writeVerified: boolean | null = $state(null);
@@ -160,13 +161,12 @@
       return;
     }
 
-    // Optional MS42/MS43 CRC-16 recompute before flashing.
-    if (calculateChecksum) {
+    checksumNote = null;
+    if (checksumsNeedFix && fixChecksums) {
       try {
-        const pre = verifyMs4xChecksums(buf);
-        if (!pre.allValid) rewriteMs4xChecksums(buf);
+        checksumNote = correctChecksumsForWrite(buf);
       } catch (err) {
-        bm.lastError = `--calculate-checksum failed: ${(err as Error).message}`;
+        bm.lastError = `Checksums couldn't be corrected, nothing was written: ${(err as Error).message}`;
         return;
       }
     }
@@ -178,6 +178,7 @@
   function setWriteFile(file: File | null): void {
     writeFile = file;
     writeVerified = null;
+    checksumNote = null;
     fromTune = null;
     bm.lastError =
       file && file.size !== AM29F400B_TOTAL_BYTES
@@ -306,11 +307,8 @@
           {#if fromTune === "ms4x" && writeFile}
             <p class="text-[12px] text-muted">From Tune. Probe first, then write.</p>
           {/if}
+          <ChecksumCheck file={writeFile} bind:fix={fixChecksums} bind:needsFix={checksumsNeedFix} />
           <div class={OPTS}>
-            <label class="flex items-center gap-1.5">
-              <input type="checkbox" bind:checked={calculateChecksum} class="accent-accent" />
-              Recompute MS4x CRC-16 first
-            </label>
             <label class="flex items-center gap-1.5">
               <input type="checkbox" bind:checked={skipVerify} class="accent-accent" />
               Skip readback verify
@@ -325,6 +323,7 @@
           >
         {/snippet}
         {#snippet result()}
+          {#if checksumNote}<p class="text-[12px] text-muted">{checksumNote}</p>{/if}
           {#if writeVerified === true}
             <p class="text-[12px] text-green-700 dark:text-green-400">✓ Flash complete, verified</p>
           {:else if writeVerified === false}

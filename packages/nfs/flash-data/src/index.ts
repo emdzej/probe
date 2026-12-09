@@ -32,6 +32,7 @@ export {
   detectVariant,
   verifyChecksums as verifyMs4xChecksums,
   rewriteChecksums as rewriteMs4xChecksums,
+  prepareChecksums as prepareMs4xChecksums,
   EXPECTED_FILE_LENGTH as MS4X_EXPECTED_FILE_LENGTH,
   type EcuVariant as Ms4xEcuVariant,
   type ChecksumResult as Ms4xChecksumResult,
@@ -40,6 +41,7 @@ export {
   type ChecksumKind as Ms4xChecksumKind,
   type ChecksumRange as Ms4xChecksumRange,
   type VerifyChecksumsOptions as Ms4xVerifyChecksumsOptions,
+  type PrepareChecksumsResult as Ms4xPrepareChecksumsResult,
 } from './ms4x-checksum.js';
 
 export {

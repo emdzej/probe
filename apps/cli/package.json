@@ -1,6 +1,6 @@
 {
   "name": "@emdzej/probe-cli",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "type": "module",
   "description": "probe: one CLI for BEST/2 (ediabas), INPA (inpa), NCS-Expert (ncs) and NFS flashing (nfs).",
   "license": "AGPL-3.0-only",

@@ -7,7 +7,7 @@
   import { Button, Checkbox, Dialog, Notice, Segmented } from "@emdzej/bimmerz-ui";
   import {
     detectVariant,
-    rewriteMs4xChecksums,
+    prepareMs4xChecksums,
     verifyMs4xChecksums,
     MS4X_EXPECTED_FILE_LENGTH,
     type Ms4xChecksumReport,
@@ -55,12 +55,14 @@
 
   let target = $state<FlashTarget>("directmode");
   let fixChecksums = $state(true);
+  let fixError: string | null = $state(null);
 
   /* Default to the tool the image fits when the dialog opens. */
   $effect(() => {
     if (!open) return;
     target = isTvSize ? "bootmode-tv" : "directmode";
     fixChecksums = true;
+    fixError = null;
   });
 
   const DESCRIBE: Record<FlashTarget, string> = {
@@ -74,7 +76,12 @@
     if (checksumsBad && fixChecksums && target !== "bootmode-tv") {
       // Correct them in Tune's own copy, so what you flash is what you see (and can save).
       const fixed = app.binary.slice();
-      rewriteMs4xChecksums(fixed);
+      try {
+        prepareMs4xChecksums(fixed); // rewrites, re-verifies, throws if still wrong
+      } catch (err) {
+        fixError = err instanceof Error ? err.message : String(err);
+        return;
+      }
       writeBytes(0, fixed);
     }
     open = false;
@@ -107,6 +114,9 @@
         <Checkbox bind:checked={fixChecksums} class="mt-3" hint="Updates the checksums in this image, here in Tune too.">
           Correct the checksums first
         </Checkbox>
+        {#if fixError}
+          <Notice tone="error" title="Couldn't correct the checksums" class="mt-3">{fixError}</Notice>
+        {/if}
       {/if}
     </div>
   {/if}

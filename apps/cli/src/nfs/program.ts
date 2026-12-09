@@ -297,7 +297,7 @@ bootmode
   .option('--bsl-id <hex>', 'expected BSL ID (default C167CR=0xC5)', parseHexByte, DEFAULT_BSL_ID)
   .option('--loader-delay <ms>', 'inter-byte delay during loader upload', (v) => Number.parseInt(v, 10), 0)
   .option('--skip-verify', 'skip the post-write readback verification', false)
-  .option('--calculate-checksum', 'recompute MS42/MS43 CRC-16 checksums before flashing', false)
+  .option('--calculate-checksum', 'recompute and re-verify all MS42/MS43 checksums before flashing (aborts if they cannot be made valid)', false)
   .option('--alt', 'use alternative bootmode blob (monolithic flash driver, different protocol)', false)
   .option('--json', 'machine-readable output', false)
   .action(async (opts: BootmodeWriteOpts) => {
@@ -448,7 +448,7 @@ directmode
   .option('--nonce <n>', 'SEED/KEY nonce (1..23, default 7)', (v) => Number.parseInt(v, 10), 7)
   .option('--write-baud <rate>', 'K-line baud during write (9600 | 19200 | 38400 | 62500 | 125000; default 38400)', parseBaud, 38400)
   .option('--skip-verify', 'skip post-write readback verification', false)
-  .option('--calculate-checksum', 'recompute MS42/MS43 CRC-16 checksums before flashing', false)
+  .option('--calculate-checksum', 'recompute and re-verify all MS42/MS43 checksums before flashing (aborts if they cannot be made valid)', false)
   .option('--json', 'machine-readable output', false)
   .action(async (opts: DirectmodeWriteOpts) => {
     const code = await runDirectmodeWrite({

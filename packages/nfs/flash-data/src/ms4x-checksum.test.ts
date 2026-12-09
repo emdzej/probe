@@ -6,6 +6,7 @@ import {
   detectVariant,
   verifyChecksums,
   rewriteChecksums,
+  prepareChecksums,
   EXPECTED_FILE_LENGTH,
 } from './ms4x-checksum.js';
 
@@ -350,6 +351,30 @@ describe('verifyChecksums — MS43', () => {
     const report = verifyChecksums(buf);
     const calAdd = report.results.find((r) => r.name === 'Calibration (add)')!;
     expect(calAdd.match).toBe(true);
+  });
+  it('prepareChecksums leaves a valid image untouched', () => {
+    const buf = plantMs43Header();
+    const copy = Buffer.from(buf);
+    const r = prepareChecksums(buf);
+    expect(r.rewritten).toBe(false);
+    expect(r.changed).toEqual([]);
+    expect(r.after.allValid).toBe(true);
+    expect(buf.equals(copy)).toBe(true);
+  });
+
+  it('prepareChecksums rewrites a tuned image and reports what changed', () => {
+    const buf = plantMs43Header();
+    buf[0x70500] ^= 0xff; // a calibration edit
+    const r = prepareChecksums(buf);
+    expect(r.before.allValid).toBe(false);
+    expect(r.after.allValid).toBe(true);
+    expect(r.rewritten).toBe(true);
+    expect(r.changed).toContain('Calibration');
+    expect(verifyChecksums(buf).allValid).toBe(true);
+  });
+
+  it('prepareChecksums throws on a BIN that is not MS42/MS43', () => {
+    expect(() => prepareChecksums(newBlankFw())).toThrow(/MS42\/MS43 variant/);
   });
 });
 

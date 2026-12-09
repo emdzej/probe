@@ -12,6 +12,7 @@
  * §7 for the full procedure.
  */
 import chalk from 'chalk';
+import { recalcChecksumsBeforeFlash } from './flash-checksum.js';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -32,10 +33,6 @@ import {
   createNodeBundleLoader,
   verifyBundleIntegrity,
 } from '@emdzej/probe-nfs-bootmode/node';
-import {
-  verifyMs4xChecksums,
-  rewriteMs4xChecksums,
-} from '@emdzej/probe-nfs-flash-data';
 
 export interface BootmodeBaseOptions {
   device: string;
@@ -155,33 +152,7 @@ export async function runBootmodeWrite(opts: BootmodeWriteOptions): Promise<numb
     return 2;
   }
 
-  if (opts.calculateChecksum) {
-    let pre;
-    try {
-      pre = verifyMs4xChecksums(image);
-    } catch (err) {
-      process.stderr.write(
-        chalk.red(`error: --calculate-checksum requires an MS42/MS43 BIN: ${(err as Error).message}\n`),
-      );
-      return 2;
-    }
-    if (!opts.json) {
-      process.stderr.write(chalk.dim(`checksum precheck — variant ${pre.variant}\n`));
-      for (const r of pre.results) {
-        if (!r.supported) continue;
-        const status = r.match ? chalk.green('match') : chalk.yellow('rewrite needed');
-        process.stderr.write(
-          chalk.dim(`  ${r.name.padEnd(14)} ${status} (stored 0x${r.stored.toString(16).padStart(4, '0').toUpperCase()})\n`),
-        );
-      }
-    }
-    if (!pre.allValid) {
-      rewriteMs4xChecksums(image);
-      if (!opts.json) {
-        process.stderr.write(chalk.dim(`  → recomputed CRC-16s before flashing\n`));
-      }
-    }
-  }
+  if (opts.calculateChecksum && !recalcChecksumsBeforeFlash(image, opts.json)) return 2;
 
   const onProgress = makeProgressPrinter(opts.json);
   let opened: OpenedBootmode | undefined;
