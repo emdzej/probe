@@ -12,6 +12,8 @@
  *   easier to scan inline.
  * - `edits` keys preserve insertion order. Callers control the order
  *   they pass in; we don't sort.
+ * - Custom block / FSW `address` values are written in hex (`0x120`), and
+ *   each custom FSW's PSWs one per line in flow style.
  * - Two-space indent. LF line endings (writers can re-encode if
  *   they need CRLF).
  */
@@ -42,6 +44,20 @@ export function serializePatch(patch: PatchFile): string {
             }
             if (mKey === 'coding_indexes' && isSeq(mItem.value)) {
               mItem.value.flow = true;
+            }
+            if ((mKey === 'custom_blocks' || mKey === 'custom_fsws') && isSeq(mItem.value)) {
+              for (const entry of mItem.value.items) {
+                if (!isMap(entry)) continue;
+                for (const field of entry.items) {
+                  // Addresses read better in hex: `address: 0x120`.
+                  if (isScalar(field.key) && field.key.value === 'address' && isScalar(field.value)) {
+                    (field.value as Scalar).format = 'HEX';
+                  }
+                  if (isScalar(field.key) && field.key.value === 'psws' && isSeq(field.value)) {
+                    for (const psw of field.value.items) if (isMap(psw)) psw.flow = true;
+                  }
+                }
+              }
             }
           }
         }

@@ -85,11 +85,23 @@ buildFunctionList(daten, {
   // Mirror NCS Dummy's OptionListReader scoping — skip rows inside INDIVID_S blocks.
   // The default (false) includes everything; flip to true if you want group-only items.
   skipIndividualBlocks: false,
+  // Definitions the factory CABD doesn't have, usually from a patch
+  // (`extractCustomOverlay` in @emdzej/probe-ncs-patches). Merged in this order.
+  customBlocks: [],  // new CODIERDATENBLOCKs: { address, length, description }
+  customFsws: [],    // new FSWs: { keyword, address, length, mask?, parameters, description? }
+  customPsws: [],    // new PSWs under an existing FSW: { fswKeyword, pswKeyword, data }
 });
 ```
 
 If you pass `keywords`, `fswKeyword` / `pswKeyword` are populated. Otherwise they're `''`
 and the consumer can resolve names later (or display raw numeric IDs).
+
+Custom items carry `custom: true` (FSWs and groups) and an optional `description`; their
+ids start at `CUSTOM_FSW_ID_BASE` / `CUSTOM_PSW_ID_BASE` (`0xF000`). The builder throws a
+`FunctionListError` for a custom FSW outside every coding block, one whose masked bits
+overlap another FSW, a block overlapping a factory block, a wrong data or mask length, a
+duplicate keyword, and for custom blocks or FSWs on a word-organised SG. The list keeps
+the blocks and FSWs it merged in `customBlocks` / `customFsws`.
 
 ## Cross-block adjacency
 

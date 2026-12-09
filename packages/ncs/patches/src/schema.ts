@@ -57,6 +57,62 @@ export const CustomPswSchema = z.object({
 
 export type CustomPsw = z.infer<typeof CustomPswSchema>;
 
+/** Hex byte string: `"5A 3C"`, `"5A3C"`. */
+const HexBytes = z
+  .string()
+  .min(2)
+  .regex(/^[0-9A-Fa-f\s]+$/, 'must be a hex string')
+  .refine((s) => s.replace(/\s+/g, '').length % 2 === 0, 'must have an even number of hex digits');
+
+/** A netto byte address: a YAML integer (`0x120` parses as one) or a `"0x120"` string. */
+const Address = z.union([
+  z.number().int().nonnegative(),
+  z
+    .string()
+    .regex(/^0x[0-9A-Fa-f]+$/, 'address must be an integer or a "0x…" string')
+    .transform((s) => Number.parseInt(s, 16)),
+]);
+
+/**
+ * A new coding block (`CODIERDATENBLOCK`) the patch adds, so the coding job
+ * reads and writes bytes the factory CABD doesn't cover. Byte-organised SGs
+ * only; must not overlap a factory block.
+ */
+export const CustomBlockSchema = z.object({
+  address: Address,
+  length: z.number().int().positive(),
+  description: z.string().min(1),
+});
+
+export type CustomBlock = z.infer<typeof CustomBlockSchema>;
+
+/** One PSW of a custom FSW. */
+export const CustomFswPswSchema = z.object({
+  keyword: z.string().min(1),
+  /** Bytes written at the FSW's slot. Length must equal the FSW's length. */
+  data: HexBytes,
+  description: z.string().optional(),
+});
+
+/**
+ * A whole new FSW the patch adds: a slot the factory CABD doesn't declare,
+ * with its own PSWs. Must sit inside a coding block (factory, or one of
+ * `custom_blocks`) and must not overlap another FSW's masked bits.
+ */
+export const CustomFswSchema = z.object({
+  /** FSW keyword. Must not collide with a factory FSW. */
+  keyword: z.string().min(1),
+  address: Address,
+  /** Byte count. Defaults to the length of the first PSW's data. */
+  length: z.number().int().positive().optional(),
+  /** Mask bytes as hex, one per byte. Defaults to all `FF`. */
+  mask: HexBytes.optional(),
+  description: z.string().optional(),
+  psws: z.array(CustomFswPswSchema).min(1),
+});
+
+export type CustomFsw = z.infer<typeof CustomFswSchema>;
+
 /** Module-level patch entry — one block of edits scoped to a single SG. */
 export const ModulePatchSchema = z.object({
   /** SGFAM short name (LCM, GM5, KOMBI, …). Matched against `app.selectedModule.umrsg`. */
@@ -81,6 +137,18 @@ export const ModulePatchSchema = z.object({
    * self-describes — no separate overlay file to keep in sync.
    */
   custom_psws: z.array(CustomPswSchema).optional(),
+
+  /**
+   * New coding blocks the patch adds. Registered into the FunctionList at
+   * apply time, before `custom_fsws`.
+   */
+  custom_blocks: z.array(CustomBlockSchema).optional(),
+
+  /**
+   * Whole new FSWs, with their PSWs. Referenceable in `edits` like factory
+   * FSWs once registered.
+   */
+  custom_fsws: z.array(CustomFswSchema).optional(),
 
   /**
    * Pre-write assertions. Each key is an FSW keyword, value is the PSW keyword

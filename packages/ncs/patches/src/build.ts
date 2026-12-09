@@ -70,7 +70,31 @@ export function mergeModulePatch(
           coding_indexes: next.coding_indexes ?? prev.coding_indexes,
           description: next.description ?? prev.description,
           require_current: next.require_current ?? prev.require_current,
+          ...mergeList('custom_blocks', prev, next, (b) => String(b.address)),
+          ...mergeList('custom_fsws', prev, next, (f) => f.keyword),
+          ...mergeList('custom_psws', prev, next, (p) => `${p.fsw}/${p.keyword}`),
           edits: { ...prev.edits, ...next.edits },
         };
   return { ...patch, modules };
+}
+
+type CustomKey = 'custom_blocks' | 'custom_fsws' | 'custom_psws';
+
+/**
+ * Union one of the custom-definition lists of two module blocks, the new
+ * block's entry winning on the same key. Returns `{}` when neither has any,
+ * so the merged block carries no empty list.
+ */
+function mergeList<K extends CustomKey>(
+  key: K,
+  prev: ModulePatch,
+  next: ModulePatch,
+  id: (e: NonNullable<ModulePatch[K]>[number]) => string,
+): Partial<Pick<ModulePatch, K>> {
+  type Entry = NonNullable<ModulePatch[K]>[number];
+  const a = (prev[key] ?? []) as Entry[];
+  const b = (next[key] ?? []) as Entry[];
+  if (a.length + b.length === 0) return {};
+  const taken = new Set(b.map(id));
+  return { [key]: [...a.filter((e) => !taken.has(id(e))), ...b] } as Partial<Pick<ModulePatch, K>>;
 }

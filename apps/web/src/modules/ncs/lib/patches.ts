@@ -21,12 +21,19 @@
  *   coding-index check works against the user-visible label.
  */
 
-import type { FunctionList } from "@emdzej/probe-ncs-function-list";
+import type {
+  CustomBlockOverlayEntry,
+  CustomFswOverlayEntry,
+  FunctionList,
+} from "@emdzej/probe-ncs-function-list";
 import { buildFunctionList, decodeCurrentPsw } from "@emdzej/probe-ncs-function-list";
 import type { Chassis } from "@emdzej/probe-ncs-chassis";
 import {
   checkRequireCurrent,
+  extractCustomOverlay,
   extractCustomPsws,
+  fromBlockEntry,
+  fromFswEntry,
   mergeModulePatch,
   modulesForCurrent,
   resolveModulePatch,
@@ -109,6 +116,12 @@ export function buildModulePatch(inputs: BuildPatchInputs): ModulePatch {
     // typed-shape Zod inferred from `.array(...)`.
     out.custom_psws = [...inputs.customPsws];
   }
+  // Custom blocks/FSWs a patch registered stay in the saved patch, so the
+  // edits that reference them still resolve for the recipient.
+  const blocks = inputs.functionList.customBlocks ?? [];
+  const fsws = inputs.functionList.customFsws ?? [];
+  if (blocks.length > 0) out.custom_blocks = blocks.map(fromBlockEntry);
+  if (fsws.length > 0) out.custom_fsws = fsws.map(fromFswEntry);
   if (inputs.seed.pinCodingIndex) {
     out.coding_indexes = [formatCodingIndex(inputs.codingIndex)];
   }
@@ -266,6 +279,10 @@ export interface RebuildFunctionListResult {
   list: FunctionList;
   /** Number of custom PSWs the patch contributed to this module. */
   customPswCount: number;
+  /** Number of custom coding blocks the patch contributed. */
+  customBlockCount: number;
+  /** Number of custom FSWs the patch contributed. */
+  customFswCount: number;
 }
 
 /**
@@ -284,14 +301,32 @@ export interface RebuildFunctionListResult {
 export async function rebuildFunctionListWithPatch(
   inputs: RebuildFunctionListInputs,
 ): Promise<RebuildFunctionListResult> {
-  const customPsws = extractCustomPsws(inputs.patch).get(inputs.umrsg) ?? [];
+  const overlay = extractCustomOverlay(inputs.patch).get(inputs.umrsg);
   const list = await rebuildFunctionListCore({
     chassis: inputs.chassis,
     physicalModuleName: inputs.physicalModuleName,
     codingIndex: inputs.codingIndex,
-    customPsws,
+    customPsws: overlay?.customPsws ?? [],
+    customBlocks: overlay?.customBlocks ?? [],
+    customFsws: overlay?.customFsws ?? [],
   });
-  return { list, customPswCount: customPsws.length };
+  return {
+    list,
+    customPswCount: overlay?.customPsws.length ?? 0,
+    customBlockCount: overlay?.customBlocks.length ?? 0,
+    customFswCount: overlay?.customFsws.length ?? 0,
+  };
+}
+
+/** "Registered 1 custom block, 7 custom FSWs from this patch." — or `null` when none. */
+export function describeRegisteredOverlay(r: RebuildFunctionListResult): string | null {
+  const parts: string[] = [];
+  const n = (count: number, what: string) =>
+    count > 0 && parts.push(`${count} custom ${what}${count === 1 ? "" : "s"}`);
+  n(r.customBlockCount, "block");
+  n(r.customFswCount, "FSW");
+  n(r.customPswCount, "PSW");
+  return parts.length > 0 ? `Registered ${parts.join(", ")} from this patch.` : null;
 }
 
 /**
@@ -309,6 +344,11 @@ export async function rebuildFunctionListWithDraft(inputs: {
   physicalModuleName: string;
   codingIndex: number;
   customPsws: readonly CustomPsw[];
+  /**
+   * The list being replaced. Its custom blocks/FSWs (from an applied patch)
+   * are carried over, so adding a session PSW doesn't drop them.
+   */
+  current?: FunctionList | null;
 }): Promise<FunctionList> {
   // Wrap the draft into a synthetic single-module patch so the same
   // hex-string → Uint8Array conversion that `extractCustomPsws` does
@@ -332,6 +372,8 @@ export async function rebuildFunctionListWithDraft(inputs: {
     physicalModuleName: inputs.physicalModuleName,
     codingIndex: inputs.codingIndex,
     customPsws: overlay,
+    customBlocks: inputs.current?.customBlocks ?? [],
+    customFsws: inputs.current?.customFsws ?? [],
   });
 }
 
@@ -341,6 +383,8 @@ async function rebuildFunctionListCore(inputs: {
   physicalModuleName: string;
   codingIndex: number;
   customPsws: ReadonlyArray<{ fswKeyword: string; pswKeyword: string; data: Uint8Array }>;
+  customBlocks?: readonly CustomBlockOverlayEntry[];
+  customFsws?: readonly CustomFswOverlayEntry[];
 }): Promise<FunctionList> {
   const cabd = await inputs.chassis.cabd.openModule(
     inputs.physicalModuleName,
@@ -352,5 +396,7 @@ async function rebuildFunctionListCore(inputs: {
       psw: inputs.chassis.swtPsw?.byKeyId,
     },
     customPsws: [...inputs.customPsws],
+    customBlocks: [...(inputs.customBlocks ?? [])],
+    customFsws: [...(inputs.customFsws ?? [])],
   });
 }

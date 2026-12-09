@@ -21,6 +21,8 @@ export interface Parameter {
   pswKeyword: string;
   /** Byte values to write at the FSW's slot when this PSW is chosen. */
   data: Uint8Array;
+  /** Free-text label for custom PSWs (from a patch); factory PSWs have none. */
+  description?: string;
 }
 
 interface MaskedItemBase {
@@ -42,6 +44,10 @@ export interface FunctionItem extends MaskedItemBase {
   /** Resolved FSW name (e.g. `KEYCARDREADER`), or `''` if no SWT table supplied. */
   fswKeyword: string;
   parameters: Parameter[];
+  /** True for an FSW a patch defined (`custom_fsws:`), absent for factory FSWs. */
+  custom?: boolean;
+  /** Free-text label for custom FSWs; factory FSWs have none. */
+  description?: string;
 }
 
 /**
@@ -80,6 +86,8 @@ export interface GroupItem {
   address: number;
   length: number;
   description: string;
+  /** True for a coding block a patch defined (`custom_blocks:`), absent for factory blocks. */
+  custom?: boolean;
 }
 
 export type FunctionListItem = FunctionItem | PropertyItem | UnoccupiedItem | GroupItem;
@@ -102,6 +110,13 @@ export interface FunctionList {
   hardwareVersions: string[];
   /** Software version strings (from `SGID_SWNUMMER`). */
   softwareVersions: string[];
+  /**
+   * The custom blocks and FSWs merged into `items`, as passed to the builder.
+   * Present only when some were given. Lets a host rebuild the list (or save
+   * a patch) without losing them.
+   */
+  customBlocks?: readonly CustomBlockOverlayEntry[];
+  customFsws?: readonly CustomFswOverlayEntry[];
 }
 
 /**
@@ -136,6 +151,55 @@ export interface CustomPswOverlayEntry {
    */
   data: Uint8Array;
 }
+
+/** One PSW of a custom FSW. */
+export interface CustomFswParameterEntry {
+  /** PSW keyword, unique within the FSW. */
+  keyword: string;
+  /** Byte values for the FSW's slot. Length must equal the FSW's `length`. */
+  data: Uint8Array;
+  description?: string;
+}
+
+/**
+ * A whole new FSW to add to the built FunctionList: a slot the factory CABD
+ * doesn't declare, with its own PSWs. Its bytes must sit inside a coding
+ * block (a factory `CODIERDATENBLOCK` or a `CustomBlockOverlayEntry`), and
+ * its masked bits must not overlap any other FSW. The builder assigns a
+ * synthetic FSW id from `CUSTOM_FSW_ID_BASE` and PSW ids from
+ * `CUSTOM_PSW_ID_BASE`.
+ *
+ * Sourced from `@emdzej/probe-ncs-patches`' `custom_fsws:` block.
+ * Byte-organised SGs only (`SPEICHERORG` BYTE): on word-organised SGs the
+ * addresses would be ambiguous.
+ */
+export interface CustomFswOverlayEntry {
+  /** FSW keyword. Must not collide with a factory or another custom FSW. */
+  keyword: string;
+  /** Byte address in the netto buffer. */
+  address: number;
+  /** Byte count. */
+  length: number;
+  /** Mask bytes, one per byte. Defaults to all 0xFF. */
+  mask?: Uint8Array;
+  /** At least one PSW. */
+  parameters: CustomFswParameterEntry[];
+  description?: string;
+}
+
+/**
+ * A new coding block (`CODIERDATENBLOCK`) to add to the built FunctionList,
+ * so the coding job reads and writes a byte range the factory CABD doesn't
+ * cover. Must not overlap any factory block.
+ */
+export interface CustomBlockOverlayEntry {
+  address: number;
+  length: number;
+  description: string;
+}
+
+/** FSW ids at or above this value are reserved for custom FSWs. */
+export const CUSTOM_FSW_ID_BASE = 0xf000;
 
 /**
  * IDs at or above this value are reserved for custom PSWs. The builder

@@ -67,7 +67,7 @@ const u32 = (n: number): number[] => [
  * Minimal CABD file with one FSW (two PSWs), one property, one unoccupied block (with fill),
  * one CODIERDATENBLOCK group, and a SPEICHERORG header.
  */
-function buildExample(): Uint8Array {
+function buildExample(structure: 'WORDMSB' | 'BYTE' = 'WORDMSB'): Uint8Array {
   const defs = [
     ...BLOCK_DEF(ID_PARZ_FSW, 'PARZUWEISUNG_FSW', '{L}LWW{B}(B){B}{B}',
       'BLOCKNR,WORTADR,BYTEADR,FSW,INDEX,MASKE,EINHEIT,INDIVID'),
@@ -84,7 +84,7 @@ function buildExample(): Uint8Array {
 
   // SPEICHERORG = WORDMSB / FREI
   const speicherorgRow = frame(ID_SPEICHERORG, [
-    ...ascii('WORDMSB'), 0x00,
+    ...ascii(structure), 0x00,
     ...ascii('FREI'), 0x00,
   ]);
 
@@ -405,5 +405,149 @@ describe('buildFunctionList — customPsws overlay', () => {
     const bFn = b.items.find((i) => i.kind === 'function');
     if (!aFn || aFn.kind !== 'function' || !bFn || bFn.kind !== 'function') throw new Error('?');
     expect(aFn.parameters.length).toBe(bFn.parameters.length);
+  });
+});
+
+describe('buildFunctionList — custom blocks and FSWs', () => {
+  // BYTE-organised copy of the fixture: a coding block at 0x100 (0x20 bytes)
+  // with FSW_TEST at 0x100, then a property at 0x200 and an unoccupied run.
+  const file = parseDatenFile(buildExample('BYTE'));
+  const keywords = {
+    fsw: new Map([[0x0123, 'FSW_TEST']]),
+    psw: new Map([
+      [0x0001, 'aktiv'],
+      [0x0002, 'nicht_aktiv'],
+    ]),
+  };
+  const block = { address: 0x400, length: 4, description: 'NavX options' };
+  const camera = {
+    keyword: 'NAVX_CAMERA',
+    address: 0x401,
+    length: 1,
+    description: 'Reversing camera',
+    parameters: [
+      { keyword: 'stock', data: new Uint8Array([0]) },
+      { keyword: 'off', data: new Uint8Array([1]), description: 'Never switch' },
+    ],
+  };
+
+  it('adds a custom block and an FSW under it', () => {
+    const list = buildFunctionList(file, {
+      keywords,
+      customBlocks: [block],
+      customFsws: [camera],
+    });
+    const tail = list.items.slice(-2);
+    expect(tail[0]).toMatchObject({ kind: 'group', groupKind: 'coding', address: 0x400, length: 4, custom: true });
+    expect(tail[1]).toMatchObject({
+      kind: 'function',
+      fsw: 0xf000,
+      fswKeyword: 'NAVX_CAMERA',
+      address: 0x401,
+      length: 1,
+      custom: true,
+      description: 'Reversing camera',
+    });
+    const fn = tail[1]!;
+    if (fn.kind !== 'function') throw new Error('expected function');
+    expect([...fn.mask]).toEqual([0xff]);
+    expect(fn.parameters.map((p) => [p.pswKeyword, p.psw, p.data[0]])).toEqual([
+      ['stock', 0xf000, 0],
+      ['off', 0xf001, 1],
+    ]);
+    expect(fn.parameters[1]!.description).toBe('Never switch');
+    expect(list.customBlocks).toEqual([block]);
+    expect(list.customFsws).toEqual([camera]);
+  });
+
+  it('leaves customBlocks / customFsws off a plain build', () => {
+    const list = buildFunctionList(file, { keywords });
+    expect(list).not.toHaveProperty('customBlocks');
+    expect(list).not.toHaveProperty('customFsws');
+  });
+
+  it('places an FSW in a factory block right after that block\'s items', () => {
+    const list = buildFunctionList(file, {
+      keywords,
+      customFsws: [{ ...camera, keyword: 'IN_FACTORY', address: 0x101 }],
+    });
+    const idx = list.items.findIndex((i) => i.kind === 'function' && i.fswKeyword === 'IN_FACTORY');
+    const groupIdx = list.items.findIndex((i) => i.kind === 'group');
+    expect(idx).toBeGreaterThan(groupIdx);
+    expect(list.items.slice(groupIdx + 1, idx).every((i) => i.kind !== 'group')).toBe(true);
+  });
+
+  it('lets custom PSWs extend a custom FSW, sharing the PSW id counter', () => {
+    const list = buildFunctionList(file, {
+      keywords,
+      customBlocks: [block],
+      customFsws: [camera],
+      customPsws: [{ fswKeyword: 'NAVX_CAMERA', pswKeyword: 'overlay', data: new Uint8Array([2]) }],
+    });
+    const fn = list.items.find((i) => i.kind === 'function' && i.fswKeyword === 'NAVX_CAMERA');
+    if (!fn || fn.kind !== 'function') throw new Error('expected NAVX_CAMERA');
+    expect(fn.parameters.map((p) => p.psw)).toEqual([0xf000, 0xf001, 0xf002]);
+  });
+
+  it('allows disjoint masks on one byte', () => {
+    const list = buildFunctionList(file, {
+      keywords,
+      customBlocks: [block],
+      customFsws: [
+        { ...camera, keyword: 'LOW', address: 0x402, mask: new Uint8Array([0x0f]) },
+        { ...camera, keyword: 'HIGH', address: 0x402, mask: new Uint8Array([0xf0]) },
+      ],
+    });
+    expect(list.items.filter((i) => i.kind === 'function' && i.custom)).toHaveLength(2);
+  });
+
+  const rejects = (opts: Parameters<typeof buildFunctionList>[1], re: RegExp) =>
+    expect(() => buildFunctionList(file, { keywords, ...opts })).toThrow(re);
+
+  it('rejects an FSW outside any coding block', () => {
+    rejects({ customFsws: [camera] }, /not inside a coding block/);
+  });
+
+  it('rejects an FSW that overlaps a factory FSW', () => {
+    rejects({ customFsws: [{ ...camera, address: 0x100 }] }, /overlaps FSW "FSW_TEST" at 0x100/);
+  });
+
+  it('rejects overlapping masks between custom FSWs', () => {
+    rejects(
+      {
+        customBlocks: [block],
+        customFsws: [camera, { ...camera, keyword: 'OTHER', mask: new Uint8Array([0x01]) }],
+      },
+      /overlaps FSW "NAVX_CAMERA"/,
+    );
+  });
+
+  it('rejects a keyword that already exists', () => {
+    rejects({ customBlocks: [block], customFsws: [{ ...camera, keyword: 'FSW_TEST' }] }, /already exists/);
+  });
+
+  it('rejects a block that overlaps a factory block', () => {
+    rejects({ customBlocks: [{ ...block, address: 0x11f }] }, /overlaps block "Coding block 1"/);
+  });
+
+  it('rejects PSW data of the wrong length', () => {
+    rejects(
+      {
+        customBlocks: [block],
+        customFsws: [{ ...camera, parameters: [{ keyword: 'x', data: new Uint8Array([0, 0]) }] }],
+      },
+      /2 bytes; FSW expects 1/,
+    );
+  });
+
+  it('rejects a mask of the wrong length and an FSW without PSWs', () => {
+    rejects({ customBlocks: [block], customFsws: [{ ...camera, mask: new Uint8Array([0xff, 0xff]) }] }, /2 mask bytes/);
+    rejects({ customBlocks: [block], customFsws: [{ ...camera, parameters: [] }] }, /at least one PSW/);
+  });
+
+  it('refuses custom blocks and FSWs on a word-organised SG', () => {
+    expect(() =>
+      buildFunctionList(parseDatenFile(buildExample()), { keywords, customBlocks: [block] }),
+    ).toThrow(/byte-organised/);
   });
 });

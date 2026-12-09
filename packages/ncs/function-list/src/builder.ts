@@ -1,7 +1,11 @@
 import type { DatenFile, FieldValue, OrderedRow, RawBytes, RowValues } from '@emdzej/probe-ncs-daten';
 import {
+  CUSTOM_FSW_ID_BASE,
   CUSTOM_PSW_ID_BASE,
+  CustomBlockOverlayEntry,
+  CustomFswOverlayEntry,
   CustomPswOverlayEntry,
+  GroupItem,
   FunctionItem,
   FunctionList,
   FunctionListError,
@@ -140,6 +144,18 @@ interface BuildFunctionListOptions {
    * walk so factory parameters are unchanged.
    */
   customPsws?: readonly CustomPswOverlayEntry[];
+  /**
+   * Optional new coding blocks (`CODIERDATENBLOCK`) to add, so the coding
+   * job covers bytes the factory CABD doesn't. From a patch's
+   * `custom_blocks:`. Merged before `customFsws`.
+   */
+  customBlocks?: readonly CustomBlockOverlayEntry[];
+  /**
+   * Optional whole new FSWs (slot + PSWs) to add. From a patch's
+   * `custom_fsws:`. Merged after `customBlocks` and before `customPsws`, so a
+   * custom PSW may extend a custom FSW.
+   */
+  customFsws?: readonly CustomFswOverlayEntry[];
 }
 
 /**
@@ -389,8 +405,18 @@ export function buildFunctionList(
     }
   }
 
+  const pswIds = { next: CUSTOM_PSW_ID_BASE };
+  const customBlocks = options.customBlocks ?? [];
+  const customFsws = options.customFsws ?? [];
+  if ((customBlocks.length > 0 || customFsws.length > 0) && memoryStructure !== 'BYTE') {
+    throw new FunctionListError(
+      `custom blocks and FSWs need a byte-organised SG; this CABD is ${memoryStructure}`,
+    );
+  }
+  if (customBlocks.length > 0) mergeCustomBlocks(items, customBlocks);
+  if (customFsws.length > 0) mergeCustomFsws(items, customFsws, pswIds);
   if (options.customPsws && options.customPsws.length > 0) {
-    mergeCustomPsws(items, options.customPsws);
+    mergeCustomPsws(items, options.customPsws, pswIds);
   }
 
   return {
@@ -401,6 +427,8 @@ export function buildFunctionList(
     codingIndices,
     hardwareVersions,
     softwareVersions,
+    ...(customBlocks.length > 0 ? { customBlocks: [...customBlocks] } : {}),
+    ...(customFsws.length > 0 ? { customFsws: [...customFsws] } : {}),
   };
 }
 
@@ -419,11 +447,14 @@ export function buildFunctionList(
 function mergeCustomPsws(
   items: FunctionListItem[],
   entries: readonly CustomPswOverlayEntry[],
+  pswIds: { next: number },
 ): void {
   const fnByKeyword = new Map<string, FunctionItem>();
   for (const it of items) {
     if (it.kind !== 'function') continue;
     if (it.fswKeyword) fnByKeyword.set(it.fswKeyword, it);
+    // A custom FSW's PSWs are in the reserved range by design.
+    if (it.custom) continue;
     for (const param of it.parameters) {
       if (param.psw >= CUSTOM_PSW_ID_BASE) {
         throw new FunctionListError(
@@ -435,7 +466,6 @@ function mergeCustomPsws(
     }
   }
 
-  let nextId = CUSTOM_PSW_ID_BASE;
   for (const entry of entries) {
     const fn = fnByKeyword.get(entry.fswKeyword);
     if (!fn) {
@@ -455,10 +485,163 @@ function mergeCustomPsws(
       );
     }
     fn.parameters.push({
-      psw: nextId++,
+      psw: pswIds.next++,
       pswKeyword: entry.pswKeyword,
       data: new Uint8Array(entry.data),
     });
+  }
+}
+
+const hex = (n: number): string => `0x${n.toString(16)}`;
+
+/** Does `[a, a+alen)` intersect `[b, b+blen)`? */
+const rangesOverlap = (a: number, alen: number, b: number, blen: number): boolean =>
+  a < b + blen && b < a + alen;
+
+/**
+ * Append custom coding blocks as `group` items. Each needs a positive length
+ * and must not overlap any factory or earlier custom block.
+ */
+function mergeCustomBlocks(
+  items: FunctionListItem[],
+  entries: readonly CustomBlockOverlayEntry[],
+): void {
+  for (const entry of entries) {
+    if (!Number.isInteger(entry.address) || entry.address < 0 || !(entry.length > 0)) {
+      throw new FunctionListError(
+        `custom block "${entry.description}" needs a non-negative address and a positive length`,
+      );
+    }
+    for (const it of items) {
+      if (it.kind !== 'group') continue;
+      if (rangesOverlap(entry.address, entry.length, it.address, it.length)) {
+        throw new FunctionListError(
+          `custom block "${entry.description}" (${hex(entry.address)}, ${entry.length} bytes) ` +
+            `overlaps block "${it.description}" (${hex(it.address)}, ${it.length} bytes)`,
+        );
+      }
+    }
+    const group: GroupItem = {
+      kind: 'group',
+      groupKind: 'coding',
+      block: 0,
+      address: entry.address,
+      length: entry.length,
+      description: entry.description,
+      custom: true,
+    };
+    items.push(group);
+  }
+}
+
+/**
+ * Add whole new FSWs. Each FSW's bytes must sit inside one coding block, its
+ * masked bits must not overlap any other FSW or property, and every PSW must
+ * match its length. The FSW goes after the last item of its block so the tree
+ * shows it under the right header.
+ */
+function mergeCustomFsws(
+  items: FunctionListItem[],
+  entries: readonly CustomFswOverlayEntry[],
+  pswIds: { next: number },
+): void {
+  const keywords = new Set<string>();
+  for (const it of items) {
+    if (it.kind !== 'function' && it.kind !== 'property') continue;
+    if (it.fsw >= CUSTOM_FSW_ID_BASE) {
+      throw new FunctionListError(
+        `factory FSW id ${hex(it.fsw)} occupies the custom range (>= ${hex(CUSTOM_FSW_ID_BASE)}) ` +
+          `— the custom-FSW reservation is unsafe for this DATEN drop`,
+      );
+    }
+    if (it.fswKeyword) keywords.add(it.fswKeyword);
+  }
+
+  let nextFsw = CUSTOM_FSW_ID_BASE;
+  for (const entry of entries) {
+    const name = entry.keyword;
+    if (keywords.has(name)) {
+      throw new FunctionListError(`custom FSW "${name}" already exists in this CABD or patch`);
+    }
+    if (!Number.isInteger(entry.address) || entry.address < 0 || !(entry.length > 0)) {
+      throw new FunctionListError(
+        `custom FSW "${name}" needs a non-negative address and a positive length`,
+      );
+    }
+    const mask = entry.mask ? new Uint8Array(entry.mask) : new Uint8Array(entry.length).fill(0xff);
+    if (mask.length !== entry.length) {
+      throw new FunctionListError(
+        `custom FSW "${name}" has ${mask.length} mask bytes; its length is ${entry.length}`,
+      );
+    }
+    if (entry.parameters.length === 0) {
+      throw new FunctionListError(`custom FSW "${name}" needs at least one PSW`);
+    }
+
+    const groupIdx = items.findIndex(
+      (it) =>
+        it.kind === 'group' &&
+        it.groupKind === 'coding' &&
+        entry.address >= it.address &&
+        entry.address + entry.length <= it.address + it.length,
+    );
+    if (groupIdx < 0) {
+      throw new FunctionListError(
+        `custom FSW "${name}" (${hex(entry.address)}, ${entry.length} bytes) is not inside a ` +
+          `coding block; add a custom_blocks entry that covers it`,
+      );
+    }
+
+    for (const it of items) {
+      if (it.kind !== 'function' && it.kind !== 'property') continue;
+      for (let i = 0; i < entry.length; i++) {
+        const off = entry.address + i - it.address;
+        if (off < 0 || off >= it.length) continue;
+        if ((mask[i]! & (it.mask[off] ?? 0xff)) !== 0) {
+          throw new FunctionListError(
+            `custom FSW "${name}" overlaps FSW "${it.fswKeyword || hex(it.fsw)}" at ` +
+              `${hex(entry.address + i)}`,
+          );
+        }
+      }
+    }
+
+    const seen = new Set<string>();
+    const parameters: Parameter[] = [];
+    for (const p of entry.parameters) {
+      if (seen.has(p.keyword)) {
+        throw new FunctionListError(`custom FSW "${name}" lists PSW "${p.keyword}" twice`);
+      }
+      seen.add(p.keyword);
+      if (p.data.length !== entry.length) {
+        throw new FunctionListError(
+          `custom PSW "${name}/${p.keyword}" has ${p.data.length} bytes; FSW expects ${entry.length}`,
+        );
+      }
+      parameters.push({
+        psw: pswIds.next++,
+        pswKeyword: p.keyword,
+        data: new Uint8Array(p.data),
+        ...(p.description ? { description: p.description } : {}),
+      });
+    }
+
+    const item: FunctionItem = {
+      kind: 'function',
+      block: 0,
+      address: entry.address,
+      length: entry.length,
+      mask,
+      fsw: nextFsw++,
+      fswKeyword: name,
+      parameters,
+      custom: true,
+      ...(entry.description ? { description: entry.description } : {}),
+    };
+    let at = groupIdx + 1;
+    while (at < items.length && items[at]!.kind !== 'group') at++;
+    items.splice(at, 0, item);
+    keywords.add(name);
   }
 }
 

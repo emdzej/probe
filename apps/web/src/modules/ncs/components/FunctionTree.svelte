@@ -477,6 +477,7 @@
         physicalModuleName: app.selectedModule.moduleName,
         codingIndex: app.selectedModule.codingIndex,
         customPsws: customPswDraft,
+        current: app.functionList,
       });
       app.functionList = newList;
       cancelAddParam();
@@ -522,6 +523,7 @@
         physicalModuleName: app.selectedModule.moduleName,
         codingIndex: app.selectedModule.codingIndex,
         customPsws: customPswDraft,
+        current: app.functionList,
       });
       app.functionList = newList;
     } catch (err) {
@@ -533,6 +535,15 @@
   /** True for synthetic PSW ids reserved by `CUSTOM_PSW_ID_BASE`. */
   function isCustomPsw(psw: number): boolean {
     return psw >= 0xf000;
+  }
+
+  /**
+   * True for a PSW from this session's draft — the only custom PSWs the
+   * user can remove here. Ones a patch defined (`custom_psws:`, or the PSWs
+   * of a `custom_fsws:` entry) come back with the patch, so no remove button.
+   */
+  function isDraftPsw(item: FunctionItem, pswKeyword: string): boolean {
+    return customPswDraft.some((e) => e.fsw === item.fswKeyword && e.keyword === pswKeyword);
   }
 
   function clearPatchSelection(): void {
@@ -1681,8 +1692,16 @@
           <div class="flex items-baseline justify-between gap-2">
             <span class="font-semibold text-foreground">
               {#if pending}<span class="mr-1 text-amber-500" title="pending edit">★</span>{/if}
-              {fn.keyword}{#if fn.translation}
-                <span class="ml-2 text-xs font-normal text-faint">— {fn.translation}</span>
+              {fn.keyword}{#if fn.translation ?? item.description}
+                <span class="ml-2 text-xs font-normal text-faint">— {fn.translation ?? item.description}</span>
+              {/if}
+              {#if item.custom}
+                <span
+                  class="ml-1 rounded-md bg-accent/15 px-1 py-0.5 text-[10px] font-medium text-accent"
+                  title="Custom FSW — defined by the applied patch, not by the factory CABD"
+                >
+                  custom
+                </span>
               {/if}
             </span>
             <span class="text-xs text-faint">
@@ -1728,16 +1747,18 @@
                     {isTarget ? "●" : "○"}
                   </span>
                   <span>
-                    {param.keyword}{#if param.translation}
-                      <span class="ml-1 text-xs text-faint">— {param.translation}</span>
+                    {param.keyword}{#if param.translation ?? p.description}
+                      <span class="ml-1 text-xs text-faint">— {param.translation ?? p.description}</span>
                     {/if}
                     {#if isCurrent && pending}
                       <span class="ml-1 text-xs text-faint">(current)</span>
                     {/if}
-                    {#if isCustomPsw(p.psw)}
+                    {#if isCustomPsw(p.psw) && !item.custom}
                       <span
                         class="ml-1 rounded-md bg-accent/15 px-1 py-0.5 text-[10px] font-medium text-accent"
-                        title="Custom PSW — defined in this session's draft; ships with the patch on Save"
+                        title={isDraftPsw(item, p.pswKeyword)
+                          ? "Custom PSW — defined in this session's draft; ships with the patch on Save"
+                          : "Custom PSW — defined by the applied patch"}
                       >
                         custom
                       </span>
@@ -1781,7 +1802,7 @@
                       {isSelected ? "☑" : "☐"}
                     </button>
                   {/if}
-                  {#if isCustomPsw(p.psw)}
+                  {#if isDraftPsw(item, p.pswKeyword)}
                     <button
                       type="button"
                       class="text-base leading-none text-faint transition hover:text-amber-600"
@@ -1911,6 +1932,14 @@
         <li class="mt-3 px-1 text-xs font-semibold uppercase tracking-wider text-faint">
           {item.groupKind} · {g.keyword}{#if g.translation}
             <span class="ml-1 normal-case font-normal text-faint">— {g.translation}</span>
+          {/if}
+          {#if item.custom}
+            <span
+              class="ml-1 rounded-md bg-accent/15 px-1 py-0.5 text-[10px] font-medium text-accent normal-case tracking-normal"
+              title="Custom coding block — defined by the applied patch, not by the factory CABD"
+            >
+              custom
+            </span>
           {/if}
         </li>
       {/if}

@@ -1,13 +1,29 @@
 export {
+  CustomBlockSchema,
+  CustomFswPswSchema,
+  CustomFswSchema,
   CustomPswSchema,
   ModulePatchSchema,
   PatchFileSchema,
   PatchSchemaError,
+  type CustomBlock,
+  type CustomFsw,
   type CustomPsw,
   type ModulePatch,
   type PatchFile,
 } from './schema.js';
-export { extractCustomPsws, parseHexBytes, toOverlayEntry } from './custom-psws.js';
+export {
+  extractCustomOverlay,
+  extractCustomPsws,
+  fromBlockEntry,
+  fromFswEntry,
+  overlaySize,
+  parseHexBytes,
+  toBlockEntry,
+  toFswEntry,
+  toOverlayEntry,
+  type CustomOverlay,
+} from './custom-psws.js';
 export { parsePatch } from './parse.js';
 export { serializePatch } from './serialize.js';
 export {

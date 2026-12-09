@@ -61,7 +61,20 @@ interface PatchSummary {
     editCount: number;
     description?: string;
     codingIndexes?: string[];
+    /** e.g. "1 custom block, 7 custom FSWs"; absent when the module defines none. */
+    custom?: string;
   }>;
+}
+
+function describeCustom(m: PatchFile['modules'][number]): string | undefined {
+  const parts: string[] = [];
+  const add = (n: number | undefined, what: string) => {
+    if (n) parts.push(`${n} custom ${what}${n === 1 ? '' : 's'}`);
+  };
+  add(m.custom_blocks?.length, 'block');
+  add(m.custom_fsws?.length, 'FSW');
+  add(m.custom_psws?.length, 'PSW');
+  return parts.length > 0 ? parts.join(', ') : undefined;
 }
 
 function buildPatchSummary(patch: PatchFile): PatchSummary {
@@ -77,6 +90,7 @@ function buildPatchSummary(patch: PatchFile): PatchSummary {
       editCount: Object.keys(m.edits).length,
       ...(m.description !== undefined && { description: m.description }),
       ...(m.coding_indexes !== undefined && { codingIndexes: m.coding_indexes }),
+      ...(describeCustom(m) !== undefined && { custom: describeCustom(m) }),
     })),
   };
 }
@@ -150,6 +164,11 @@ function PatchInfo({ patch, path }: { patch: PatchFile; path: string }): React.J
                 <Text dimColor> [{m.codingIndexes.join(', ')}]</Text>
               )}
             </Box>
+            {m.custom && (
+              <Box marginLeft={2}>
+                <Text color="magenta">{m.custom}</Text>
+              </Box>
+            )}
             {m.description && (
               <Box marginLeft={2}>
                 <Text>{m.description}</Text>

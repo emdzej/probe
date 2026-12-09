@@ -25,6 +25,21 @@ export function runToMan(input: string, opts: ToManOptions): void {
   const patch = parsePatch(text);
   const selectionsByModule = patchToManSelections(patch);
 
+  // NCS Expert only knows the factory keywords, so MAN lines that name a
+  // patch's custom FSWs/PSWs can't be applied there.
+  for (const m of patch.modules) {
+    const custom =
+      (m.custom_blocks?.length ?? 0) + (m.custom_fsws?.length ?? 0) + (m.custom_psws?.length ?? 0);
+    if (custom > 0) {
+      process.stderr.write(
+        chalk.yellow(
+          `warning: ${m.module} defines ${custom} custom block/FSW/PSW entr${custom === 1 ? 'y' : 'ies'}; ` +
+            'NCS Expert can\'t resolve those, so apply this patch in PROBE instead.\n',
+        ),
+      );
+    }
+  }
+
   const moduleNames = [...selectionsByModule.keys()];
   if (moduleNames.length === 0) {
     process.stderr.write(chalk.yellow('warning: patch has no modules — nothing to write.\n'));

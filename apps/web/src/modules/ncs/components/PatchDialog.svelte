@@ -21,6 +21,7 @@
   import {
     applyPatchToTargets,
     buildPatchFromCurrent,
+    describeRegisteredOverlay,
     formatCodingIndex,
     mergeIntoExistingPatch,
     rebuildFunctionListWithPatch,
@@ -92,27 +93,25 @@
       return;
     }
     try {
-      const { list, customPswCount } = await rebuildFunctionListWithPatch({
+      const rebuilt = await rebuildFunctionListWithPatch({
         chassis: app.chassis,
         physicalModuleName: app.selectedModule.moduleName,
         umrsg: app.selectedModule.umrsg,
         codingIndex: app.selectedModule.codingIndex,
         patch: patchDialog.loadedPatch,
       });
-      app.functionList = list;
+      app.functionList = rebuilt.list;
       applyOutcome = computeApplyOutcome();
-      if (customPswCount > 0 && applyOutcome) {
+      const registered = describeRegisteredOverlay(rebuilt);
+      if (registered && applyOutcome) {
         applyOutcome = {
           ...applyOutcome,
-          warnings: [
-            `Registered ${customPswCount} custom PSW${customPswCount === 1 ? "" : "s"} from this patch.`,
-            ...applyOutcome.warnings,
-          ],
+          warnings: [registered, ...applyOutcome.warnings],
         };
       }
     } catch (err) {
       error =
-        "Custom-PSW overlay rejected: " +
+        "Patch's custom definitions rejected: " +
         (err instanceof Error ? err.message : String(err));
       applyOutcome = null;
     }
