@@ -70,11 +70,16 @@ describe('loadChassis', () => {
     expect(chassis.dir).toBe('e89');
   });
 
-  it('throws on missing DST.000 for the resolved chassis', async () => {
+  it('loads a chassis without DST.000, with a warning and an empty table', async () => {
+    // Older chassis (E38/E39/E53) often ship no <BR>DST.000; nothing reads it.
     const files = baseFiles();
     files.delete('e46/E46DST.000');
     const src = inMemoryChassisSource(files);
-    await expect(loadChassis(src, 'E46')).rejects.toThrow(/E46DST\.000/);
+    const warnings: string[] = [];
+    const chassis = await loadChassis(src, 'E46', { onWarning: (w) => warnings.push(w.file) });
+    expect(chassis.dst.blocks).toEqual([]);
+    expect(chassis.sgfam.get('EWS')!.cabd).toBe('A_EWS3');
+    expect(warnings).toContain('e46/E46DST.000');
   });
 
   it('emits warnings for missing optional companions', async () => {

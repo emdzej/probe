@@ -105,8 +105,9 @@ async function readOptionalText<T>(
  *   enumerate them and `chassis.cabd.openModule(basename, ci)` to load one. See
  *   `docs/ecu-selection.md` §8 for how to derive `(basename, ci)` from a SelectedSg.
  *
- * Missing optional files (anything except `DST.000`) emit a warning and leave the matching
- * field `undefined`. Missing `BR_REF.DAT` or `DST.000` throw.
+ * Missing optional files emit a warning and leave the matching field `undefined` (or an
+ * empty table for DST/SGET/SGVT/CVT). Only a missing `BR_REF.DAT` throws: plenty of NCS
+ * data ships no `<BR>DST.000` for older chassis (E38/E39/E53…), and nothing reads it.
  */
 export async function loadChassis(
   source: ChassisSource,
@@ -119,18 +120,13 @@ export async function loadChassis(
   const code = resolveChassisCode(brRef, requestedCode);
   const layout = layoutFor(code);
 
-  if (!(await source.exists(layout.dst))) {
-    throw new Error(`chassis ${code}: ${layout.dst} not found`);
-  }
-
-  const [dstBytes, sget, sgvt, zcsut, cvt] = await Promise.all([
-    source.read(layout.dst),
+  const [dst, sget, sgvt, zcsut, cvt] = await Promise.all([
+    readOptionalDaten(source, layout.dst, onWarning),
     readOptionalDaten(source, layout.sget, onWarning),
     readOptionalDaten(source, layout.sgvt, onWarning),
     readOptionalDaten(source, layout.zcsut, onWarning),
     readOptionalDaten(source, layout.cvt, onWarning),
   ]);
-  const dst = parseDatenFile(dstBytes);
 
   const [sgfamFile, zstFile, atFile, atM00File, atZusFile] = await Promise.all([
     readOptionalText(source, layout.sgfam, parseSgfam, onWarning),
@@ -174,7 +170,7 @@ export async function loadChassis(
     requestedCode,
     dir: layout.dir,
     brRef,
-    dst,
+    dst: dst ?? emptyDaten(),
     sget: sget ?? emptyDaten(),
     sgvt: sgvt ?? emptyDaten(),
     cvt: cvt ?? emptyDaten(),
