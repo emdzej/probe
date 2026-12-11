@@ -5,7 +5,7 @@
    * the base up in place. Every output gets csfs-manifest.json, so the bundle can be served over HTTP as it is.
    * The rules and the plan are @emdzej/probe-data-bundle's, shared with `probe data bundle`.
    */
-  import { Notice } from "@emdzej/bimmerz-ui";
+  import { Notice } from "@emdzej/forma-svelte";
   import type { CsDirectory } from "@emdzej/csfs-core";
   import { fsaFileSystem } from "@emdzej/csfs-fsa";
   import { zipFromBlob } from "@emdzej/csfs-zip";
@@ -262,14 +262,14 @@
   });
   const moved = $derived(plan?.copies.filter((c) => c.note) ?? []);
 
-  const ISL = "rounded-xl border border-divider bg-surface shadow-card";
+  const ISL = "rounded-xl border border-line bg-surface shadow-card";
   const BTN =
-    "rounded-lg border border-divider bg-surface px-3 py-1.5 text-[13px] font-medium text-foreground shadow-card transition hover:border-accent/50 disabled:cursor-not-allowed disabled:opacity-45";
+    "rounded-lg border border-line bg-surface px-3 py-1.5 text-[13px] font-medium text-ink shadow-card transition hover:border-primary-hi/50 disabled:cursor-not-allowed disabled:opacity-45";
   const BTN_PRIMARY =
-    "rounded-lg bg-accent px-3.5 py-1.5 text-[13px] font-medium text-white shadow-card transition hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-45";
+    "rounded-lg bg-primary px-3.5 py-1.5 text-[13px] font-medium text-white shadow-card transition hover:bg-primary-hi disabled:cursor-not-allowed disabled:opacity-45";
 </script>
 
-<div class="h-full overflow-y-auto bg-base text-foreground">
+<div class="h-full overflow-y-auto bg-page text-ink">
   <div class="mx-auto max-w-5xl space-y-4 px-8 py-7">
     <div>
       <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Utilities</p>
@@ -282,7 +282,7 @@
     </div>
 
     {#if !canPickFolders}
-      <Notice tone="warning">
+      <Notice tone="warn">
         This needs a Chromium-based browser (Chrome, Edge, Opera) to open and write folders. On another browser, use
         <span class="font-mono">probe data bundle</span> from the command line.
       </Notice>
@@ -293,16 +293,16 @@
       <h3 class="text-[14px] font-semibold">1 · Sources</h3>
       <p class="mt-0.5 text-[12px] text-faint">The base first (a Standard Tools install), then anything to merge in: more installs, SP-Daten sets, zips.</p>
       {#if sources.length}
-        <ul class="mt-3 divide-y divide-divider rounded-lg border border-divider">
+        <ul class="mt-3 divide-y divide-line rounded-lg border border-line">
           {#each sources as s, i (i + s.label)}
             {@const kinds = plan?.sources[i]?.kinds}
             <li class="flex items-center gap-3 px-3 py-2 text-[13px]">
-              <span class="rounded-md bg-elevated px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted">{i === 0 ? "base" : "add"}</span>
+              <span class="rounded-md bg-sunk px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted">{i === 0 ? "base" : "add"}</span>
               <span class="font-mono">{s.label}</span>
               <span class="text-[11px] text-faint">{s.kind === "zip" ? "zip" : s.kind === "current" ? "current data (read-only)" : "folder"}</span>
               {#if kinds}<span class="truncate text-[12px] text-muted">{kinds.join(" · ")}</span>{/if}
               <span class="flex-1"></span>
-              <button type="button" class="text-[12px] text-faint hover:text-foreground" disabled={busy} onclick={() => removeSource(i)}>Remove</button>
+              <button type="button" class="text-[12px] text-faint hover:text-ink" disabled={busy} onclick={() => removeSource(i)}>Remove</button>
             </li>
           {/each}
         </ul>
@@ -326,17 +326,17 @@
     {#if status}
       <div class="{ISL} px-5 py-3">
         <div class="flex items-center gap-3 text-[13px]">
-          <span class="h-2 w-2 animate-pulse rounded-full bg-accent"></span>
+          <span class="h-2 w-2 animate-pulse rounded-full bg-primary"></span>
           <span class="flex-1">{status}</span>
           {#if progress}<span class="font-mono text-[12px] text-muted">{progress.done.toLocaleString()}{progress.total ? ` / ${progress.total.toLocaleString()}` : ""}</span>{/if}
-          {#if abort}<button type="button" class="text-[12px] text-muted hover:text-foreground" onclick={() => abort?.abort()}>Cancel</button>{/if}
+          {#if abort}<button type="button" class="text-[12px] text-muted hover:text-ink" onclick={() => abort?.abort()}>Cancel</button>{/if}
         </div>
         {#if progress?.total}
-          <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-elevated"><div class="h-full rounded-full bg-accent transition-[width]" style="width: {Math.round((progress.done / progress.total) * 100)}%"></div></div>
+          <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-sunk"><div class="h-full rounded-full bg-primary transition-[width]" style="width: {Math.round((progress.done / progress.total) * 100)}%"></div></div>
         {/if}
       </div>
     {/if}
-    {#if error}<Notice tone="error">{error}</Notice>{/if}
+    {#if error}<Notice tone="danger">{error}</Notice>{/if}
     {#if done}
       <div class="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-[13px] text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-950/30 dark:text-emerald-200">
         <span class="min-w-0 flex-1">{done.text}</span>
@@ -351,7 +351,7 @@
           <h3 class="text-[14px] font-semibold">2 · What will happen</h3>
           <span class="text-[13px] text-muted">
             {plan.totals.inFiles.toLocaleString()} files, {mb(plan.totals.inBytes)} →
-            <span class="font-semibold text-foreground">{plan.totals.outFiles.toLocaleString()} files, {mb(plan.totals.outBytes)}</span>
+            <span class="font-semibold text-ink">{plan.totals.outFiles.toLocaleString()} files, {mb(plan.totals.outBytes)}</span>
             <span class="text-emerald-600 dark:text-emerald-400">({Math.round((1 - plan.totals.outBytes / Math.max(1, plan.totals.inBytes)) * 100)}% smaller)</span>
           </span>
         </div>
@@ -359,7 +359,7 @@
         {#if plan.spSets.length}
           <p class="mt-3 text-[13px]">
             <span class="text-muted">SP-Daten sets, one folder each:</span>
-            {#each plan.spSets as s, i (i)}<span class="ml-2 rounded-md bg-elevated px-2 py-0.5 font-mono text-[12px]">{s.name}{s.chassis ? ` · ${s.chassis}` : ""}</span>{/each}
+            {#each plan.spSets as s, i (i)}<span class="ml-2 rounded-md bg-sunk px-2 py-0.5 font-mono text-[12px]">{s.name}{s.chassis ? ` · ${s.chassis}` : ""}</span>{/each}
           </p>
         {/if}
 
@@ -367,7 +367,7 @@
           <thead><tr class="text-left text-[11px] uppercase tracking-wider text-faint"><th class="pb-1 font-semibold">Area</th><th class="pb-1 text-right font-semibold">Kept</th><th class="pb-1 text-right font-semibold">Left out</th></tr></thead>
           <tbody>
             {#each Object.entries(plan.byArea).filter(([, t]) => t.keptFiles || t.leftFiles) as [area, t] (area)}
-              <tr class="border-t border-divider">
+              <tr class="border-t border-line">
                 <td class="py-1.5">{area}</td>
                 <td class="py-1.5 text-right font-mono text-[12px]">{t.keptFiles.toLocaleString()} · {mb(t.keptBytes)}</td>
                 <td class="py-1.5 text-right font-mono text-[12px] text-muted">{t.leftFiles.toLocaleString()} · {mb(t.leftBytes)}</td>
@@ -381,7 +381,7 @@
           {#each leftByReason as r (r.reason)}
             <li>
               <details class="group">
-                <summary class="flex cursor-pointer items-center gap-3 rounded-md px-2 py-1 text-[13px] hover:bg-elevated">
+                <summary class="flex cursor-pointer items-center gap-3 rounded-md px-2 py-1 text-[13px] hover:bg-sunk">
                   <span class="w-28 shrink-0 text-right font-mono text-[12px] text-muted">{mb(r.bytes)}</span>
                   <span class="w-24 shrink-0 text-right font-mono text-[12px] text-faint">{r.files.toLocaleString()} files</span>
                   <span class="min-w-0 flex-1">{r.reason}</span>
@@ -410,11 +410,11 @@
           <ul class="mt-2 space-y-2">
             {#each plan.conflicts as c (c.target)}
               {@const pick = choices.get(c.target.toLowerCase()) ?? c.chosen}
-              <li class="rounded-lg border border-divider px-3 py-2 text-[13px]">
+              <li class="rounded-lg border border-line px-3 py-2 text-[13px]">
                 <span class="font-mono">{c.target}</span>
                 <div class="mt-1 flex flex-col gap-1">
                   {#each c.candidates as f, i (i)}
-                    <label class="flex items-center gap-2 text-[12px]"><input type="radio" class="accent-accent" name={c.target} checked={pick === i} onchange={() => choose(c.target, i)} /><span class="font-mono">{sources[f.source]?.label}/{f.path}</span><span class="text-faint">{mb(f.size)}</span></label>
+                    <label class="flex items-center gap-2 text-[12px]"><input type="radio" class="accent-primary" name={c.target} checked={pick === i} onchange={() => choose(c.target, i)} /><span class="font-mono">{sources[f.source]?.label}/{f.path}</span><span class="text-faint">{mb(f.size)}</span></label>
                   {/each}
                 </div>
               </li>
@@ -427,12 +427,12 @@
       <section class="{ISL} p-5">
         <h3 class="text-[14px] font-semibold">3 · Write it</h3>
         <div class="mt-3 grid gap-3 md:grid-cols-3">
-          <div class="rounded-lg border border-divider p-3">
+          <div class="rounded-lg border border-line p-3">
             <p class="text-[13px] font-medium">To a new folder</p>
             <p class="mt-0.5 text-[12px] text-faint">Pick an empty folder. Your sources aren't touched.</p>
             <button type="button" class="{BTN_PRIMARY} mt-3" disabled={busy || !canPickFolders} onclick={() => void toFolder()}>Choose a folder…</button>
           </div>
-          <div class="rounded-lg border border-divider p-3">
+          <div class="rounded-lg border border-line p-3">
             <p class="text-[13px] font-medium">As a zip</p>
             <p class="mt-0.5 text-[12px] text-faint">One file to keep or import{plan.totals.outBytes > 4e9 ? "; over 4 GB, use a folder instead" : ""}.</p>
             <button type="button" class="{BTN} mt-3" disabled={busy || !canSaveFiles || plan.totals.outBytes > 4e9} onclick={() => void toZip()}>Save a zip…</button>
@@ -445,7 +445,7 @@
         </div>
 
         {#if inPlace}
-          <Notice tone="error" class="mt-4">
+          <Notice tone="danger" class="mt-4">
             <p class="font-medium text-red-800 dark:text-red-300">
               In {sources[0]?.label}: {inPlace.writes.length.toLocaleString()} files written, {inPlace.deletes.length.toLocaleString()} files removed. This can't be undone.
             </p>
@@ -456,7 +456,7 @@
                 {#if inPlace.deletes.length > 500}<li>… and {(inPlace.deletes.length - 500).toLocaleString()} more</li>{/if}
               </ul>
             </details>
-            <label class="mt-3 flex items-center gap-2"><input type="checkbox" class="accent-accent" bind:checked={inPlaceOk} /> I have a copy of this folder, or don't need one.</label>
+            <label class="mt-3 flex items-center gap-2"><input type="checkbox" class="accent-primary" bind:checked={inPlaceOk} /> I have a copy of this folder, or don't need one.</label>
             <div class="mt-3 flex gap-2">
               <button type="button" class="rounded-lg bg-red-600 px-3.5 py-1.5 text-[13px] font-medium text-white shadow-card hover:bg-red-700 disabled:opacity-45" disabled={!inPlaceOk || busy} onclick={() => void runInPlace()}>Clean up {sources[0]?.label}</button>
               <button type="button" class={BTN} onclick={() => (inPlace = null)}>Cancel</button>

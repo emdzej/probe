@@ -23,20 +23,8 @@
   import ModuleLoader from "./shared/ModuleLoader.svelte";
   import CableStatus from "./shared/CableStatus.svelte";
   import Support from "./shared/Support.svelte";
-  import {
-    AppHeader,
-    Button,
-    Icon,
-    IconButton,
-    Input,
-    MenuItem,
-    MenuSection,
-    Notice,
-    Popover,
-    Segmented,
-    ThemeToggle,
-    panel,
-  } from "@emdzej/bimmerz-ui";
+  import { AppBar, Button, Icon, IconButton, Input, MenuItem, MenuSection, Notice, Popover, Segmented, ThemeToggle } from "@emdzej/forma-svelte";
+  import { panel } from "./shared/field";
 
   let host = $state<HTMLDivElement>();
   let current = $state<ModuleDef | undefined>(moduleFromHash(location.hash));
@@ -196,65 +184,62 @@
 </script>
 
 <div class="flex h-full flex-col">
-  <AppHeader name="PROBE" version={__APP_VERSION__} sourceUrl="https://github.com/emdzej/probe">
+  <AppBar name="PROBE" home="#/" version={__APP_VERSION__} source="https://github.com/emdzej/probe">
     {#snippet logo()}<Logo class="h-6 w-6 text-sky-500" title="" />{/snippet}
     {#snippet nav()}
       <Segmented
         label="Modules"
-        size="md"
         value={current?.id}
-        options={MODULES.map((m) => ({ value: m.id, label: m.label, title: m.about, href: `#/${m.id}` }))}
+        items={MODULES.map((m) => ({ value: m.id, label: m.label, title: m.about, href: `#/${m.id}` }))}
       />
     {/snippet}
-    {#snippet actions()}
-      <!-- Cable: the one connection of the app. Modules never open their own; they inherit this one. The settings
-           (interface, mode, server) live in the Settings pane and are read at connect time. -->
-      <CableStatus {lane} onConnect={() => void onConnect()} summary={cableSummary} />
+    <!-- Cable: the one connection of the app. Modules never open their own; they inherit this one. The settings
+         (interface, mode, server) live in the Settings pane and are read at connect time. -->
+    <CableStatus {lane} onConnect={() => void onConnect()} summary={cableSummary} />
 
-      <!-- Data: the one install folder / remote folder every module reads. -->
-      <button
-        class="flex max-w-72 items-center gap-2 rounded-lg border border-divider px-2.5 py-1.5 transition hover:border-rule disabled:cursor-default disabled:hover:border-divider {dataSource.root
-          ? 'text-muted hover:text-foreground'
-          : 'text-accent'}"
-        title={isDataPreset ? "Data location set when this build was made" : "The BMW data folder used by every module"}
-        disabled={isDataPreset}
-        onclick={onDataButton}
-      >
-        <Icon name="folder" class="h-4 w-4" />
-        <span class="truncate">{dataLabel}</span>
-      </button>
+    <!-- Data: the one install folder / remote folder every module reads. -->
+    <button
+      class="flex max-w-72 items-center gap-2 rounded-lg border border-line px-2.5 py-1.5 transition hover:border-rule disabled:cursor-default disabled:hover:border-line {dataSource.root
+        ? 'text-muted hover:text-ink'
+        : 'text-primary-hi'}"
+      title={isDataPreset ? "Data location set when this build was made" : "The BMW data folder used by every module"}
+      disabled={isDataPreset}
+      onclick={onDataButton}
+    >
+      <Icon name="folder" class="h-4 w-4" />
+      <span class="truncate">{dataLabel}</span>
+    </button>
 
-      <Popover bind:open={utilitiesMenu}>
-        {#snippet trigger({ open, toggle })}
-          <IconButton
-            label="Utilities"
-            title="Utilities: IPS editor and other tools"
-            active={open || UTILITIES.some((t) => t.id === current?.id)}
-            aria-haspopup="menu"
-            aria-expanded={open}
-            onclick={toggle}><Icon name="toolbox" /></IconButton
-          >
-        {/snippet}
-        {#each UTILITIES as t (t.id)}
-          <MenuItem label={t.label} description={t.about} href={`#/${t.id}`} onclick={() => (utilitiesMenu = false)} />
+    <Popover bind:open={utilitiesMenu} width="18rem" label="Utilities">
+      {#snippet trigger({ open, toggle })}
+        <IconButton
+          label="Utilities"
+          title="Utilities: IPS editor and other tools"
+          active={open || UTILITIES.some((t) => t.id === current?.id)}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onclick={toggle}><Icon name="toolbox" /></IconButton
+        >
+      {/snippet}
+      {#each UTILITIES as t (t.id)}
+        <MenuItem label={t.label} description={t.about} href={`#/${t.id}`} onclick={() => (utilitiesMenu = false)} />
+      {/each}
+      {#each UTILITY_LINK_GROUPS as g (g.title)}
+        <MenuSection title={g.title} />
+        {#each g.links as l (l.href)}
+          <MenuItem label={l.label} description={l.about} href={l.href} external onclick={() => (utilitiesMenu = false)} />
         {/each}
-        {#each UTILITY_LINK_GROUPS as g (g.title)}
-          <MenuSection title={g.title} />
-          {#each g.links as l (l.href)}
-            <MenuItem label={l.label} description={l.about} href={l.href} external onclick={() => (utilitiesMenu = false)} />
-          {/each}
-        {/each}
-      </Popover>
-      <IconButton label="Settings" title="Settings: connection, logging, Diagnose and data (one set for every module)" onclick={() => openSettings()}
-        ><Icon name="settings" /></IconButton
-      >
-      <ThemeToggle />
-      <!-- Last: Support (ALIAS), only with VITE_ALIAS_URL / VITE_ALIAS_KEY at build time. The label is the module's ticket label. -->
-      <Support
-        where={current?.label ?? "Start"}
-        area={current ? (({ inpa: "diagnose", ncs: "code", nfs: "flash", tune: "tune" } as Record<string, string>)[current.id] ?? "utilities") : ""}
-      />
-    {/snippet}
+      {/each}
+    </Popover>
+    <IconButton label="Settings" title="Settings: connection, logging, Diagnose and data (one set for every module)" onclick={() => openSettings()}
+      ><Icon name="settings" /></IconButton
+    >
+    <ThemeToggle />
+    <!-- Last: Support (ALIAS), only with VITE_ALIAS_URL / VITE_ALIAS_KEY at build time. The label is the module's ticket label. -->
+    <Support
+      where={current?.label ?? "Start"}
+      area={current ? (({ inpa: "diagnose", ncs: "code", nfs: "flash", tune: "tune" } as Record<string, string>)[current.id] ?? "utilities") : ""}
+    />
 
     {#if dataMenu}
       <div class="absolute right-0 top-full z-40 mt-2 flex w-96 flex-col gap-3 p-4 text-[13px] {panel}">
@@ -276,15 +261,15 @@
         </div>
         <form class="flex gap-2" onsubmit={submitRemote}>
           <Input type="url" class="min-w-0 flex-1 py-2" placeholder="https://host/folder/ or …/bundle.zip" bind:value={remoteUrl} required />
-          <Button type="submit" variant="primary" class="py-2">Use remote</Button>
+          <Button type="submit" kind="primary" class="py-2">Use remote</Button>
         </form>
         {#if isOpfsSupported()}
-          <button class="self-start text-[12px] text-faint underline-offset-2 hover:text-foreground hover:underline" onclick={() => zipInput?.click()}
+          <button class="self-start text-[12px] text-faint underline-offset-2 hover:text-ink hover:underline" onclick={() => zipInput?.click()}
             >Or copy a zip into the browser (works offline, takes space)…</button
           >
         {/if}
         {#if dataSource.root}
-          <button class="self-start text-faint hover:text-foreground hover:underline" onclick={forget}
+          <button class="self-start text-faint hover:text-ink hover:underline" onclick={forget}
             >Forget {dataSource.kind === "bundled" ? "and delete the imported bundle" : "this source"}</button
           >
         {/if}
@@ -299,19 +284,19 @@
         <Input mono bind:value={tokenBlob} required />
         {#if tokenError}<span class="text-rose-600 dark:text-rose-400">{tokenError}</span>{/if}
         <div class="flex justify-end gap-2">
-          <Button variant="ghost" size="sm" onclick={cancelConnectToken}>Cancel</Button>
-          <Button type="submit" variant="primary" size="sm">Connect</Button>
+          <Button kind="quiet" size="sm" onclick={cancelConnectToken}>Cancel</Button>
+          <Button type="submit" kind="primary" size="sm">Connect</Button>
         </div>
       </form>
     {/if}
-  </AppHeader>
+  </AppBar>
   {#if settingsUi.open && settingsPane}
     {#await settingsPane then mod}<mod.default />{/await}
   {/if}
   {#if dataSource.error || importNote}
     <div class="shrink-0 px-3 pt-2">
       <Notice
-        tone="error"
+        tone="danger"
         ondismiss={() => {
           dataSource.error = null;
           importNote = null;
@@ -322,7 +307,7 @@
   <div class="relative min-h-0 flex-1 {current ? 'overflow-auto' : 'overflow-hidden'}">
     {#if !current}<Home openData={() => (dataMenu = true)} />{/if}
     <ModuleLoader {loading} label={current?.label ?? ""} />
-    {#if failure}<div class="p-4"><Notice tone="error" title="Couldn't load this module">{failure}. Reload the page; if it keeps failing, use Support.</Notice></div>{/if}
+    {#if failure}<div class="p-4"><Notice tone="danger" title="Couldn't load this module">{failure}. Reload the page; if it keeps failing, use Support.</Notice></div>{/if}
     <div bind:this={host} class="h-full"></div>
   </div>
 </div>

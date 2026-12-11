@@ -4,7 +4,7 @@
   import ToolPage from "./ToolPage.svelte";
   import Step from "./Step.svelte";
   import RunStatus from "./RunStatus.svelte";
-  import { Button, Dialog, FileDrop, Notice, Segmented } from "@emdzej/bimmerz-ui";
+  import { Button, Dialog, FileDrop, Notice, Segmented } from "@emdzej/forma-svelte";
   import { AM29F200BB_SECTORS, planC165Write, TV_FLASH_SIZE } from "@emdzej/probe-nfs-bootmode";
   import { BTN, BTN_DANGER, OPTS, SELECT } from "./styles";
   import {
@@ -209,7 +209,7 @@
   {#if read}
     <div class="flex flex-wrap items-center gap-3">
       <p class="text-[12px] text-muted">
-        Saved <span class="font-hex text-foreground">{read.name}</span> ({read.bytes.length.toLocaleString()} bytes)
+        Saved <span class="font-hex text-ink">{read.name}</span> ({read.bytes.length.toLocaleString()} bytes)
       </p>
       <Button size="sm" onclick={() => openInTune({ ...read, origin })}>Open in Tune</Button>
     </div>
@@ -231,7 +231,7 @@
       </select>
     </label>
     <button
-      class="rounded-lg px-2.5 py-1.5 text-[13px] text-muted transition hover:bg-elevated hover:text-foreground disabled:opacity-50"
+      class="rounded-lg px-2.5 py-1.5 text-[13px] text-muted transition hover:bg-sunk hover:text-ink disabled:opacity-50"
       onclick={handleVerifyBundle}
       disabled={bm.busy}
       title="Check the bundled MiniMon loader and stubs against their SHA-256 manifest">Verify bundle</button
@@ -239,26 +239,26 @@
   {/snippet}
 
   {#if !supported}
-    <Notice tone="error">
+    <Notice tone="danger">
       <span class="font-semibold">Web Serial unavailable.</span> Bootmode needs direct serial access: use Chrome, Edge or Opera.
     </Notice>
   {:else}
-    <Segmented label="Board" bind:value={target} options={TARGETS} size="md" />
+    <Segmented label="Board" bind:value={target} items={TARGETS} />
     <LineStatus tool="Bootmode" />
     <RunStatus progress={bm.progress} error={bm.lastError} busy={bm.busy} />
 
     {#if bm.lastIntegrityReport}
       {@const rep = bm.lastIntegrityReport}
-      <div class="rounded-xl border border-divider bg-surface px-4 py-3 shadow-card">
+      <div class="rounded-xl border border-line bg-surface px-4 py-3 shadow-card">
         <div class="flex items-center gap-2 text-[13px]">
           <span
             class="rounded-full px-2 py-0.5 text-[11px] font-semibold {rep.allValid
               ? 'bg-green-500/10 text-green-700 dark:text-green-400'
               : 'bg-red-500/10 text-red-700 dark:text-red-400'}">{rep.allValid ? "OK" : "FAIL"}</span
           >
-          <span class="font-medium text-foreground">Bundle integrity</span>
+          <span class="font-medium text-ink">Bundle integrity</span>
           <span class="truncate text-faint">{rep.manifest.source}</span>
-          <button class="ml-auto text-[12px] text-faint hover:text-foreground" onclick={() => (bm.lastIntegrityReport = null)}>Dismiss</button>
+          <button class="ml-auto text-[12px] text-faint hover:text-ink" onclick={() => (bm.lastIntegrityReport = null)}>Dismiss</button>
         </div>
         <ul class="mt-2 grid gap-x-6 gap-y-0.5 font-mono text-[11px] sm:grid-cols-2">
           {#each rep.results as r (r.name)}
@@ -272,7 +272,7 @@
     {/if}
 
     {#if target === "ms4x"}
-    <div class="divide-y divide-divider rounded-xl border border-divider bg-surface shadow-card">
+    <div class="divide-y divide-line rounded-xl border border-line bg-surface shadow-card">
       <Step n={1} title="Probe" description="BSL handshake and a comms test.">
         {#snippet action()}
           <button class={BTN} disabled={!connected || bm.busy} onclick={handleProbe}>Probe</button>
@@ -310,7 +310,7 @@
           <ChecksumCheck file={writeFile} bind:fix={fixChecksums} bind:needsFix={checksumsNeedFix} />
           <div class={OPTS}>
             <label class="flex items-center gap-1.5">
-              <input type="checkbox" bind:checked={skipVerify} class="accent-accent" />
+              <input type="checkbox" bind:checked={skipVerify} class="accent-primary" />
               Skip readback verify
             </label>
           </div>
@@ -344,7 +344,7 @@
       reuse the running loader.
     </Notice>
 
-    <div class="divide-y divide-divider rounded-xl border border-divider bg-surface shadow-card">
+    <div class="divide-y divide-line rounded-xl border border-line bg-surface shadow-card">
       <Step n={1} title="Receive port" description="The adapter on C165 pin 20.">
         {#snippet action()}
           <button class={BTN} disabled={bm.busy} onclick={chooseTvRxPort}>{tv.rxLabel ? "Change port…" : "Choose port…"}</button>
@@ -358,7 +358,7 @@
         {#snippet options()}
           <div class={OPTS}>
             <label class="flex items-center gap-1.5" title="AMD autoselect: writes command cycles only, no data">
-              <input type="checkbox" bind:checked={tvWithId} class="accent-accent" />
+              <input type="checkbox" bind:checked={tvWithId} class="accent-primary" />
               Read the flash chip ID
             </label>
           </div>
@@ -453,7 +453,7 @@
   {:else if tvPlan}
     <p class="text-muted">
       This erases and rewrites sector{tvPlan.length === 1 ? "" : "s"}
-      <span class="font-mono text-foreground">{tvPlan.join(", ")}</span>
+      <span class="font-mono text-ink">{tvPlan.join(", ")}</span>
       ({tvPlan.reduce((n, i) => n + AM29F200BB_SECTORS[i]!.size, 0) / 1024} KB) of the AM29F200, then reads them back.
       It checks the flash chip ID first and stops before erasing anything if the chip doesn't answer.
     </p>
@@ -468,9 +468,9 @@
     {/if}
   {/if}
   {#snippet footer()}
-    <Button variant="ghost" disabled={bm.busy} onclick={() => (tvConfirm = false)}>{tvPlan?.length ? "Cancel" : "Close"}</Button>
+    <Button kind="quiet" disabled={bm.busy} onclick={() => (tvConfirm = false)}>{tvPlan?.length ? "Cancel" : "Close"}</Button>
     {#if tvPlan?.length}
-      <Button variant="danger" disabled={bm.busy} onclick={handleTvWrite}>{bm.busy ? "Writing…" : "Write"}</Button>
+      <Button kind="danger" disabled={bm.busy} onclick={handleTvWrite}>{bm.busy ? "Writing…" : "Write"}</Button>
     {/if}
   {/snippet}
 </Dialog>

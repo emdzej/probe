@@ -17,24 +17,24 @@
   <div
     class="rounded-xl border px-4 py-3 shadow-card {error && !busy
       ? 'border-red-300 bg-red-50 dark:border-red-500/30 dark:bg-red-950/30'
-      : 'border-divider bg-surface'}"
+      : 'border-line bg-surface'}"
     role="status"
     aria-live="polite"
   >
     {#if progress}
       <div class="flex items-center gap-2.5 text-[13px]">
         {#if busy}
-          <span class="h-2 w-2 shrink-0 animate-pulse rounded-full bg-accent" aria-hidden="true"></span>
+          <span class="h-2 w-2 shrink-0 animate-pulse rounded-full bg-primary" aria-hidden="true"></span>
         {/if}
-        <span class="rounded-md bg-elevated px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted"
+        <span class="rounded-md bg-sunk px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted"
           >{progress.stage}</span
         >
-        <span class="min-w-0 flex-1 truncate text-foreground">{progress.message}</span>
+        <span class="min-w-0 flex-1 truncate text-ink">{progress.message}</span>
         {#if pct !== null}<span class="font-mono text-[12px] tabular-nums text-muted">{pct}%</span>{/if}
       </div>
       {#if pct !== null}
-        <div class="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-elevated">
-          <div class="h-full rounded-full bg-accent transition-[width] duration-300" style="width: {pct}%"></div>
+        <div class="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-sunk">
+          <div class="h-full rounded-full bg-primary transition-[width] duration-300" style="width: {pct}%"></div>
         </div>
       {/if}
     {/if}

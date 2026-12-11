@@ -9,7 +9,7 @@
  * via the helpers, and a single `$effect` here writes through to
  * localStorage on every change.
  */
-import { isDark } from "@emdzej/bimmerz-ui";
+import { isDark } from "@emdzej/forma-svelte";
 
 import { configureLogger, type LogLevel } from "@emdzej/probe-logger";
 

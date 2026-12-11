@@ -52,7 +52,7 @@
 
 {#if busy}
   <span
-    class="pointer-events-auto absolute right-7 top-2 block h-2 w-2 animate-pulse rounded-full bg-amber-500 shadow-sm"
+    class="pointer-events-auto absolute right-7 top-2 block h-2 w-2 animate-pulse rounded-full bg-amber-500 shadow-xs"
     title="ECU communication — the script is currently running a diagnostic job, reading fault storage, or otherwise waiting on the EDIABAS bridge. This is normal during data refreshes."
     aria-label="Background processing — EDIABAS job in progress"
     role="status"

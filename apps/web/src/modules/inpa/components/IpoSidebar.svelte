@@ -40,10 +40,10 @@
 {#if settings.sidebarCollapsed}
   <!-- Collapsed rail — just an expand button. Keeps a stable layout
        slot so the canvas doesn't reflow on toggle. -->
-  <aside class="my-3 ml-3 flex w-10 shrink-0 flex-col items-center overflow-hidden rounded-xl border border-divider bg-surface shadow-card">
+  <aside class="my-3 ml-3 flex w-10 shrink-0 flex-col items-center overflow-hidden rounded-xl border border-line bg-surface shadow-card">
     <button
       type="button"
-      class="mt-2 rounded p-2 text-muted hover:bg-elevated hover:text-foreground"
+      class="mt-2 rounded-sm p-2 text-muted hover:bg-sunk hover:text-ink"
       title="Expand script list"
       aria-label="Expand script list"
       onclick={() => setSidebarCollapsed(false)}
@@ -53,17 +53,17 @@
     </button>
   </aside>
 {:else}
-  <aside class="my-3 ml-3 flex w-72 shrink-0 flex-col overflow-hidden rounded-xl border border-divider bg-surface shadow-card">
-    <div class="flex items-center gap-2 border-b border-divider p-3">
+  <aside class="my-3 ml-3 flex w-72 shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+    <div class="flex items-center gap-2 border-b border-line p-3">
       <input
         type="search"
-        class="min-w-0 flex-1 rounded bg-elevated px-3 py-1.5 text-sm placeholder-faint outline-none focus:ring-1 focus:ring-accent"
+        class="min-w-0 flex-1 rounded-sm bg-sunk px-3 py-1.5 text-sm placeholder-faint outline-hidden focus:ring-1 focus:ring-primary-hi"
         placeholder="Filter scripts…"
         bind:value={filter}
       />
       <button
         type="button"
-        class="rounded p-1.5 text-muted hover:bg-elevated hover:text-foreground"
+        class="rounded-sm p-1.5 text-muted hover:bg-sunk hover:text-ink"
         title="Collapse script list"
         aria-label="Collapse script list"
         onclick={() => setSidebarCollapsed(true)}
@@ -74,7 +74,7 @@
 
     <div class="flex-1 overflow-y-auto">
       {#each filteredSections as [origin, entries] (origin)}
-        <div class="border-b border-divider last:border-0">
+        <div class="border-b border-line last:border-0">
           <div class="sticky top-0 bg-surface px-3 py-1.5 text-xs uppercase tracking-wider text-faint">
             {origin} <span class="text-faint">({entries.length})</span>
           </div>
@@ -90,9 +90,9 @@
               <li class="group flex items-center">
                 <button
                   type="button"
-                  class="min-w-0 flex-1 truncate px-3 py-1 text-left text-sm transition hover:bg-elevated"
-                  class:bg-elevated={selected}
-                  class:text-accent={selected}
+                  class="min-w-0 flex-1 truncate px-3 py-1 text-left text-sm transition hover:bg-sunk"
+                  class:bg-sunk={selected}
+                  class:text-primary-hi={selected}
                   onclick={() => (app.selectedIpo = entry)}
                 >
                   {entry.name}
@@ -103,9 +103,9 @@
                      entry can be pinned at a time. -->
                 <button
                   type="button"
-                  class="px-2 py-1 text-sm leading-none transition group-hover:opacity-100 hover:bg-elevated"
+                  class="px-2 py-1 text-sm leading-none transition group-hover:opacity-100 hover:bg-sunk"
                   class:opacity-0={!selected}
-                  class:text-accent={pinned}
+                  class:text-primary-hi={pinned}
                   class:text-muted={!pinned}
                   title={pinned ? "Unpin (won't run on next launch)" : "Pin as startup script"}
                   aria-label={pinned ? "Unpin startup script" : "Pin as startup script"}
@@ -127,7 +127,7 @@
       {/if}
     </div>
 
-    <footer class="border-t border-divider p-3 text-xs text-faint">
+    <footer class="border-t border-line p-3 text-xs text-faint">
       {app.ipoFiles.length} script{app.ipoFiles.length === 1 ? "" : "s"}
     </footer>
   </aside>

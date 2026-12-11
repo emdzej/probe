@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { SideNav, useEmbeddedAutoConnect, type SideNavGroup } from "@emdzej/bimmerz-ui";
+  import { SideNav, type SideNavGroup } from "@emdzej/forma-svelte";
+  import { useEmbeddedAutoConnect } from "@emdzej/bimmerz-ui";
   import { getLogger } from "@emdzej/probe-logger";
   import { app } from "./lib/state.svelte";
   import { connection, connect, disconnect } from "./lib/ediabas-session.svelte";
@@ -146,7 +147,7 @@
 
 </script>
 
-<div class="flex h-full flex-col bg-base text-foreground">
+<div class="flex h-full flex-col bg-page text-ink">
 
   <div class="flex min-h-0 flex-1">
     <SideNav

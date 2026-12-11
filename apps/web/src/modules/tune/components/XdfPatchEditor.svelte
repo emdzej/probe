@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button } from "@emdzej/bimmerz-ui";
+  import { Button } from "@emdzej/forma-svelte";
   import type { XdfPatch } from "@emdzej/probe-tune-xdf-parser";
   import { patchEntryState, type PatchEntryState } from "@emdzej/probe-tune-xdf-parser";
   import { app, writeBytes, isRangeChanged } from "../lib/state.svelte";
@@ -91,7 +91,7 @@
       case "mixed":
         return "bg-amber-500/10 border-amber-500/40 text-amber-300";
       default:
-        return "bg-divider/30 border-divider text-faint";
+        return "bg-line/30 border-line text-faint";
     }
   }
 
@@ -111,20 +111,20 @@
 
 <div class="space-y-4">
   <div class="flex items-center gap-2 text-xs">
-    <span class="rounded border px-2 py-0.5 font-hex {badgeClass(overall)}">{badgeLabel(overall)}</span>
+    <span class="rounded-sm border px-2 py-0.5 font-hex {badgeClass(overall)}">{badgeLabel(overall)}</span>
     <span class="text-faint">{entries.length} entr{entries.length === 1 ? "y" : "ies"}</span>
   </div>
 
   <div class="flex flex-wrap gap-2">
-    <Button variant="primary"
+    <Button kind="primary"
       type="button"
-     
+ 
       onclick={applyAll}
       disabled={!app.binary || overall === "applied"}
-    >Apply patch</Button>
+      >Apply patch</Button>
     <button
       type="button"
-      class="rounded border border-divider bg-surface px-3 py-1.5 text-sm text-foreground transition hover:border-accent disabled:opacity-50"
+      class="rounded-sm border border-line bg-surface px-3 py-1.5 text-sm text-ink transition hover:border-primary-hi disabled:opacity-50"
       onclick={revertAll}
       disabled={!app.binary || overall === "virgin" || !entries.some((e) => e.hasBase)}
       title={entries.some((e) => e.hasBase) ? "Restore stock bytes" : "No virgin reference for any entry"}
@@ -133,32 +133,32 @@
 
   <ul class="space-y-2">
     {#each entries as e, idx (idx)}
-      <li class="rounded border p-2 text-xs {e.modified ? 'border-amber-500 bg-amber-500/5' : 'border-divider bg-elevated'}">
+      <li class="rounded-sm border p-2 text-xs {e.modified ? 'border-amber-500 bg-amber-500/5' : 'border-line bg-sunk'}">
         <div class="flex items-center gap-2">
-          <span class="rounded border px-2 py-0.5 font-hex {badgeClass(e.state)}">{badgeLabel(e.state)}</span>
+          <span class="rounded-sm border px-2 py-0.5 font-hex {badgeClass(e.state)}">{badgeLabel(e.state)}</span>
           {#if e.modified}
             <span
               class="h-1.5 w-1.5 rounded-full bg-amber-400"
               title="Bytes differ from the file as loaded"
             ></span>
           {/if}
-          <span class="flex-1 truncate font-medium text-foreground" title={e.name}>{e.name || `entry ${idx + 1}`}</span>
+          <span class="flex-1 truncate font-medium text-ink" title={e.name}>{e.name || `entry ${idx + 1}`}</span>
           <span class="font-hex text-faint">0x{hex(e.address, 6)}</span>
         </div>
         <dl class="mt-1 grid grid-cols-[5rem_1fr] gap-x-2 gap-y-0.5 font-hex text-faint">
-          <dt>patch</dt><dd class="break-all text-foreground">{e.patchHex || "—"}</dd>
-          <dt>base</dt><dd class="break-all" class:text-foreground={e.hasBase} class:text-faint={!e.hasBase}>{e.baseHex || "(none)"}</dd>
+          <dt>patch</dt><dd class="break-all text-ink">{e.patchHex || "—"}</dd>
+          <dt>base</dt><dd class="break-all" class:text-ink={e.hasBase} class:text-faint={!e.hasBase}>{e.baseHex || "(none)"}</dd>
         </dl>
         <div class="mt-2 flex gap-2">
-          <Button variant="primary" size="sm"
+          <Button kind="primary" size="sm"
             type="button"
-           
+ 
             onclick={() => applyEntry(idx)}
             disabled={!app.binary || e.state === "applied"}
           >Apply</Button>
           <Button size="sm"
             type="button"
-           
+ 
             onclick={() => revertEntry(idx)}
             disabled={!app.binary || !e.hasBase || e.state === "virgin"}
           >Revert</Button>

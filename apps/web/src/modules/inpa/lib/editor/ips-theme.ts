@@ -1,9 +1,9 @@
 /**
  * CodeMirror theme for the IPS editor, built from the app's existing
- * palette only: bimmerz-theme neutrals (`--theme-*`), the BMW M
- * identity colours (`--m-light` / `--m-dark` / `--m-red`) and the
- * inpax accent from tailwind.config.ts. `--ips-number` / `--ips-accent`
- * are defined in app.css so light/dark pick the readable variant.
+ * palette only: forma's neutrals (`--ink`, `--surface`, ...), the BMW M
+ * identity colours (`--m-light` / `--m-dark` / `--m-red`) and
+ * `--ips-number` / `--ips-accent`, defined in app.css so light/dark
+ * pick the readable variant.
  */
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
@@ -11,25 +11,25 @@ import { tags as t } from "@lezer/highlight";
 import type { Extension } from "@codemirror/state";
 
 const v = (name: string, alpha?: number) =>
-  alpha === undefined ? `rgb(var(${name}))` : `rgb(var(${name}) / ${alpha})`;
+  alpha === undefined ? `var(${name})` : `color-mix(in srgb, var(${name}) ${Math.round(alpha * 100)}%, transparent)`;
 
 const theme = EditorView.theme({
   "&": {
     height: "100%",
-    color: v("--theme-text-primary"),
-    backgroundColor: v("--theme-surface"),
+    color: v("--ink"),
+    backgroundColor: v("--surface"),
     fontSize: "13px",
   },
   ".cm-scroller": { fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", lineHeight: "1.5" },
-  ".cm-content": { caretColor: v("--theme-text-primary") },
-  ".cm-cursor, .cm-dropCursor": { borderLeftColor: v("--theme-text-primary") },
+  ".cm-content": { caretColor: v("--ink") },
+  ".cm-cursor, .cm-dropCursor": { borderLeftColor: v("--ink") },
   ".cm-gutters": {
-    backgroundColor: v("--theme-bg"),
-    color: v("--theme-text-muted"),
-    borderRight: `1px solid ${v("--theme-border-subtle")}`,
+    backgroundColor: v("--page"),
+    color: v("--faint"),
+    borderRight: `1px solid ${v("--line")}`,
   },
-  ".cm-activeLine": { backgroundColor: v("--theme-elevated", 0.5) },
-  ".cm-activeLineGutter": { backgroundColor: v("--theme-elevated"), color: v("--theme-text-secondary") },
+  ".cm-activeLine": { backgroundColor: v("--sunk", 0.5) },
+  ".cm-activeLineGutter": { backgroundColor: v("--sunk"), color: v("--muted") },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection": {
     backgroundColor: v("--m-light", 0.22),
   },
@@ -37,19 +37,19 @@ const theme = EditorView.theme({
   ".cm-searchMatch": { backgroundColor: v("--m-red", 0.18) },
   ".cm-searchMatch.cm-searchMatch-selected": { backgroundColor: v("--m-red", 0.32) },
   ".cm-tooltip": {
-    backgroundColor: v("--theme-surface"),
-    color: v("--theme-text-primary"),
-    border: `1px solid ${v("--theme-border-strong")}`,
+    backgroundColor: v("--surface"),
+    color: v("--ink"),
+    border: `1px solid ${v("--rule")}`,
     borderRadius: "4px",
     boxShadow: "0 4px 14px rgb(0 0 0 / 0.18)",
   },
   ".cm-tooltip-autocomplete > ul > li[aria-selected]": {
     backgroundColor: v("--m-light", 0.22),
-    color: v("--theme-text-primary"),
+    color: v("--ink"),
   },
-  ".cm-completionDetail": { color: v("--theme-text-secondary"), fontStyle: "normal", marginLeft: "0.75em" },
+  ".cm-completionDetail": { color: v("--muted"), fontStyle: "normal", marginLeft: "0.75em" },
   ".cm-completionInfo": { maxWidth: "36rem" },
-  ".cm-panels": { backgroundColor: v("--theme-bg"), color: v("--theme-text-primary") },
+  ".cm-panels": { backgroundColor: v("--page"), color: v("--ink") },
   ".cm-panels input, .cm-panels button": { color: "inherit" },
   ".cm-lintRange-error": { backgroundImage: "none", textDecoration: `underline wavy ${v("--m-red")}` },
   ".cm-diagnostic-error": { borderLeftColor: v("--m-red") },
@@ -58,15 +58,15 @@ const theme = EditorView.theme({
 const highlight = HighlightStyle.define([
   { tag: [t.keyword, t.definitionKeyword, t.operatorKeyword], color: v("--m-light"), fontWeight: "600" },
   { tag: t.typeName, color: v("--m-light") },
-  { tag: t.modifier, color: v("--theme-text-secondary"), fontStyle: "italic" },
+  { tag: t.modifier, color: v("--muted"), fontStyle: "italic" },
   { tag: [t.string], color: v("--m-red") },
   { tag: [t.number, t.bool], color: v("--ips-number") },
-  { tag: [t.lineComment, t.blockComment], color: v("--theme-text-muted"), fontStyle: "italic" },
+  { tag: [t.lineComment, t.blockComment], color: v("--faint"), fontStyle: "italic" },
   { tag: t.processingInstruction, color: v("--ips-accent"), fontWeight: "600" },
   { tag: t.macroName, color: v("--ips-accent"), fontWeight: "600" },
   { tag: t.standard(t.function(t.variableName)), color: v("--ips-accent") },
-  { tag: t.function(t.variableName), color: v("--theme-text-primary"), fontWeight: "600" },
-  { tag: [t.operator, t.punctuation], color: v("--theme-text-secondary") },
+  { tag: t.function(t.variableName), color: v("--ink"), fontWeight: "600" },
+  { tag: [t.operator, t.punctuation], color: v("--muted") },
 ]);
 
 export const ipsTheme: Extension = [theme, syntaxHighlighting(highlight)];

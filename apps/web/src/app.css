@@ -1,17 +1,51 @@
-@import "@emdzej/bimmerz-theme/tokens.css";
+/* forma (the shared kit) on Tailwind CSS 4. forma.css sits in the components layer so a utility wins over a
+   part's value. */
+@import "tailwindcss";
+@import "@emdzej/forma-css/css/forma.css" layer(components);
+@import "@emdzej/forma-css/css/tailwind.css";
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Tailwind scans this app's files on its own; these are the other Svelte sources whose classes it must see. */
+@source "../../../packages/ediabas/web-ui/src";
+@source "../../../packages/inpa/web-provider/src";
+@source "../node_modules/@emdzej/bimmerz-ui/src";
 
-/* Per-module accent (space-separated RGB so Tailwind can apply alpha); the kit's default blue elsewhere. */
-@layer base {
-  .mod-inpa { --accent: 59 130 246; --accent-muted: 29 78 216; }
-  .mod-ncs { --accent: 37 99 235; --accent-muted: 30 64 175; }
-  .mod-nfs { --accent: var(--m-light); --accent-muted: var(--m-dark); }
-  .mod-tune { --accent: 59 130 246; --accent-muted: 29 78 216; }
+/* The BMW M identity colours (bimmerz's, not forma's), as variables and as Tailwind colours. */
+@theme inline {
+  --color-m-light: var(--m-light);
+  --color-m-dark: var(--m-dark);
+  --color-m-red: var(--m-red);
+}
 
-  /* IPS editor syntax colours (inpa module). */
-  :root { --ips-accent: 29 78 216; --ips-number: var(--m-dark); }
-  .dark { --ips-accent: 59 130 246; --ips-number: var(--m-light); }
+/* Outside any layer, like forma's tokens, so these win over them (same specificity, later in the file).
+   The brand: PROBE's blue, the NFS module's in BMW M blue (.mod-<id> is on the module's mount element).
+   Only --primary is set: forma derives the text colour, the tint and the dark-mode lift. The accent (logo
+   marks, the tile watermarks) follows the primary. */
+:root {
+  --m-light: #1c69d4;
+  --m-dark: #002664;
+  --m-red: #c41e3a;
+  --primary: #3b82f6;
+  --accent: var(--primary);
+  /* IPS editor syntax colours (inpa module) */
+  --ips-accent: #1d4ed8;
+  --ips-number: var(--m-dark);
+}
+.mod-nfs {
+  --primary: var(--m-light);
+}
+:root:where([data-theme="dark"]) {
+  --ips-accent: #3b82f6;
+  --ips-number: var(--m-light);
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    --ips-accent: #3b82f6;
+    --ips-number: var(--m-light);
+  }
+}
+
+/** Hex dumps, addresses, part numbers in columns: mono with tabular, slashed-zero digits. */
+.font-hex {
+  font-family: var(--mono);
+  font-feature-settings: "tnum" 1, "zero" 1;
 }

@@ -31,7 +31,8 @@
    * FA_WRITE, lets the user pick which to write, runs sequentially
    * with per-ECU status pills. Same shape as FGNR/ZCS dialogs.
    */
-  import { Button, fieldSm, Dialog, Notice } from "@emdzej/bimmerz-ui";
+  import { Button, Dialog, Notice } from "@emdzej/forma-svelte";
+  import { fieldSm } from "../../../shared/field";
   import { untrack } from "svelte";
   import type { AtRecord, SgfamRow } from "@emdzej/probe-ncs-text-tables";
   import { app } from "../lib/state.svelte";
@@ -466,7 +467,7 @@
 </script>
 
 {#if app.showFaEditor}
-  <Dialog open title="Edit FA" description="Each FA constituent (date / type / paint / upholstery / sales / SA) edits independently — markers are set by slot, not by AT category." size="xl" bodyClass="p-0 text-sm" dismissable={!writing} onclose={close}>
+  <Dialog open title="Edit FA" description="Each FA constituent (date / type / paint / upholstery / sales / SA) edits independently — markers are set by slot, not by AT category." size="xl" bodyClass="flush text-sm" dismissable={!writing} onclose={close}>
 
       <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 text-sm">
         <!-- Full FA preview -->
@@ -474,7 +475,7 @@
           <p class="mb-1 text-xs font-semibold uppercase tracking-wider text-faint">
             FA string
           </p>
-          <p class="break-all rounded-lg border border-divider bg-base p-2 font-mono text-xs text-foreground">
+          <p class="break-all rounded-lg border border-line bg-page p-2 font-mono text-xs text-ink">
             {stagedFaString || "(empty)"}
           </p>
           {#if hasChanges}
@@ -516,26 +517,26 @@
         </div>
 
         <!-- Chassis: locked -->
-        <div class="grid grid-cols-[max-content_1fr] items-baseline gap-x-3 gap-y-1 rounded-lg border border-divider bg-base p-2 text-xs">
+        <div class="grid grid-cols-[max-content_1fr] items-baseline gap-x-3 gap-y-1 rounded-lg border border-line bg-page p-2 text-xs">
           <span class="text-faint uppercase tracking-wider">Chassis</span>
-          <span class="font-mono text-foreground">{staged.br || "—"}</span>
+          <span class="font-mono text-ink">{staged.br || "—"}</span>
         </div>
 
         <!-- Date (C_DATE / #) — dictionary from AT Z-category -->
-        <details class="rounded-lg border border-divider bg-base" open={original.date !== staged.date}>
+        <details class="rounded-lg border border-line bg-page" open={original.date !== staged.date}>
           <summary class="cursor-pointer px-2 py-1 text-xs">
             <span class="font-semibold uppercase tracking-wider text-faint">Date</span>
-            <span class="ml-2 font-mono text-foreground">{staged.date ? `#${staged.date}` : "(none)"}</span>
+            <span class="ml-2 font-mono text-ink">{staged.date ? `#${staged.date}` : "(none)"}</span>
             {#if original.date !== staged.date}
               <span class="ml-2 text-amber-700 dark:text-amber-300">changed</span>
             {/if}
             <span class="ml-2 text-faint">— production update revision</span>
           </summary>
-          <div class="border-t border-divider p-2">
+          <div class="border-t border-line p-2">
             <div class="mb-2 flex items-center gap-2 text-xs">
               <span class="text-faint">Current:</span>
               {#if staged.date}
-                <span class="rounded-lg border border-divider bg-elevated px-2 py-0.5 font-mono">#{staged.date}</span>
+                <span class="rounded-lg border border-line bg-sunk px-2 py-0.5 font-mono">#{staged.date}</span>
                 <button
                   class="text-xs text-faint underline-offset-2 hover:text-rose-500 hover:underline disabled:opacity-40"
                   onclick={clearDate}
@@ -554,21 +555,21 @@
               class="{fieldSm} mb-1 w-full"
               disabled={editingDisabled}
             />
-            <ul class="max-h-[10rem] overflow-y-auto rounded-lg border border-divider text-xs">
+            <ul class="max-h-[10rem] overflow-y-auto rounded-lg border border-line text-xs">
               {#if filteredDates.length === 0}
                 <li class="p-2 text-faint italic">No date codes in AT for this chassis.</li>
               {:else}
                 {#each filteredDates as d (d.code)}
                   {@const valueWithoutHash = d.code.startsWith("#") ? d.code.slice(1) : d.code}
                   {@const isCurrent = staged.date === valueWithoutHash}
-                  <li class="flex items-baseline justify-between gap-2 border-b border-divider/40 px-2 py-1 last:border-b-0">
+                  <li class="flex items-baseline justify-between gap-2 border-b border-line/40 px-2 py-1 last:border-b-0">
                     <span class="flex items-baseline gap-2">
                       <span class="w-4 font-mono text-faint">{d.category}</span>
-                      <span class="font-mono text-foreground">{d.code}</span>
+                      <span class="font-mono text-ink">{d.code}</span>
                       {#if d.description}<span class="text-muted">— {d.description}</span>{:else if d.comment}<span class="text-faint italic">{d.comment}</span>{/if}
                     </span>
                     <button
-                      class="rounded-lg border border-divider px-2 py-0.5 text-xs transition disabled:cursor-not-allowed disabled:opacity-40 {isCurrent ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'hover:border-accent hover:bg-elevated'}"
+                      class="rounded-lg border border-line px-2 py-0.5 text-xs transition disabled:cursor-not-allowed disabled:opacity-40 {isCurrent ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'hover:border-primary-hi hover:bg-sunk'}"
                       onclick={() => setDate(d.code)}
                       disabled={isCurrent || editingDisabled}
                     >
@@ -582,20 +583,20 @@
         </details>
 
         <!-- Type (C_TYP / *) — dictionary from AT W-category type-shape -->
-        <details class="rounded-lg border border-divider bg-base" open={original.typ !== staged.typ}>
+        <details class="rounded-lg border border-line bg-page" open={original.typ !== staged.typ}>
           <summary class="cursor-pointer px-2 py-1 text-xs">
             <span class="font-semibold uppercase tracking-wider text-faint">Type</span>
-            <span class="ml-2 font-mono text-foreground">{staged.typ ? `*${staged.typ}` : "(none)"}</span>
+            <span class="ml-2 font-mono text-ink">{staged.typ ? `*${staged.typ}` : "(none)"}</span>
             {#if original.typ !== staged.typ}
               <span class="ml-2 text-amber-700 dark:text-amber-300">changed</span>
             {/if}
             <span class="ml-2 text-faint">— model variant</span>
           </summary>
-          <div class="border-t border-divider p-2">
+          <div class="border-t border-line p-2">
             <div class="mb-2 flex items-center gap-2 text-xs">
               <span class="text-faint">Current:</span>
               {#if staged.typ}
-                <span class="rounded-lg border border-divider bg-elevated px-2 py-0.5 font-mono">*{staged.typ}</span>
+                <span class="rounded-lg border border-line bg-sunk px-2 py-0.5 font-mono">*{staged.typ}</span>
                 <button
                   class="text-xs text-faint underline-offset-2 hover:text-rose-500 hover:underline disabled:opacity-40"
                   onclick={clearTyp}
@@ -614,20 +615,20 @@
               class="{fieldSm} mb-1 w-full"
               disabled={editingDisabled}
             />
-            <ul class="max-h-[10rem] overflow-y-auto rounded-lg border border-divider text-xs">
+            <ul class="max-h-[10rem] overflow-y-auto rounded-lg border border-line text-xs">
               {#if filteredTyps.length === 0}
                 <li class="p-2 text-faint italic">No type codes match.</li>
               {:else}
                 {#each filteredTyps as t (t.code)}
                   {@const isCurrent = staged.typ === t.code}
-                  <li class="flex items-baseline justify-between gap-2 border-b border-divider/40 px-2 py-1 last:border-b-0">
+                  <li class="flex items-baseline justify-between gap-2 border-b border-line/40 px-2 py-1 last:border-b-0">
                     <span class="flex items-baseline gap-2">
                       <span class="w-4 font-mono text-faint">{t.category}</span>
-                      <span class="font-mono text-foreground">{t.code}</span>
+                      <span class="font-mono text-ink">{t.code}</span>
                       {#if t.description}<span class="text-muted">— {t.description}</span>{:else if t.comment}<span class="text-faint italic">{t.comment}</span>{/if}
                     </span>
                     <button
-                      class="rounded-lg border border-divider px-2 py-0.5 text-xs transition disabled:cursor-not-allowed disabled:opacity-40 {isCurrent ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'hover:border-accent hover:bg-elevated'}"
+                      class="rounded-lg border border-line px-2 py-0.5 text-xs transition disabled:cursor-not-allowed disabled:opacity-40 {isCurrent ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'hover:border-primary-hi hover:bg-sunk'}"
                       onclick={() => setTyp(t.code)}
                       disabled={isCurrent || editingDisabled}
                     >
@@ -642,7 +643,7 @@
 
         <!-- Paint + Upholstery — freehand text inputs (no AT dict) -->
         <div class="grid grid-cols-2 gap-2">
-          <label class="rounded-lg border border-divider bg-base p-2 text-xs">
+          <label class="rounded-lg border border-line bg-page p-2 text-xs">
             <span class="block text-faint uppercase tracking-wider">Paint <span class="text-muted normal-case">(freehand — no chassis dictionary)</span></span>
             <div class="mt-1 flex items-center gap-1">
               <span class="font-mono text-faint">%</span>
@@ -658,7 +659,7 @@
               <p class="mt-1 text-xs text-amber-700 dark:text-amber-300">was <span class="font-mono">{original.lack || "—"}</span></p>
             {/if}
           </label>
-          <label class="rounded-lg border border-divider bg-base p-2 text-xs">
+          <label class="rounded-lg border border-line bg-page p-2 text-xs">
             <span class="block text-faint uppercase tracking-wider">Upholstery <span class="text-muted normal-case">(freehand)</span></span>
             <div class="mt-1 flex items-center gap-1">
               <span class="font-mono text-faint">&</span>
@@ -677,13 +678,13 @@
         </div>
 
         <!-- ZUSBAU sales orders — freehand text inputs -->
-        <div class="rounded-lg border border-divider bg-base p-2">
+        <div class="rounded-lg border border-line bg-page p-2">
           <div class="mb-1 flex items-baseline justify-between gap-2">
             <span class="text-xs font-semibold uppercase tracking-wider text-faint">
               Sales orders <span class="text-muted normal-case">(freehand — BMW order #s)</span>
             </span>
             <button
-              class="text-xs text-faint underline-offset-2 hover:text-accent hover:underline disabled:opacity-40"
+              class="text-xs text-faint underline-offset-2 hover:text-primary-hi hover:underline disabled:opacity-40"
               onclick={addZusbau}
               disabled={editingDisabled}
             >
@@ -702,7 +703,7 @@
                     value={z}
                     oninput={(e) => updateZusbau(i, (e.target as HTMLInputElement).value)}
                     placeholder="7531125"
-                    class="min-w-0 flex-1 rounded-md border border-divider bg-surface px-2 py-1 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
+                    class="min-w-0 flex-1 rounded-md border border-line bg-surface px-2 py-1 font-mono text-xs text-ink focus:border-primary-hi focus:outline-hidden"
                     disabled={editingDisabled}
                   />
                   <button
@@ -721,7 +722,7 @@
         </div>
 
         <!-- SA codes — dictionary from AT W-category non-type -->
-        <div class="rounded-lg border border-divider bg-base p-2">
+        <div class="rounded-lg border border-line bg-page p-2">
           <p class="mb-1 text-xs font-semibold uppercase tracking-wider text-faint">
             SA codes <span class="text-muted normal-case">({staged.sa.length} staged)</span>
           </p>
@@ -733,11 +734,11 @@
                 {@const desc = describeFaKeywordWithFallback(tok, app.translations?.entries)}
                 {@const rec = app.chassis?.at?.get(tok)}
                 <li
-                  class="flex items-baseline gap-1.5 rounded-lg border border-divider bg-surface px-2 py-0.5 text-xs"
+                  class="flex items-baseline gap-1.5 rounded-lg border border-line bg-surface px-2 py-0.5 text-xs"
                   title={rec?.comment || desc || tok}
                 >
                   <span class="font-mono text-faint">$</span>
-                  <span class="font-mono text-foreground">{tok}</span>
+                  <span class="font-mono text-ink">{tok}</span>
                   {#if desc}<span class="text-faint">— {desc}</span>{/if}
                   <button
                     class="ml-1 text-faint hover:text-rose-500 disabled:opacity-40"
@@ -759,20 +760,20 @@
             class="{fieldSm} mb-1 w-full"
             disabled={editingDisabled}
           />
-          <ul class="max-h-[12rem] overflow-y-auto rounded-lg border border-divider text-xs">
+          <ul class="max-h-[12rem] overflow-y-auto rounded-lg border border-line text-xs">
             {#if filteredSas.length === 0}
               <li class="p-2 text-faint italic">No codes match.</li>
             {:else}
               {#each filteredSas as c (c.code)}
                 {@const present = stagedSaSet.has(c.code)}
-                <li class="flex items-baseline justify-between gap-2 border-b border-divider/40 px-2 py-1 last:border-b-0">
+                <li class="flex items-baseline justify-between gap-2 border-b border-line/40 px-2 py-1 last:border-b-0">
                   <span class="flex items-baseline gap-2">
                     <span class="w-4 font-mono text-faint">{c.category}</span>
-                    <span class="font-mono text-foreground">{c.code}</span>
+                    <span class="font-mono text-ink">{c.code}</span>
                     {#if c.description}<span class="text-muted">— {c.description}</span>{:else if c.comment}<span class="text-faint italic">{c.comment}</span>{/if}
                   </span>
                   <button
-                    class="rounded-lg border border-divider px-2 py-0.5 text-xs transition disabled:cursor-not-allowed disabled:opacity-40 {present ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'hover:border-accent hover:bg-elevated'}"
+                    class="rounded-lg border border-line px-2 py-0.5 text-xs transition disabled:cursor-not-allowed disabled:opacity-40 {present ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'hover:border-primary-hi hover:bg-sunk'}"
                     onclick={() => addSa(c.code)}
                     disabled={present || editingDisabled}
                   >
@@ -803,13 +804,13 @@
         />
 
         {#if writeError}
-          <Notice tone="error">
+          <Notice tone="danger">
             {writeError}
           </Notice>
         {/if}
 
         {#if allOk}
-          <Notice tone="success">
+          <Notice tone="ok">
             All ECUs accepted the write. Dialog closing…
           </Notice>
         {/if}
@@ -833,28 +834,28 @@
         </span>
         <div class="flex items-center gap-2">
           <Button size="sm"
-           
+ 
             onclick={close}
             disabled={writing}
-          >
+            >
             Close
           </Button>
-          <Button variant="primary"
-           
+          <Button kind="primary"
+ 
             onclick={commit}
             disabled={writing || !hasChanges || faTargets === undefined || faTargets.length === 0 || selectedCount === 0 || connection.status.kind !== "connected"}
             title={connection.status.kind !== "connected"
-              ? "Connect to the ECU first"
-              : faTargets === undefined
-                ? "Resolving targets…"
-                : faTargets.length === 0
-                  ? "No ECU dispatches FA_WRITE on this chassis"
-                  : !hasChanges
-                    ? "Stage at least one change first"
-                    : selectedCount === 0
-                      ? "Select at least one ECU"
-                      : `Dispatch FA_WRITE to ${selectedCount} ECU${selectedCount === 1 ? "" : "s"}`}
-          >
+            ? "Connect to the ECU first"
+            : faTargets === undefined
+            ? "Resolving targets…"
+            : faTargets.length === 0
+            ? "No ECU dispatches FA_WRITE on this chassis"
+            : !hasChanges
+            ? "Stage at least one change first"
+            : selectedCount === 0
+            ? "Select at least one ECU"
+            : `Dispatch FA_WRITE to ${selectedCount} ECU${selectedCount === 1 ? "" : "s"}`}
+            >
             {writing ? "Writing…" : `Write to ${selectedCount} selected`}
           </Button>
         </div>

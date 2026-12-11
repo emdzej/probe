@@ -19,7 +19,8 @@
    * ECU write loop as for ZCS — the only per-ECU difference is the
    * value map keyed by FAHRGESTELL_NR[i].
    */
-  import { Button, field, Dialog, Notice } from "@emdzej/bimmerz-ui";
+  import { Button, Dialog, Notice } from "@emdzej/forma-svelte";
+  import { field } from "../../../shared/field";
   import { untrack } from "svelte";
   import { buildSlotsFromValues } from "@emdzej/probe-ncs-coder";
   import { mod36Checksum } from "@emdzej/probe-ncs-identity";
@@ -396,7 +397,7 @@
 </script>
 
 {#if app.showFgnrEditor}
-  <Dialog open title="Edit VIN (FGNR)" description="Writes the same VIN to every selected ECU. BMW's convention is that FAHRGESTELL_NR should agree across all modules that store it." size="lg" bodyClass="p-0 text-sm" dismissable={!writing} onclose={close}>
+  <Dialog open title="Edit VIN (FGNR)" description="Writes the same VIN to every selected ECU. BMW's convention is that FAHRGESTELL_NR should agree across all modules that store it." size="lg" bodyClass="flush text-sm" dismissable={!writing} onclose={close}>
 
       <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 text-sm">
         <label class="text-xs text-muted">
@@ -412,7 +413,7 @@
               disabled={writing}
             />
             <span
-              class="inline-flex w-6 items-center justify-center rounded-lg border border-divider bg-elevated px-1 font-mono text-sm text-muted"
+              class="inline-flex w-6 items-center justify-center rounded-lg border border-line bg-sunk px-1 font-mono text-sm text-muted"
               title="Mod-36 check char — auto-computed (= 18th char of FAHRGESTELL_NR)"
             >
               {vinCheck ?? "—"}
@@ -420,9 +421,9 @@
           </div>
         </label>
 
-        <div class="rounded-lg border border-divider bg-base p-2 text-xs">
+        <div class="rounded-lg border border-line bg-page p-2 text-xs">
           <p class="mb-1 font-semibold uppercase tracking-wider text-faint">FAHRGESTELL_NR (computed)</p>
-          <p class="font-mono text-foreground">{fgnr || "—"}</p>
+          <p class="font-mono text-ink">{fgnr || "—"}</p>
         </div>
 
         <WriteTargetList
@@ -443,7 +444,7 @@
           }}
         />
 
-        <Notice tone="warning">
+        <Notice tone="warn">
           <span class="font-semibold">Heads up:</span> ECUs typically
           store only a SUBSET of the VIN (e.g. chars 11..17 — the
           production sequence). The rest stays where the chassis
@@ -453,19 +454,19 @@
         </Notice>
 
         {#if lengthError}
-          <Notice tone="error">
+          <Notice tone="danger">
             <span class="font-semibold">Invalid:</span> {lengthError}.
           </Notice>
         {/if}
 
         {#if writeError}
-          <Notice tone="error">
+          <Notice tone="danger">
             {writeError}
           </Notice>
         {/if}
 
         {#if allOk}
-          <Notice tone="success">
+          <Notice tone="ok">
             All ECUs accepted the write. Dialog closing…
           </Notice>
         {/if}
@@ -487,28 +488,28 @@
         </span>
         <div class="flex items-center gap-2">
           <Button size="sm"
-           
+ 
             onclick={close}
             disabled={writing}
-          >
+            >
             Close
           </Button>
-          <Button variant="primary"
-           
+          <Button kind="primary"
+ 
             onclick={commit}
             disabled={writing || fgnrTargets === undefined || fgnrTargets.length === 0 || selectedCount === 0 || connection.status.kind !== "connected" || lengthError !== null}
             title={connection.status.kind !== "connected"
-              ? "Connect to the ECU first"
-              : fgnrTargets === undefined
-                ? "Resolving targets…"
-                : fgnrTargets.length === 0
-                  ? "No ECU stores FGNR on this chassis"
-                  : selectedCount === 0
-                    ? "Select at least one ECU"
-                    : lengthError !== null
-                      ? lengthError
-                      : `Dispatch FGNR_SCHREIBEN to ${selectedCount} ECU${selectedCount === 1 ? "" : "s"}`}
-          >
+            ? "Connect to the ECU first"
+            : fgnrTargets === undefined
+            ? "Resolving targets…"
+            : fgnrTargets.length === 0
+            ? "No ECU stores FGNR on this chassis"
+            : selectedCount === 0
+            ? "Select at least one ECU"
+            : lengthError !== null
+            ? lengthError
+            : `Dispatch FGNR_SCHREIBEN to ${selectedCount} ECU${selectedCount === 1 ? "" : "s"}`}
+            >
             {writing ? "Writing…" : `Write to ${selectedCount} selected`}
           </Button>
         </div>

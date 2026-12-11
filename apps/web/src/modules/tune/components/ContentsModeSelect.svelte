@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fieldSm } from "@emdzej/bimmerz-ui";
+  import { fieldSm } from "../../../shared/field";
   import { app, type ContentsMode } from "../lib/state.svelte";
 
   const MODES: { value: ContentsMode; label: string }[] = [
@@ -40,7 +40,7 @@
       type="checkbox"
       bind:checked={app.contentsBars}
       disabled={!barsAvailable}
-      class="accent-accent"
+      class="accent-primary"
     />
     Bars
   </label>

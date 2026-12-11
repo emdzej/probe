@@ -36,7 +36,7 @@
   import { app } from "./lib/state.svelte";
   import { followDataSource } from "../../shared/data-source.svelte";
   import { mountInpaInstall } from "./lib/install-mount";
-  import { FileDrop } from "@emdzej/bimmerz-ui";
+  import { FileDrop } from "@emdzej/forma-svelte";
 
   const CODEPAGE = "cp1252"; // what INPA reads every .ipo as
 
@@ -288,24 +288,24 @@
     note = null;
   }
 
-  const ISL = "rounded-xl border border-divider bg-surface shadow-card";
+  const ISL = "rounded-xl border border-line bg-surface shadow-card";
   const BTN =
-    "rounded-lg border border-divider bg-surface px-3 py-1.5 text-[13px] font-medium text-foreground shadow-card transition hover:border-accent/50 disabled:cursor-not-allowed disabled:opacity-45";
+    "rounded-lg border border-line bg-surface px-3 py-1.5 text-[13px] font-medium text-ink shadow-card transition hover:border-primary-hi/50 disabled:cursor-not-allowed disabled:opacity-45";
   const BTN_PRIMARY =
-    "rounded-lg bg-accent px-3 py-1.5 text-[13px] font-medium text-white shadow-card transition hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-45";
+    "rounded-lg bg-primary px-3 py-1.5 text-[13px] font-medium text-white shadow-card transition hover:bg-primary-hi disabled:cursor-not-allowed disabled:opacity-45";
 </script>
 
-<div class="flex h-full gap-3 bg-base p-3 text-foreground">
+<div class="flex h-full gap-3 bg-page p-3 text-ink">
   <!-- Sources -->
   <aside class="flex w-72 shrink-0 flex-col overflow-hidden {ISL}">
-    <div class="border-b border-divider p-3">
+    <div class="border-b border-line p-3">
       <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Open a script</p>
       <div class="mt-2">
         <FileDrop accept=".ipo" label="Drop an .IPO" hint=".ipo" onfile={(f) => void openFile(f)} />
       </div>
     </div>
-    <div class="border-b border-divider p-2">
-      <input type="search" bind:value={listFilter} placeholder="Scripts in your data…" class="w-full rounded-lg bg-elevated px-2.5 py-1.5 text-sm outline-none focus:ring-2 focus:ring-accent/30" />
+    <div class="border-b border-line p-2">
+      <input type="search" bind:value={listFilter} placeholder="Scripts in your data…" class="w-full rounded-lg bg-sunk px-2.5 py-1.5 text-sm outline-hidden focus:ring-2 focus:ring-primary-hi/30" />
     </div>
     <ul class="min-h-0 flex-1 overflow-y-auto p-1 text-[13px]">
       {#if app.ipoFiles.length === 0}
@@ -315,8 +315,8 @@
         <li>
           <button
             type="button"
-            class="flex w-full items-baseline justify-between gap-2 rounded-md px-2 py-1 text-left transition hover:bg-elevated {loaded?.name === e.name && loaded?.origin === e.origin
-              ? 'bg-accent/10 text-accent'
+            class="flex w-full items-baseline justify-between gap-2 rounded-md px-2 py-1 text-left transition hover:bg-sunk {loaded?.name === e.name && loaded?.origin === e.origin
+              ? 'bg-primary/10 text-primary-hi'
               : ''}"
             disabled={busy}
             onclick={() => void openEntry(e)}
@@ -338,13 +338,13 @@
             Translate labels, fix texts and tweak constants in an INPA script, or apply a community patch. Only values
             change, never the code; try the result in Diagnose or download it.
           </p>
-          <a class="mt-3 inline-block text-[13px] text-accent hover:underline" href="https://github.com/emdzej/ipo-community-patches" target="_blank" rel="noopener noreferrer">IPO community patches ↗</a>
+          <a class="mt-3 inline-block text-[13px] text-primary-hi hover:underline" href="https://github.com/emdzej/ipo-community-patches" target="_blank" rel="noopener noreferrer">IPO community patches ↗</a>
           {#if note}<p class="mt-4 text-[13px] text-red-600 dark:text-red-400">{note.text}</p>{/if}
         </div>
       </div>
     {:else}
       <!-- Toolbar -->
-      <header class="flex flex-wrap items-center gap-3 border-b border-divider px-4 py-3">
+      <header class="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
         <div class="min-w-0">
           <h2 class="truncate font-mono text-[15px] font-semibold">{loaded.name}</h2>
           <p class="text-[11px] text-faint">
@@ -376,7 +376,7 @@
             on the wrong constants.
           </span>
           <button type="button" class={BTN} onclick={() => merge(pendingPatch!.doc, pendingPatch!.file, true)}>Apply anyway</button>
-          <button type="button" class="text-[12px] text-muted hover:text-foreground" onclick={() => (pendingPatch = null)}>Cancel</button>
+          <button type="button" class="text-[12px] text-muted hover:text-ink" onclick={() => (pendingPatch = null)}>Cancel</button>
         </div>
       {/if}
       {#if note}
@@ -393,15 +393,15 @@
       {/if}
 
       <!-- Filter -->
-      <div class="flex flex-wrap items-center gap-3 border-b border-divider px-4 py-2">
-        <div class="inline-flex gap-0.5 rounded-lg bg-elevated p-0.5" role="radiogroup" aria-label="Show">
+      <div class="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2">
+        <div class="inline-flex gap-0.5 rounded-lg bg-sunk p-0.5" role="radiogroup" aria-label="Show">
           {#each [["screen", "Screen text"], ["strings", "All strings"], ["all", "Everything"]] as [m, label] (m)}
-            <button type="button" role="radio" aria-checked={mode === m} class="rounded-md px-2.5 py-1 text-[12px] font-medium transition {mode === m ? 'bg-surface text-foreground shadow-card' : 'text-muted hover:text-foreground'}" onclick={() => (mode = m as Mode)}>{label}</button>
+            <button type="button" role="radio" aria-checked={mode === m} class="rounded-md px-2.5 py-1 text-[12px] font-medium transition {mode === m ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink'}" onclick={() => (mode = m as Mode)}>{label}</button>
           {/each}
         </div>
-        <input type="search" bind:value={query} placeholder="Find a value or index…" class="min-w-0 flex-1 rounded-lg bg-elevated px-2.5 py-1.5 text-sm outline-none focus:ring-2 focus:ring-accent/30" />
+        <input type="search" bind:value={query} placeholder="Find a value or index…" class="min-w-0 flex-1 rounded-lg bg-sunk px-2.5 py-1.5 text-sm outline-hidden focus:ring-2 focus:ring-primary-hi/30" />
         {#if applied.length}<span class="text-[11px] text-faint" title={applied.join(", ")}>{applied.length} patch{applied.length === 1 ? "" : "es"} applied</span>{/if}
-        {#if changeCount}<button type="button" class="text-[12px] text-muted hover:text-foreground" onclick={revertAll}>Revert all</button>{/if}
+        {#if changeCount}<button type="button" class="text-[12px] text-muted hover:text-ink" onclick={revertAll}>Revert all</button>{/if}
       </div>
 
       <div class="min-h-0 flex-1 overflow-y-auto">
@@ -416,8 +416,8 @@
               <li class="grid grid-cols-[11rem_minmax(0,1fr)] items-center gap-3 rounded-md px-2 py-1 {headerEdits.has(key) ? 'bg-amber-500/[0.06]' : ''}">
                 <span class="truncate font-mono text-[11px] text-faint" title={key}>{h.kind === "line" ? `line ${h.slot}` : `F${h.slot}`} · {h.parent}</span>
                 <span class="min-w-0">
-                  <input class="w-full rounded-md border px-2 py-1 font-mono text-[13px] outline-none focus:border-accent {headerEdits.has(key) ? 'border-amber-400/60 bg-amber-50/40 dark:bg-amber-950/20' : 'border-transparent bg-transparent hover:border-divider'}" value={value} oninput={(e) => setHeader(h, (e.currentTarget as HTMLInputElement).value)} />
-                  {#if headerEdits.has(key)}<span class="flex items-center gap-2 px-2 text-[11px] text-faint"><span class="truncate">was: {h.value}</span><button type="button" class="shrink-0 hover:text-foreground" onclick={() => setHeader(h, h.value)}>revert</button></span>{/if}
+                  <input class="w-full rounded-md border px-2 py-1 font-mono text-[13px] outline-hidden focus:border-primary-hi {headerEdits.has(key) ? 'border-amber-400/60 bg-amber-50/40 dark:bg-amber-950/20' : 'border-transparent bg-transparent hover:border-line'}" value={value} oninput={(e) => setHeader(h, (e.currentTarget as HTMLInputElement).value)} />
+                  {#if headerEdits.has(key)}<span class="flex items-center gap-2 px-2 text-[11px] text-faint"><span class="truncate">was: {h.value}</span><button type="button" class="shrink-0 hover:text-ink" onclick={() => setHeader(h, h.value)}>revert</button></span>{/if}
                   {#if bad}<span class="block px-2 text-[11px] text-red-600 dark:text-red-400">“{bad}” can't be stored in {CODEPAGE}</span>{/if}
                 </span>
               </li>
@@ -437,19 +437,19 @@
             <li class="grid grid-cols-[11rem_minmax(0,1fr)] items-start gap-3 rounded-md px-2 py-1 {changed ? 'bg-amber-500/[0.06]' : ''}">
               <span class="pt-1.5 font-mono text-[11px] text-faint">
                 #{c.index} · {typeLabel(c.type)}
-                {#if u && u.kind === "api"}<span class="ml-1 rounded bg-red-500/10 px-1 text-red-600 dark:text-red-400" title="Used by EDIABAS calls or comparisons: changing it can break the script">api</span>{/if}
+                {#if u && u.kind === "api"}<span class="ml-1 rounded-sm bg-red-500/10 px-1 text-red-600 dark:text-red-400" title="Used by EDIABAS calls or comparisons: changing it can break the script">api</span>{/if}
                 {#if u}<span class="block truncate text-[10px]" title={usageNote(u)}>{usageNote(u)}</span>{/if}
               </span>
               <span class="min-w-0">
                 {#if c.type === ValueType.Bool}
-                  <label class="flex items-center gap-2 py-1 text-[13px]"><input type="checkbox" checked={value === true} onchange={(e) => setConst(c, (e.currentTarget as HTMLInputElement).checked)} class="accent-accent" /> {value ? "true" : "false"}</label>
+                  <label class="flex items-center gap-2 py-1 text-[13px]"><input type="checkbox" checked={value === true} onchange={(e) => setConst(c, (e.currentTarget as HTMLInputElement).checked)} class="accent-primary" /> {value ? "true" : "false"}</label>
                 {:else if c.type === ValueType.String}
-                  <input class="w-full rounded-md border px-2 py-1 font-mono text-[13px] outline-none focus:border-accent {changed ? 'border-amber-400/60 bg-amber-50/40 dark:bg-amber-950/20' : 'border-transparent bg-transparent hover:border-divider'}" value={String(value)} oninput={(e) => setConst(c, (e.currentTarget as HTMLInputElement).value)} />
+                  <input class="w-full rounded-md border px-2 py-1 font-mono text-[13px] outline-hidden focus:border-primary-hi {changed ? 'border-amber-400/60 bg-amber-50/40 dark:bg-amber-950/20' : 'border-transparent bg-transparent hover:border-line'}" value={String(value)} oninput={(e) => setConst(c, (e.currentTarget as HTMLInputElement).value)} />
                 {:else}
-                  <input type="number" step={c.type === ValueType.Real ? "any" : "1"} class="w-48 rounded-md border px-2 py-1 font-mono text-[13px] outline-none focus:border-accent {changed ? 'border-amber-400/60 bg-amber-50/40 dark:bg-amber-950/20' : 'border-transparent bg-transparent hover:border-divider'}" value={String(value)} onchange={(e) => setConst(c, (e.currentTarget as HTMLInputElement).value)} />
+                  <input type="number" step={c.type === ValueType.Real ? "any" : "1"} class="w-48 rounded-md border px-2 py-1 font-mono text-[13px] outline-hidden focus:border-primary-hi {changed ? 'border-amber-400/60 bg-amber-50/40 dark:bg-amber-950/20' : 'border-transparent bg-transparent hover:border-line'}" value={String(value)} onchange={(e) => setConst(c, (e.currentTarget as HTMLInputElement).value)} />
                 {/if}
                 {#if changed}
-                  <span class="flex items-center gap-2 px-2 text-[11px] text-faint"><span class="truncate">was: {String(original(c))}</span><button type="button" class="shrink-0 hover:text-foreground" onclick={() => setConst(c, typeof original(c) === "boolean" ? (original(c) as boolean) : String(original(c)))}>revert</button></span>
+                  <span class="flex items-center gap-2 px-2 text-[11px] text-faint"><span class="truncate">was: {String(original(c))}</span><button type="button" class="shrink-0 hover:text-ink" onclick={() => setConst(c, typeof original(c) === "boolean" ? (original(c) as boolean) : String(original(c)))}>revert</button></span>
                 {/if}
                 {#if bad}<span class="block px-2 text-[11px] text-red-600 dark:text-red-400">“{bad}” can't be stored in {CODEPAGE}</span>{/if}
               </span>

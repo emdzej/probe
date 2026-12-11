@@ -11,7 +11,7 @@
    * `startNfsRuntime` from `@emdzej/probe-nfs-runtime` (fileBackend omitted
    * — identity IPOs don't call fileopen).
    */
-  import { Button, Notice } from "@emdzej/bimmerz-ui";
+  import { Button, Notice } from "@emdzej/forma-svelte";
   import { resolveByHwnr, type FlashCandidate } from "@emdzej/probe-nfs-resolver";
   import { app } from "../../lib/state.svelte";
   import { connection } from "../../lib/ediabas-session.svelte";
@@ -72,7 +72,7 @@
 
 <div class="mx-auto max-w-4xl p-6">
   <div class="flex items-center justify-between">
-    <h2 class="text-lg font-bold text-foreground">Check identity</h2>
+    <h2 class="text-lg font-bold text-ink">Check identity</h2>
     <button
       class="text-xs text-faint underline-offset-2 hover:text-muted hover:underline"
       onclick={backToPlan}
@@ -102,21 +102,21 @@
       — SP-Daten doesn't declare a flashable variant for this part.
     </p>
   {:else}
-    <div class="mt-4 rounded border border-divider bg-surface p-4 text-sm">
+    <div class="mt-4 rounded-sm border border-line bg-surface p-4 text-sm">
       <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
         <dt class="text-faint">HWNR</dt>
-        <dd class="font-mono text-foreground">{app.selectedHwnr}</dd>
+        <dd class="font-mono text-ink">{app.selectedHwnr}</dd>
         <dt class="text-faint">SG_TYP</dt>
-        <dd class="font-mono text-foreground">{target.sgTyp}</dd>
+        <dd class="font-mono text-ink">{target.sgTyp}</dd>
         <dt class="text-faint">SGBD</dt>
-        <dd class="font-mono text-foreground">{target.sgbd}</dd>
+        <dd class="font-mono text-ink">{target.sgbd}</dd>
         <dt class="text-faint">IPO</dt>
-        <dd class="font-mono text-foreground">{target.ipoFile}</dd>
+        <dd class="font-mono text-ink">{target.ipoFile}</dd>
       </dl>
     </div>
 
     {#if !isConnected}
-      <Notice tone="warning" class="mt-4">
+      <Notice tone="warn" class="mt-4">
         <strong>Not connected.</strong> Open
         <button class="underline underline-offset-2 hover:no-underline" onclick={() => (app.showSettings = true)}>
           Settings
@@ -126,15 +126,15 @@
     {/if}
 
     <div class="mt-4 flex flex-wrap items-center gap-3">
-      <Button variant="primary"
-       
+      <Button kind="primary"
+ 
         disabled={!isConnected || oem.busy}
         onclick={runProbe}
-      >
+        >
         {oem.busy ? "Running…" : "Run identity probe"}
       </Button>
       <label class="flex items-center gap-1.5 text-xs text-faint">
-        <input type="checkbox" bind:checked={includeZifBackup} class="accent-accent" />
+        <input type="checkbox" bind:checked={includeZifBackup} class="accent-primary" />
         Also read <code class="font-mono">ZIF_BACKUP</code>
       </label>
     </div>
@@ -145,7 +145,7 @@
       </p>
     {/if}
     {#if oem.error}
-      <Notice tone="error" class="mt-3">
+      <Notice tone="danger" class="mt-3">
         {oem.error}
       </Notice>
     {/if}
@@ -153,18 +153,18 @@
     <!-- Per-job status -->
     {#if jobStatusEntries.length > 0}
       <div class="mt-6">
-        <h3 class="text-sm font-semibold text-foreground">Job dispatches</h3>
+        <h3 class="text-sm font-semibold text-ink">Job dispatches</h3>
         <table class="mt-2 w-full text-xs">
           <thead>
-            <tr class="border-b border-divider text-left text-faint">
+            <tr class="border-b border-line text-left text-faint">
               <th class="px-2 py-1 font-medium">Job</th>
               <th class="px-2 py-1 font-medium">Status</th>
             </tr>
           </thead>
           <tbody>
             {#each jobStatusEntries as [job, status] (job)}
-              <tr class="border-b border-divider/40">
-                <td class="px-2 py-1 font-mono text-foreground">{job}</td>
+              <tr class="border-b border-line/40">
+                <td class="px-2 py-1 font-mono text-ink">{job}</td>
                 <td class="px-2 py-1 font-mono text-muted">{String(status ?? "—")}</td>
               </tr>
             {/each}
@@ -176,7 +176,7 @@
     <!-- Cabd-pars (identity fields the IPO published) -->
     {#if cabdParEntries.length > 0}
       <div class="mt-6">
-        <h3 class="text-sm font-semibold text-foreground">
+        <h3 class="text-sm font-semibold text-ink">
           Published cabd-pars ({cabdParEntries.length})
         </h3>
         <p class="mt-1 text-xs text-faint">
@@ -187,15 +187,15 @@
         </p>
         <table class="mt-2 w-full text-xs">
           <thead>
-            <tr class="border-b border-divider text-left text-faint">
+            <tr class="border-b border-line text-left text-faint">
               <th class="px-2 py-1 font-medium">Key</th>
               <th class="px-2 py-1 font-medium">Value</th>
             </tr>
           </thead>
           <tbody>
             {#each cabdParEntries as [key, value] (key)}
-              <tr class="border-b border-divider/40">
-                <td class="px-2 py-1 font-mono text-foreground">{key}</td>
+              <tr class="border-b border-line/40">
+                <td class="px-2 py-1 font-mono text-ink">{key}</td>
                 <td class="px-2 py-1 font-mono text-muted">{value}</td>
               </tr>
             {/each}

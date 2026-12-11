@@ -323,7 +323,7 @@
   <div
     bind:this={scrollEl}
     onscroll={onScroll}
-    class="relative h-full overflow-auto bg-base px-3 py-2 font-hex text-xs leading-5"
+    class="relative h-full overflow-auto bg-page px-3 py-2 font-hex text-xs leading-5"
     tabindex="0"
     role="grid"
     aria-label="Hex view"
@@ -339,7 +339,7 @@
           <div
             class="flex whitespace-pre items-center"
             style="height: {ROW_HEIGHT}px;"
-            class:bg-elevated={cursorInRow}
+            class:bg-sunk={cursorInRow}
           >
             <span class="select-none pr-3 text-faint">{hex(rowStart, 6)}</span>
             <span class="pr-4">
@@ -361,17 +361,16 @@
                   }}
                   ondblclick={() => startEdit(off)}
                   class="inline-block px-1 transition"
-                  class:bg-accent={ei.editing || isCursor}
+                  class:bg-primary={ei.editing || isCursor}
                   class:text-black={ei.editing || isCursor}
                   class:ring-2={highlighted && !isCursor && !ei.editing}
-                  class:ring-accent={highlighted && !isCursor && !ei.editing}
-                  class:ring-opacity-50={highlighted && !isCursor && !ei.editing}
+                  class:ring-primary-soft={highlighted && !isCursor && !ei.editing}
                   class:ring-1={ei.editing && !ei.finalized}
-                  class:ring-accent-muted={ei.editing && !ei.finalized}
+                  class:ring-primary={ei.editing && !ei.finalized}
                   class:text-amber-400={changed && !isCursor && !ei.editing}
                   class:font-bold={changed && !isCursor && !ei.editing}
                   class:text-muted={!changed && !isCursor && !ei.editing && !printable}
-                  class:text-foreground={!changed && !isCursor && !ei.editing && printable}
+                  class:text-ink={!changed && !isCursor && !ei.editing && printable}
                   title={ei.editing
                     ? "Editing — Enter to accept, Esc to cancel"
                     : changed
@@ -386,7 +385,7 @@
 
             {#if useBars}
               {@const barCells = rowBars(rowStart, app.contentsMode)}
-              <span class="flex items-center gap-0.5 border-l border-divider pl-3">
+              <span class="flex items-center gap-0.5 border-l border-line pl-3">
                 {#each barCells as cell, i (i)}
                   {@const cellActive =
                     cell.fits &&
@@ -394,9 +393,9 @@
                     app.cursorSize === cell.bytesPerCell}
                   <button
                     type="button"
-                    class="relative inline-block h-3.5 rounded-sm bg-base/0 transition hover:bg-elevated disabled:cursor-default disabled:hover:bg-base/0"
+                    class="relative inline-block h-3.5 rounded-xs bg-page/0 transition hover:bg-sunk disabled:cursor-default disabled:hover:bg-page/0"
                     class:ring-1={cellActive}
-                    class:ring-accent={cellActive}
+                    class:ring-primary-hi={cellActive}
                     style="width: {contentsMeta.cellChars * 0.6}rem;"
                     title={cell.fits ? cell.value.toString() : ""}
                     onclick={() => {
@@ -407,21 +406,21 @@
                   >
                     {#if cell.fits}
                       {#if cell.signed}
-                        <span class="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-divider"></span>
+                        <span class="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-line"></span>
                         {#if cell.pct >= 0}
                           <span
-                            class="pointer-events-none absolute inset-y-0.5 left-1/2 bg-accent/70"
+                            class="pointer-events-none absolute inset-y-0.5 left-1/2 bg-primary/70"
                             style="width: {cell.pct / 2}%;"
                           ></span>
                         {:else}
                           <span
-                            class="pointer-events-none absolute inset-y-0.5 bg-accent/70"
+                            class="pointer-events-none absolute inset-y-0.5 bg-primary/70"
                             style="right: 50%; width: {-cell.pct / 2}%;"
                           ></span>
                         {/if}
                       {:else}
                         <span
-                          class="pointer-events-none absolute inset-y-0.5 left-0 bg-accent/70"
+                          class="pointer-events-none absolute inset-y-0.5 left-0 bg-primary/70"
                           style="width: {cell.pct}%;"
                         ></span>
                       {/if}
@@ -432,7 +431,7 @@
             {:else}
               {@const textCells = rowContentsCells(rowStart, app.contentsMode)}
               {@const separator = app.contentsMode === "ascii" ? "" : " "}
-              <span class="flex items-center whitespace-pre border-l border-divider pl-3 text-muted">
+              <span class="flex items-center whitespace-pre border-l border-line pl-3 text-muted">
                 {#each textCells as cell, i (i)}
                   {@const cellActive =
                     cell.fits &&
@@ -447,9 +446,9 @@
                   -->
                   <button
                     type="button"
-                    class="whitespace-pre rounded-sm px-1 text-center transition hover:bg-elevated disabled:cursor-default disabled:hover:bg-transparent"
+                    class="whitespace-pre rounded-xs px-1 text-center transition hover:bg-sunk disabled:cursor-default disabled:hover:bg-transparent"
                     style="min-width: {Math.max(1.5, cell.text.length)}ch;"
-                    class:bg-accent={cellActive}
+                    class:bg-primary={cellActive}
                     class:text-black={cellActive}
                     class:text-muted={!cellActive}
                     onclick={() => {

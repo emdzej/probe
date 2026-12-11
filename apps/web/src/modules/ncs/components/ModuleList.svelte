@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Button, field } from "@emdzej/bimmerz-ui";
+  import { Button } from "@emdzej/forma-svelte";
+  import { field } from "../../../shared/field";
   import { onMount } from "svelte";
   import { buildFunctionList } from "@emdzej/probe-ncs-function-list";
   import type { CabdModule } from "@emdzej/probe-ncs-chassis";
@@ -137,13 +138,13 @@
   <div class="mb-5 flex items-end justify-between gap-4">
     <div>
       <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Code&nbsp;· {app.chassis?.code}</p>
-      <h2 class="mt-1 text-2xl font-semibold tracking-tight text-foreground">Modules</h2>
+      <h2 class="mt-1 text-2xl font-semibold tracking-tight text-ink">Modules</h2>
       <p class="mt-1 text-[13px] text-faint">
         {modules.length} coding modules · {modules.reduce((a, m) => a + m.codingIndexes.length, 0)} <span class="font-mono">.C??</span> files
       </p>
     </div>
     <button
-      class="rounded-lg px-2.5 py-1.5 text-[13px] text-muted transition hover:bg-elevated hover:text-foreground"
+      class="rounded-lg px-2.5 py-1.5 text-[13px] text-muted transition hover:bg-sunk hover:text-ink"
       onclick={back}
     >
       ← All chassis
@@ -163,7 +164,7 @@
       <EcuList />
     {:else}
       <section
-        class="rounded-xl border border-divider bg-surface p-3 text-xs text-faint shadow-card"
+        class="rounded-xl border border-line bg-surface p-3 text-xs text-faint shadow-card"
       >
         <p class="font-semibold text-muted">Process ECU unavailable</p>
         <p class="mt-1">
@@ -197,10 +198,10 @@
     <ul class="space-y-2">
       {#each filtered as mod (mod.moduleName)}
         {@const umrsgs = umrsgByPhysicalSg.get(mod.moduleName)}
-        <li class="rounded-xl border border-divider bg-surface px-3 py-2 shadow-card">
+        <li class="rounded-xl border border-line bg-surface px-3 py-2 shadow-card">
           <div class="flex items-baseline justify-between gap-2">
             <div>
-              <span class="text-sm font-semibold text-foreground">
+              <span class="text-sm font-semibold text-ink">
                 {mod.moduleName}
               </span>
               {#if umrsgs && umrsgs.size > 0}
@@ -217,7 +218,7 @@
           <div class="mt-1 flex flex-wrap gap-1">
             {#each mod.codingIndexes as ci (ci)}
               <Button size="sm"
-               
+ 
                 onclick={() => openModule(mod.moduleName, ci)}
               >
                 {fmtCi(ci)}

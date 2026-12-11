@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Button, field } from "@emdzej/bimmerz-ui";
+  import { Button } from "@emdzej/forma-svelte";
+  import { field } from "../../../shared/field";
   import { app, setCursor } from "../lib/state.svelte";
   import {
     bookmarks,
@@ -145,27 +146,27 @@
 
 <section class="flex flex-col gap-2 bg-surface p-3 text-xs">
   <header class="flex items-center justify-between">
-    <h2 class="text-sm font-semibold text-foreground">
+    <h2 class="text-sm font-semibold text-ink">
       Bookmarks
       <span class="text-faint">({totalCount})</span>
     </h2>
     <div class="flex items-center gap-1">
       <Button size="sm"
-       
+ 
         onclick={openNewBookmark}
         disabled={!app.binary}
         title="Add bookmark at cursor"
-      >+ Bookmark</Button>
+        >+ Bookmark</Button>
       <Button size="sm"
-       
+ 
         onclick={openNewFolder}
         title="Add folder"
-      >+ Folder</Button>
+        >+ Folder</Button>
     </div>
   </header>
 
   {#if active.kind === "new-bookmark" || active.kind === "edit-bookmark"}
-    <form onsubmit={submitBookmark} class="flex flex-col gap-2 rounded border border-divider bg-elevated p-2">
+    <form onsubmit={submitBookmark} class="flex flex-col gap-2 rounded-sm border border-line bg-sunk p-2">
       <label class="flex flex-col gap-0.5">
         <span class="text-faint">Offset</span>
         <input
@@ -208,32 +209,32 @@
       <div class="flex justify-end gap-2">
         <button
           type="button"
-          class="rounded px-2 py-1 text-muted transition hover:text-foreground"
+          class="rounded-sm px-2 py-1 text-muted transition hover:text-ink"
           onclick={cancel}
         >Cancel</button>
-        <Button variant="primary"
+        <Button kind="primary"
           type="submit"
-         
-        >{active.kind === "new-bookmark" ? "Add" : "Save"}</Button>
+ 
+          >{active.kind === "new-bookmark" ? "Add" : "Save"}</Button>
       </div>
     </form>
   {/if}
 
   {#if active.kind === "new-folder" || active.kind === "rename-folder"}
-    <form onsubmit={submitFolder} class="flex items-center gap-2 rounded border border-divider bg-elevated p-2">
+    <form onsubmit={submitFolder} class="flex items-center gap-2 rounded-sm border border-line bg-sunk p-2">
       <input
         type="text"
         bind:value={folderNameInput}
         placeholder="Folder name"
         class="{field} flex-1"
       />
-      <Button variant="primary"
+      <Button kind="primary"
         type="submit"
-       
-      >{active.kind === "new-folder" ? "Add" : "Save"}</Button>
+ 
+        >{active.kind === "new-folder" ? "Add" : "Save"}</Button>
       <button
         type="button"
-        class="rounded px-2 py-1 text-muted transition hover:text-foreground"
+        class="rounded-sm px-2 py-1 text-muted transition hover:text-ink"
         onclick={cancel}
       >Cancel</button>
     </form>
@@ -246,23 +247,23 @@
     {#each folders as folder (folder.id)}
       {@const items = bookmarksInFolder(folder.id)}
       {@const open = !collapsed[folder.id]}
-      <div class="rounded border border-divider bg-base">
+      <div class="rounded-sm border border-line bg-page">
         <header class="flex items-center gap-1 px-2 py-1">
           <button
             type="button"
-            class="text-faint transition hover:text-foreground"
+            class="text-faint transition hover:text-ink"
             onclick={() => toggleCollapsed(folder.id)}
             title={open ? "Collapse" : "Expand"}
             aria-label={open ? "Collapse folder" : "Expand folder"}
           >{open ? "▾" : "▸"}</button>
-          <span class="flex-1 truncate font-medium text-foreground" title={folder.name}>
+          <span class="flex-1 truncate font-medium text-ink" title={folder.name}>
             {folder.name}
             <span class="ml-1 text-faint">({items.length})</span>
           </span>
           {#if folder.id !== ROOT_FOLDER_ID}
             <button
               type="button"
-              class="text-faint transition hover:text-foreground"
+              class="text-faint transition hover:text-ink"
               onclick={() => openRenameFolder(folder.id, folder.name)}
               title="Rename folder"
               aria-label="Rename folder"
@@ -281,25 +282,25 @@
           {#if items.length === 0}
             <p class="px-2 py-1 text-faint">No bookmarks</p>
           {:else}
-            <ul class="divide-y divide-divider">
+            <ul class="divide-y divide-line">
               {#each items as bm (bm.id)}
-                <li class="group flex flex-col px-2 py-1 hover:bg-elevated">
+                <li class="group flex flex-col px-2 py-1 hover:bg-sunk">
                   <div class="flex items-center gap-2">
                     <button
                       type="button"
-                      class="font-hex text-faint transition hover:text-accent"
+                      class="font-hex text-faint transition hover:text-primary-hi"
                       onclick={() => setCursor(bm.offset)}
                       title="Jump to 0x{hex(bm.offset, 6)}"
                     >0x{hex(bm.offset, 6)}</button>
                     <button
                       type="button"
-                      class="flex-1 truncate text-left text-foreground transition hover:text-accent"
+                      class="flex-1 truncate text-left text-ink transition hover:text-primary-hi"
                       onclick={() => setCursor(bm.offset)}
                       title={bm.name}
                     >{bm.name}</button>
                     <button
                       type="button"
-                      class="text-faint opacity-0 transition hover:text-foreground group-hover:opacity-100"
+                      class="text-faint opacity-0 transition hover:text-ink group-hover:opacity-100"
                       onclick={() => openEditBookmark(bm)}
                       title="Edit bookmark"
                       aria-label="Edit bookmark"

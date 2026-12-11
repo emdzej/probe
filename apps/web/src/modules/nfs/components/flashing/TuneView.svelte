@@ -12,7 +12,8 @@
    * Zero-hardware — everything runs client-side against a Uint8Array
    * copy of the file.
    */
-  import { FileDrop, Button, field, Notice } from "@emdzej/bimmerz-ui";
+  import { FileDrop, Button, Notice } from "@emdzej/forma-svelte";
+  import { field } from "../../../../shared/field";
   import {
     detectVariant,
     resolveLayout,
@@ -188,7 +189,7 @@
 
 <div class="mx-auto max-w-3xl px-8 py-7">
   <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Flash · BIN file</p>
-  <h2 class="mt-1 text-2xl font-semibold tracking-tight text-foreground">Patches</h2>
+  <h2 class="mt-1 text-2xl font-semibold tracking-tight text-ink">Patches</h2>
   <p class="mt-1.5 text-[13px] leading-relaxed text-muted">
     Read firmware fields (VIN, immobilizer, ISN, ECU #, software version,
     full UIF), rewrite the VIN, or virginize immobilizer data. All offline
@@ -211,16 +212,16 @@
   {#if s.fileName && (s.variant || s.dirty)}
     <div class="mt-3 flex flex-wrap items-center gap-2">
       {#if s.variant}
-        <span class="rounded-md bg-elevated px-2 py-0.5 font-mono text-xs font-medium text-foreground">{s.variant}</span>
+        <span class="rounded-md bg-sunk px-2 py-0.5 font-mono text-xs font-medium text-ink">{s.variant}</span>
       {/if}
       {#if s.dirty}
         <span class="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
           modified, not saved
         </span>
-        <Button variant="primary"
+        <Button kind="primary"
           class="ml-auto"
           onclick={download}
-        >
+          >
           Download patched .bin
         </Button>
       {/if}
@@ -228,7 +229,7 @@
   {/if}
 
   {#if s.error}
-    <Notice tone="error" class="mt-4">
+    <Notice tone="danger" class="mt-4">
       {s.error}
     </Notice>
   {/if}
@@ -236,40 +237,40 @@
   {#if s.buffer && s.layout}
     <!-- ── Fields (read) ─────────────────────────────────────────── -->
     <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <div class="rounded border border-divider bg-surface p-3">
+      <div class="rounded-sm border border-line bg-surface p-3">
         <div class="text-xs font-semibold uppercase tracking-wider text-faint">VIN</div>
-        <div class="mt-1 font-mono text-sm text-foreground">{s.vin || "(empty)"}</div>
+        <div class="mt-1 font-mono text-sm text-ink">{s.vin || "(empty)"}</div>
       </div>
-      <div class="rounded border border-divider bg-surface p-3">
+      <div class="rounded-sm border border-line bg-surface p-3">
         <div class="text-xs font-semibold uppercase tracking-wider text-faint">Immobilizer</div>
         <div class="mt-1 text-sm">
           {#if s.immo?.virgin}
-            <span class="rounded bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800 dark:bg-green-950/40 dark:text-green-300">
+            <span class="rounded-sm bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800 dark:bg-green-950/40 dark:text-green-300">
               virgin
             </span>
             <span class="ml-2 text-xs text-faint">no EWS pairing data</span>
           {:else}
-            <span class="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+            <span class="rounded-sm bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
               paired
             </span>
-            <span class="ml-2 font-mono text-xs text-foreground">ISN: {s.isnHex}</span>
+            <span class="ml-2 font-mono text-xs text-ink">ISN: {s.isnHex}</span>
           {/if}
         </div>
       </div>
-      <div class="rounded border border-divider bg-surface p-3">
+      <div class="rounded-sm border border-line bg-surface p-3">
         <div class="text-xs font-semibold uppercase tracking-wider text-faint">ECU number</div>
-        <div class="mt-1 font-mono text-sm text-foreground">{s.ecuNumber || "(empty)"}</div>
+        <div class="mt-1 font-mono text-sm text-ink">{s.ecuNumber || "(empty)"}</div>
       </div>
-      <div class="rounded border border-divider bg-surface p-3">
+      <div class="rounded-sm border border-line bg-surface p-3">
         <div class="text-xs font-semibold uppercase tracking-wider text-faint">Software version</div>
-        <div class="mt-1 font-mono text-sm text-foreground">{s.softwareVersion || "(empty)"}</div>
+        <div class="mt-1 font-mono text-sm text-ink">{s.softwareVersion || "(empty)"}</div>
       </div>
     </div>
 
     <!-- ── UIF table (expandable) ────────────────────────────────── -->
-    <div class="mt-4 rounded border border-divider bg-surface">
+    <div class="mt-4 rounded-sm border border-line bg-surface">
       <button
-        class="flex w-full items-center justify-between px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-faint hover:bg-elevated"
+        class="flex w-full items-center justify-between px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-faint hover:bg-sunk"
         onclick={() => (s.showUif = !s.showUif)}
       >
         <span>UIF table — 14 rows</span>
@@ -278,7 +279,7 @@
       {#if s.showUif}
         <table class="w-full text-xs">
           <thead>
-            <tr class="border-t border-divider text-left text-faint">
+            <tr class="border-t border-line text-left text-faint">
               <th class="px-2 py-1 font-medium">#</th>
               <th class="px-2 py-1 font-medium">VIN</th>
               <th class="px-2 py-1 font-medium">Date</th>
@@ -288,9 +289,9 @@
           </thead>
           <tbody>
             {#each s.uif as row (row.index)}
-              <tr class="border-t border-divider/50">
+              <tr class="border-t border-line/50">
                 <td class="px-2 py-1 text-muted">{row.index}</td>
-                <td class="px-2 py-1 font-mono text-foreground">{row.vin || "—"}</td>
+                <td class="px-2 py-1 font-mono text-ink">{row.vin || "—"}</td>
                 <td class="px-2 py-1 font-mono text-muted">
                   {Array.from(row.date, (b) => b.toString(16).padStart(2, "0")).join(" ")}
                 </td>
@@ -309,8 +310,8 @@
 
     <!-- ── Apply (write) ─────────────────────────────────────────── -->
     <div class="mt-6 grid gap-4 sm:grid-cols-2">
-      <div class="rounded border border-divider bg-surface p-4">
-        <h3 class="text-sm font-semibold text-foreground">Rewrite VIN</h3>
+      <div class="rounded-sm border border-line bg-surface p-4">
+        <h3 class="text-sm font-semibold text-ink">Rewrite VIN</h3>
         <p class="mt-1 text-xs text-faint">
           Writes the new VIN to all {s.layout.uifRows} UIF rows. Checksums are
           recomputed automatically. 17 chars, [A-Z0-9] only.
@@ -327,12 +328,12 @@
           class="mt-2 w-full"
           disabled={!canApplyVin}
           onclick={applyVinChange}
-        >
+          >
           Apply VIN
         </Button>
       </div>
-      <div class="rounded border border-divider bg-surface p-4">
-        <h3 class="text-sm font-semibold text-foreground">Virginize</h3>
+      <div class="rounded-sm border border-line bg-surface p-4">
+        <h3 class="text-sm font-semibold text-ink">Virginize</h3>
         <p class="mt-1 text-xs text-faint">
           0xFF-fills the immobilizer region ({s.layout.immoClearSize} bytes @
           0x{s.layout.immoClearOffset.toString(16).toUpperCase()}). Clears ISN
@@ -342,7 +343,7 @@
           class="mt-2 w-full"
           disabled={!canVirginize}
           onclick={applyVirginize}
-        >
+          >
           {s.immo?.virgin ? "Already virgin" : "Clear immobilizer"}
         </Button>
       </div>

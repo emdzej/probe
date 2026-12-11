@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Button, field } from "@emdzej/bimmerz-ui";
+  import { Button } from "@emdzej/forma-svelte";
+  import { field } from "../../../shared/field";
   import { app, writeBytes } from "../lib/state.svelte";
   import { uiPrefs, setInterpretationCollapsed } from "../lib/ui-prefs.svelte";
   import {
@@ -150,14 +151,14 @@
   <header class="flex items-center gap-2 px-3 py-1.5">
     <button
       type="button"
-      class="text-faint transition hover:text-foreground"
+      class="text-faint transition hover:text-ink"
       onclick={toggleCollapsed}
       aria-expanded={!uiPrefs.interpretationCollapsed}
       title={uiPrefs.interpretationCollapsed ? "Expand" : "Collapse"}
     >{uiPrefs.interpretationCollapsed ? "▸" : "▾"}</button>
-    <h2 class="text-sm font-semibold text-foreground">At cursor</h2>
+    <h2 class="text-sm font-semibold text-ink">At cursor</h2>
     <span class="ml-auto font-hex text-faint">
-      <span class="text-foreground">0x{hex(app.cursor, 6)}</span>
+      <span class="text-ink">0x{hex(app.cursor, 6)}</span>
       <span class="ml-1 text-faint">({app.cursor.toLocaleString()})</span>
     </span>
   </header>
@@ -169,16 +170,16 @@
         {@const u8v = readSingle("u8")}
         {@const i8v = readSingle("i8")}
         <span class="text-right text-faint">u8</span>
-        <span class="text-foreground" class:text-faint={u8v === null}>
+        <span class="text-ink" class:text-faint={u8v === null}>
           {formatValue(u8v)}{#if u8v !== null}<span class="ml-1 text-faint">0x{hex(u8v, 2)}</span>{/if}
         </span>
         <span class="text-right text-faint">i8</span>
-        <span class="text-foreground" class:text-faint={i8v === null}>{formatValue(i8v)}</span>
+        <span class="text-ink" class:text-faint={i8v === null}>{formatValue(i8v)}</span>
 
         <span class="text-right text-faint">ASCII</span>
-        <span class="text-foreground">{asciiAt()}</span>
+        <span class="text-ink">{asciiAt()}</span>
         <span class="text-right text-faint">UTF-8</span>
-        <span class="text-foreground">{utf8At()}</span>
+        <span class="text-ink">{utf8At()}</span>
       {/snippet}
       <div class="grid grid-cols-[3rem_1fr_3rem_1fr] gap-x-2 gap-y-0.5">
         {@render singleByteRow()}
@@ -192,20 +193,20 @@
         {#each ["u16", "i16", "u32", "i32"] as base (base)}
           {@const pair = readPair(base)}
           <span class="text-right text-faint">{base}</span>
-          <span class="text-foreground" class:text-faint={!pair.fits}>{formatValue(pair.le)}</span>
-          <span class="text-foreground" class:text-faint={!pair.fits}>{formatValue(pair.be)}</span>
+          <span class="text-ink" class:text-faint={!pair.fits}>{formatValue(pair.le)}</span>
+          <span class="text-ink" class:text-faint={!pair.fits}>{formatValue(pair.be)}</span>
         {/each}
 
         {#each ["f32", "f64"] as base (base)}
           {@const pair = readPair(base)}
           <span class="text-right text-faint">{base}</span>
-          <span class="text-foreground" class:text-faint={!pair.fits}>{formatValue(pair.le)}</span>
-          <span class="text-foreground" class:text-faint={!pair.fits}>{formatValue(pair.be)}</span>
+          <span class="text-ink" class:text-faint={!pair.fits}>{formatValue(pair.le)}</span>
+          <span class="text-ink" class:text-faint={!pair.fits}>{formatValue(pair.be)}</span>
         {/each}
       </div>
 
       <!-- Edit form: one row, type + value + write. -->
-      <form onsubmit={commit} class="space-y-1 border-t border-divider pt-2">
+      <form onsubmit={commit} class="space-y-1 border-t border-line pt-2">
         <div class="flex gap-1">
           <select
             bind:value={editType}
@@ -216,19 +217,19 @@
             {/each}
           </select>
           {#if !isEditFloat}
-            <div class="flex items-center rounded border border-divider bg-elevated p-0.5 text-faint">
+            <div class="flex items-center rounded-sm border border-line bg-sunk p-0.5 text-faint">
               <button
                 type="button"
-                class="rounded px-1 transition"
-                class:bg-accent={editBase === "dec"}
+                class="rounded-sm px-1 transition"
+                class:bg-primary={editBase === "dec"}
                 class:text-black={editBase === "dec"}
                 onclick={() => (editBase = "dec")}
                 title="Decimal input"
               >dec</button>
               <button
                 type="button"
-                class="rounded px-1 transition"
-                class:bg-accent={editBase === "hex"}
+                class="rounded-sm px-1 transition"
+                class:bg-primary={editBase === "hex"}
                 class:text-black={editBase === "hex"}
                 onclick={() => (editBase = "hex")}
                 title="Hex input"
@@ -241,11 +242,11 @@
             placeholder={isEditFloat ? "3.14" : editAsHex ? "FF" : "dec / 0x…"}
             class="{field} w-24"
           />
-          <Button variant="primary"
+          <Button kind="primary"
             type="submit"
-           
+ 
             title="Write at 0x{hex(app.cursor, 6)}"
-          >Write</Button>
+            >Write</Button>
         </div>
         {#if editError}
           <p class="text-red-500">{editError}</p>

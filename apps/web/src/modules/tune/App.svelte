@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button, Dialog } from "@emdzej/bimmerz-ui";
+  import { Button, Dialog } from "@emdzej/forma-svelte";
   import { app, loadBinary } from "./lib/state.svelte";
   import { pendingForTune, takeForTune, type HandoffImage } from "../../shared/image-handoff.svelte";
   import FlashDialog from "./components/FlashDialog.svelte";
@@ -38,18 +38,18 @@
 
   function tabClass(active: boolean): string {
     const base = "rounded-md px-3 py-1 text-[13px] font-medium transition";
-    return active ? `${base} bg-surface text-foreground shadow-card` : `${base} text-muted hover:text-foreground`;
+    return active ? `${base} bg-surface text-ink shadow-card` : `${base} text-muted hover:text-ink`;
   }
 </script>
 
-<div class="flex h-full flex-col bg-base text-foreground">
+<div class="flex h-full flex-col bg-page text-ink">
   {#if app.binary}
   <!-- One island: the binary on top, the XDF below it in the Structured view. -->
-  <div class="mx-3 mt-3 overflow-hidden rounded-xl border border-divider bg-surface shadow-card">
+  <div class="mx-3 mt-3 overflow-hidden rounded-xl border border-line bg-surface shadow-card">
   <header class="flex items-center gap-3 px-3 py-2 text-sm">
 
     {#if app.binary}
-      <nav class="flex items-center gap-0.5 rounded-lg bg-elevated p-0.5">
+      <nav class="flex items-center gap-0.5 rounded-lg bg-sunk p-0.5">
         <button class={tabClass(app.view === "raw")} onclick={() => setView("raw")}>
           RAW
         </button>
@@ -64,7 +64,7 @@
       <span class="ml-4 truncate font-hex text-xs text-muted" title={app.filename}>
         {app.filename}
         <span class="ml-1 text-faint">({app.binary.length.toLocaleString()} bytes)</span>
-        {#if app.dirty}<span class="ml-1 text-accent">●</span>{/if}
+        {#if app.dirty}<span class="ml-1 text-primary-hi">●</span>{/if}
       </span>
     {/if}
 
@@ -106,11 +106,11 @@
   description="{app.filename} has changes you haven't saved."
 >
   <p class="text-muted">
-    Opening <span class="font-hex text-foreground">{incoming?.name}</span> from {incoming?.origin ?? "Flash"} replaces it,
+    Opening <span class="font-hex text-ink">{incoming?.name}</span> from {incoming?.origin ?? "Flash"} replaces it,
     and the changes are lost. Save first to keep them.
   </p>
   {#snippet footer()}
-    <Button variant="ghost" onclick={() => { incoming = null; replaceOpen = false; }}>Keep the current image</Button>
-    <Button variant="danger" onclick={replace}>Replace</Button>
+    <Button kind="quiet" onclick={() => { incoming = null; replaceOpen = false; }}>Keep the current image</Button>
+    <Button kind="danger" onclick={replace}>Replace</Button>
   {/snippet}
 </Dialog>

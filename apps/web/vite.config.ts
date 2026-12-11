@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 const pkg = JSON.parse(readFileSync(fileURLToPath(new URL("./package.json", import.meta.url)), "utf8")) as {
@@ -35,6 +36,7 @@ export default defineConfig(({ mode }) => {
       __DATA_URL__: JSON.stringify(process.env.PROBE_DATA_URL ?? ""),
     },
     plugins: [
+      tailwindcss(),
       svelte(),
       isEmbedded && {
         name: "probe-embedded-manifest",

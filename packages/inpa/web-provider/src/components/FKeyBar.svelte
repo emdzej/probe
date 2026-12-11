@@ -147,8 +147,8 @@
   <button
     type="button"
     class="flex items-center justify-center rounded-lg border px-2.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider transition {shift
-      ? 'border-accent bg-accent text-white'
-      : 'border-divider bg-surface text-muted hover:border-accent/50 hover:text-foreground'}"
+      ? 'border-primary-hi bg-primary text-white'
+      : 'border-line bg-surface text-muted hover:border-primary-hi/50 hover:text-ink'}"
     aria-pressed={shift}
     aria-label="Toggle shift (for F11–F20)"
     title="Sticky shift — tap to arm, releases after the next F-key. Lets touch users reach F11..F20."
@@ -160,14 +160,14 @@
     {@const slot = slotFor(i)}
     <button
       type="button"
-      class="flex min-w-0 items-center gap-1.5 rounded-lg border border-divider bg-surface px-2 py-1.5 text-muted transition {slot.bound
-        ? 'hover:border-accent/50 hover:text-foreground'
+      class="flex min-w-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-2 py-1.5 text-muted transition {slot.bound
+        ? 'hover:border-primary-hi/50 hover:text-ink'
         : 'cursor-not-allowed opacity-40'}"
       onclick={() => slot.bound && selectSlot(slot.bound.itemNum)}
       disabled={!slot.bound}
       title={slot.bound ? `${slot.label} ${slot.bound.text}` : undefined}
     >
-      <span class="shrink-0 rounded-[5px] bg-elevated px-1.5 py-px font-mono text-[11px] font-semibold text-foreground">
+      <span class="shrink-0 rounded-[5px] bg-sunk px-1.5 py-px font-mono text-[11px] font-semibold text-ink">
         {slot.label}
       </span>
       <span class="truncate">{slot.bound?.text ?? "—"}</span>

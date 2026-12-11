@@ -4,7 +4,7 @@
    * the image in that tool's write step. Nothing is written here: Flash's own write button (and its confirmation)
    * stays the only way to the car.
    */
-  import { Button, Checkbox, Dialog, Notice, Segmented } from "@emdzej/bimmerz-ui";
+  import { Button, Checkbox, Dialog, Notice, Segmented } from "@emdzej/forma-svelte";
   import {
     detectVariant,
     prepareMs4xChecksums,
@@ -91,38 +91,38 @@
 
 <Dialog bind:open title="Flash this image" description="Opens Flash with this image ready in the write step. Nothing is written yet.">
   <p class="font-hex text-[13px] text-muted">
-    {app.filename || "untitled"} · {size.toLocaleString()} bytes{#if app.dirty}{" · "}<span class="text-accent">edited</span>{/if}
+    {app.filename || "untitled"} · {size.toLocaleString()} bytes{#if app.dirty}{" · "}<span class="text-primary-hi">edited</span>{/if}
   </p>
 
   <div class="mt-4">
-    <Segmented label="Flash with" bind:value={target} {options} />
+    <Segmented label="Flash with" bind:value={target} items={options} />
     <p class="mt-2 text-[13px] text-muted">{DESCRIBE[target]}</p>
   </div>
 
   {#if ms4x && target !== "bootmode-tv"}
     <div class="mt-4">
       {#if "error" in ms4x}
-        <Notice tone="warning" title="Couldn't check the checksums">
+        <Notice tone="warn" title="Couldn't check the checksums">
           {ms4x.error}. Check the image in Flash → Checksum before writing.
         </Notice>
       {:else if ms4x.report.allValid}
-        <Notice tone="success" title="{ms4x.variant} checksums are correct">The ECU will accept this image.</Notice>
+        <Notice tone="ok" title="{ms4x.variant} checksums are correct">The ECU will accept this image.</Notice>
       {:else}
-        <Notice tone="warning" title="{ms4x.variant} checksums don't match">
+        <Notice tone="warn" title="{ms4x.variant} checksums don't match">
           An image with wrong checksums won't start. Your edits changed the data the checksums cover.
         </Notice>
         <Checkbox bind:checked={fixChecksums} class="mt-3" hint="Updates the checksums in this image, here in Tune too.">
           Correct the checksums first
         </Checkbox>
         {#if fixError}
-          <Notice tone="error" title="Couldn't correct the checksums" class="mt-3">{fixError}</Notice>
+          <Notice tone="danger" title="Couldn't correct the checksums" class="mt-3">{fixError}</Notice>
         {/if}
       {/if}
     </div>
   {/if}
 
   {#snippet footer()}
-    <Button variant="ghost" onclick={() => (open = false)}>Cancel</Button>
-    <Button variant="primary" onclick={go}>Open in Flash</Button>
+    <Button kind="quiet" onclick={() => (open = false)}>Cancel</Button>
+    <Button kind="primary" onclick={go}>Open in Flash</Button>
   {/snippet}
 </Dialog>

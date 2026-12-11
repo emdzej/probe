@@ -1,6 +1,6 @@
 <script lang="ts">
   /** Shown by a module while there is no usable data: the source is chosen in the shell header, never here. */
-  import { Notice } from "@emdzej/bimmerz-ui";
+  import { Notice } from "@emdzej/forma-svelte";
   import { dataSource } from "./data-source.svelte";
   import { isDataPreset } from "./embedded";
 
@@ -9,7 +9,7 @@
 </script>
 
 <div class="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
-  <h1 class="text-3xl font-bold text-accent">{title}</h1>
+  <h1 class="text-3xl font-bold text-primary-hi">{title}</h1>
   {#if dataSource.busy}
     <p class="text-sm text-faint">{dataSource.busy}</p>
   {:else if dataSource.root}
@@ -23,7 +23,7 @@
   {/if}
   <p class="max-w-md text-xs text-faint">{needs}</p>
   {#if error}
-    <Notice tone="error" class="max-w-md">
+    <Notice tone="danger" class="max-w-md">
       {error}
     </Notice>
   {/if}

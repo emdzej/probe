@@ -50,7 +50,7 @@
     </label>
     <select
       id="ediabasx-iface"
-      class="w-full rounded-md border border-divider bg-base px-2.5 py-1.5 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+      class="w-full rounded-md border border-line bg-page px-2.5 py-1.5 text-sm text-ink focus:border-primary-hi focus:outline-hidden focus:ring-2 focus:ring-primary-hi/20"
       value={config.interface}
       onchange={(e) =>
         setInterface((e.currentTarget as HTMLSelectElement).value as InterfaceType)}
@@ -69,7 +69,7 @@
 
   <!-- Serial parameters -->
   {#if config.interface === "webserial" && config.serial}
-    <fieldset class="space-y-3 rounded-xl border border-divider bg-elevated/40 p-4">
+    <fieldset class="space-y-3 rounded-xl border border-line bg-sunk/40 p-4">
       <legend class="px-1 text-xs font-semibold uppercase tracking-wider text-faint">
         Serial / K-line
       </legend>
@@ -77,7 +77,7 @@
         The FTDI USB-side latency timer (default 16 ms) isn't reachable from the
         browser — slow K-line ECUs (cluster, IKE) may time out their response
         windows. If you hit reliability issues, run
-        <code class="rounded bg-surface px-1 py-0.5 text-foreground">ediabasx gateway</code>
+        <code class="rounded-sm bg-surface px-1 py-0.5 text-ink">ediabasx gateway</code>
         on a Linux/Windows host and switch the interface to <strong>Gateway</strong>;
         the gateway tunes the cable for you.
       </p>
@@ -86,7 +86,7 @@
           Baud
           <input
             type="number"
-            class="mt-0.5 w-full rounded-md border border-divider bg-surface px-2.5 py-1.5 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+            class="mt-0.5 w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm text-ink focus:border-primary-hi focus:outline-hidden focus:ring-2 focus:ring-primary-hi/20"
             bind:value={config.serial.baudRate}
           />
         </label>
@@ -94,14 +94,14 @@
           Timeout (ms)
           <input
             type="number"
-            class="mt-0.5 w-full rounded-md border border-divider bg-surface px-2.5 py-1.5 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+            class="mt-0.5 w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm text-ink focus:border-primary-hi focus:outline-hidden focus:ring-2 focus:ring-primary-hi/20"
             bind:value={config.serial.timeoutMs}
           />
         </label>
         <label class="text-xs text-muted">
           Protocol
           <select
-            class="mt-0.5 w-full rounded-md border border-divider bg-surface px-2.5 py-1.5 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+            class="mt-0.5 w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm text-ink focus:border-primary-hi focus:outline-hidden focus:ring-2 focus:ring-primary-hi/20"
             bind:value={config.serial.protocol}
           >
             <option value="kwp">KWP2000 (K-line)</option>
@@ -113,7 +113,7 @@
         <label class="text-xs text-muted">
           Init mode
           <select
-            class="mt-0.5 w-full rounded-md border border-divider bg-surface px-2.5 py-1.5 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+            class="mt-0.5 w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm text-ink focus:border-primary-hi focus:outline-hidden focus:ring-2 focus:ring-primary-hi/20"
             bind:value={config.serial.initMode}
           >
             <option value="fast">fast</option>
@@ -123,7 +123,7 @@
         <label class="text-xs text-muted">
           Data bits
           <select
-            class="mt-0.5 w-full rounded-md border border-divider bg-surface px-2.5 py-1.5 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+            class="mt-0.5 w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm text-ink focus:border-primary-hi focus:outline-hidden focus:ring-2 focus:ring-primary-hi/20"
             bind:value={config.serial.dataBits}
           >
             <option value={8}>8</option>
@@ -133,7 +133,7 @@
         <label class="text-xs text-muted">
           Parity
           <select
-            class="mt-0.5 w-full rounded-md border border-divider bg-surface px-2.5 py-1.5 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+            class="mt-0.5 w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm text-ink focus:border-primary-hi focus:outline-hidden focus:ring-2 focus:ring-primary-hi/20"
             bind:value={config.serial.parity}
           >
             <option value="none">none</option>
@@ -144,7 +144,7 @@
         <label class="text-xs text-muted">
           Stop bits
           <select
-            class="mt-0.5 w-full rounded-md border border-divider bg-surface px-2.5 py-1.5 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+            class="mt-0.5 w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm text-ink focus:border-primary-hi focus:outline-hidden focus:ring-2 focus:ring-primary-hi/20"
             bind:value={config.serial.stopBits}
           >
             <option value={1}>1</option>
@@ -157,7 +157,7 @@
             <input
               type="text"
               placeholder="0x7E0"
-              class="mt-0.5 w-full rounded-md border border-divider bg-surface px-2.5 py-1.5 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+              class="mt-0.5 w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm text-ink focus:border-primary-hi focus:outline-hidden focus:ring-2 focus:ring-primary-hi/20"
               bind:value={config.serial.testerCanId}
             />
           </label>
@@ -166,7 +166,7 @@
             <input
               type="text"
               placeholder="0x7E8"
-              class="mt-0.5 w-full rounded-md border border-divider bg-surface px-2.5 py-1.5 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+              class="mt-0.5 w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm text-ink focus:border-primary-hi focus:outline-hidden focus:ring-2 focus:ring-primary-hi/20"
               bind:value={config.serial.ecuCanId}
             />
           </label>
@@ -177,7 +177,7 @@
 
   <!-- J2534 (OpenPort 2.0) — no knobs; SGBD's setCommParameter drives baud/protocol -->
   {#if config.interface === "j2534"}
-    <fieldset class="space-y-2 rounded-xl border border-divider bg-elevated/40 p-4">
+    <fieldset class="space-y-2 rounded-xl border border-line bg-sunk/40 p-4">
       <legend class="px-1 text-xs font-semibold uppercase tracking-wider text-faint">
         J2534 · OpenPort 2.0
       </legend>
@@ -193,7 +193,7 @@
 
   <!-- Gateway config -->
   {#if config.interface === "gateway" && config.gateway}
-    <fieldset class="space-y-2 rounded-xl border border-divider bg-elevated/40 p-4">
+    <fieldset class="space-y-2 rounded-xl border border-line bg-sunk/40 p-4">
       <legend class="px-1 text-xs font-semibold uppercase tracking-wider text-faint">
         Gateway
       </legend>
@@ -202,7 +202,7 @@
         <input
           type="text"
           placeholder="ws://localhost:6801"
-          class="mt-0.5 w-full rounded-md border border-divider bg-surface px-2.5 py-1.5 font-mono text-sm text-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+          class="mt-0.5 w-full rounded-md border border-line bg-surface px-2.5 py-1.5 font-mono text-sm text-ink focus:border-primary-hi focus:outline-hidden focus:ring-2 focus:ring-primary-hi/20"
           bind:value={config.gateway.url}
         />
       </label>

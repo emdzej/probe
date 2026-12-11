@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fieldSm } from "@emdzej/bimmerz-ui";
+  import { fieldSm } from "../../../shared/field";
   import type { XdfDefinition, XdfItem } from "@emdzej/probe-tune-xdf-parser";
   import { app, selectXdfItem } from "../lib/state.svelte";
   import { hex } from "../lib/format";
@@ -77,7 +77,7 @@
 </script>
 
 <div class="flex h-full flex-col">
-  <div class="border-b border-divider bg-surface p-2">
+  <div class="border-b border-line bg-surface p-2">
     <input
       type="search"
       placeholder="Filter items…"
@@ -93,7 +93,7 @@
         <div class="mb-1">
           <button
             type="button"
-            class="flex w-full items-center gap-1 rounded px-1 py-0.5 text-left text-foreground transition hover:bg-elevated"
+            class="flex w-full items-center gap-1 rounded-sm px-1 py-0.5 text-left text-ink transition hover:bg-sunk"
             onclick={() => toggle(cat.index)}
           >
             <span class="text-faint">{collapsed[cat.index] ? "▸" : "▾"}</span>
@@ -107,11 +107,11 @@
                 <li>
                   <button
                     type="button"
-                    class="flex w-full items-center gap-2 rounded px-1 py-0.5 text-left transition"
-                    class:bg-accent={selected}
+                    class="flex w-full items-center gap-2 rounded-sm px-1 py-0.5 text-left transition"
+                    class:bg-primary={selected}
                     class:text-black={selected}
-                    class:text-foreground={!selected}
-                    class:hover:bg-elevated={!selected}
+                    class:text-ink={!selected}
+                    class:hover:bg-sunk={!selected}
                     onclick={() => selectXdfItem(item)}
                     title={item.title}
                   >

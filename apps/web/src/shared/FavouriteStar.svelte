@@ -8,9 +8,9 @@
 
 <button
   type="button"
-  class="absolute right-2 top-2 rounded p-1 leading-none transition focus:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 {on
-    ? 'text-accent opacity-100'
-    : 'text-faint opacity-0 hover:text-accent'}"
+  class="absolute right-2 top-2 rounded-sm p-1 leading-none transition focus:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 {on
+    ? 'text-primary-hi opacity-100'
+    : 'text-faint opacity-0 hover:text-primary-hi'}"
   aria-pressed={on}
   aria-label={on ? `Remove ${name} from favourites` : `Add ${name} to favourites`}
   title={on ? "Remove from favourites" : "Add to favourites"}

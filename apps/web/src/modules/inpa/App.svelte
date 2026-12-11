@@ -55,7 +55,7 @@
   });
 </script>
 
-<div class="flex h-full flex-col bg-base text-foreground">
+<div class="flex h-full flex-col bg-page text-ink">
   {#if app.view === "browse" && (app.install || app.config.mode === "client")}
     {#if app.error}
       <div
@@ -65,7 +65,7 @@
         <span class="mt-0.5 flex-1 break-words">{app.error}</span>
         <button
           type="button"
-          class="rounded px-2 py-0.5 text-xs text-red-900/70 hover:bg-red-100 dark:text-red-100/70 dark:hover:bg-red-900/40"
+          class="rounded-sm px-2 py-0.5 text-xs text-red-900/70 hover:bg-red-100 dark:text-red-100/70 dark:hover:bg-red-900/40"
           aria-label="Dismiss error"
           onclick={() => (app.error = null)}>✕</button
         >
@@ -82,7 +82,7 @@
       {:else}
         <p class="m-auto text-sm text-faint">
           {app.ipoFiles.length ? "No STARTUS.IPO in this install." : "No scripts in this install."} Pick another start screen in
-          <button class="text-accent hover:underline" onclick={() => openSettings("diagnose")}>Settings → Diagnose</button>.
+          <button class="text-primary-hi hover:underline" onclick={() => openSettings("diagnose")}>Settings → Diagnose</button>.
         </p>
       {/if}
     </div>
@@ -90,7 +90,7 @@
     <NoData title="Diagnose" needs="INPA reads its scripts from EC-APPS/INPA (SGDAT, CFGDAT) and the SGBDs from EDIABAS/Ecu." error={app.error}>
       {#snippet extra()}
         <p class="text-sm text-faint">
-          Just writing scripts? <a href="#/ips-editor" class="text-accent hover:underline">Open the INPA script editor</a> (Utilities).
+          Just writing scripts? <a href="#/ips-editor" class="text-primary-hi hover:underline">Open the INPA script editor</a> (Utilities).
         </p>
       {/snippet}
     </NoData>

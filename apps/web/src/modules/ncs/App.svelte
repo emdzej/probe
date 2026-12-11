@@ -54,7 +54,7 @@
 
 </script>
 
-<div class="flex h-full flex-col bg-base text-foreground">
+<div class="flex h-full flex-col bg-page text-ink">
 
   <main class="flex-1 overflow-y-auto">
     {#if app.chassis && (app.view === "browse-modules" || app.view === "view-module")}
@@ -67,11 +67,11 @@
         beneath, the fade softens the edge). Capped at 40vh with its own scroll so an expanded FA can't
         push the list off the screen.
       -->
-      <div class="sticky top-0 z-20 bg-base">
+      <div class="sticky top-0 z-20 bg-page">
         <div class="mx-auto max-h-[40vh] max-w-5xl overflow-y-auto px-6 pb-1 pt-6">
           <IdentityPanel />
         </div>
-        <div class="pointer-events-none absolute inset-x-0 top-full h-4 bg-gradient-to-b from-base to-transparent" aria-hidden="true"></div>
+        <div class="pointer-events-none absolute inset-x-0 top-full h-4 bg-gradient-to-b from-page to-transparent" aria-hidden="true"></div>
       </div>
     {/if}
     {#if app.view === "picker"}

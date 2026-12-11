@@ -8,7 +8,7 @@
    * cleanest IPO-driven identity read we have), but doesn't offer
    * the JSON download — verify is a live read, not a snapshot save.
    */
-  import { FileDrop, Button, Notice } from "@emdzej/bimmerz-ui";
+  import { FileDrop, Button, Notice } from "@emdzej/forma-svelte";
   import {
     runBackup,
     type BackupReport,
@@ -190,7 +190,7 @@
 
 <div class="mx-auto max-w-4xl p-6">
   <div class="flex items-center justify-between">
-    <h2 class="text-lg font-bold text-foreground">Verify</h2>
+    <h2 class="text-lg font-bold text-ink">Verify</h2>
     <button
       class="text-xs text-faint underline-offset-2 hover:text-muted hover:underline"
       onclick={backToPlan}
@@ -219,21 +219,21 @@
       No KFCONF candidate for HWNR <code class="font-mono">{app.selectedHwnr}</code>.
     </p>
   {:else}
-    <div class="mt-4 rounded border border-divider bg-surface p-4 text-sm">
+    <div class="mt-4 rounded-sm border border-line bg-surface p-4 text-sm">
       <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
         <dt class="text-faint">HWNR</dt>
-        <dd class="font-mono text-foreground">{app.selectedHwnr}</dd>
+        <dd class="font-mono text-ink">{app.selectedHwnr}</dd>
         <dt class="text-faint">SG_TYP</dt>
-        <dd class="font-mono text-foreground">{target.sgTyp}</dd>
+        <dd class="font-mono text-ink">{target.sgTyp}</dd>
         <dt class="text-faint">SGBD</dt>
-        <dd class="font-mono text-foreground">{target.sgbd}</dd>
+        <dd class="font-mono text-ink">{target.sgbd}</dd>
         <dt class="text-faint">IPO</dt>
-        <dd class="font-mono text-foreground">{target.ipoFile}</dd>
+        <dd class="font-mono text-ink">{target.ipoFile}</dd>
       </dl>
     </div>
 
     {#if !isConnected}
-      <Notice tone="warning" class="mt-4">
+      <Notice tone="warn" class="mt-4">
         <strong>Not connected.</strong> Open
         <button class="underline underline-offset-2 hover:no-underline" onclick={() => (app.showSettings = true)}>
           Settings
@@ -243,7 +243,7 @@
     {/if}
 
     <!-- Baseline picker -->
-    <div class="mt-4 rounded-xl border border-divider bg-surface p-4 shadow-card">
+    <div class="mt-4 rounded-xl border border-line bg-surface p-4 shadow-card">
       <div class="text-xs font-semibold uppercase tracking-wider text-faint">
         Baseline (optional)
       </div>
@@ -269,11 +269,11 @@
     </div>
 
     <div class="mt-4 flex flex-wrap items-center gap-3">
-      <Button variant="primary"
-       
+      <Button kind="primary"
+ 
         disabled={!isConnected || busy}
         onclick={runVerify}
-      >
+        >
         {busy ? "Reading…" : "Read live identity"}
       </Button>
       <span class="text-xs text-faint">
@@ -287,7 +287,7 @@
       </p>
     {/if}
     {#if error}
-      <Notice tone="error" class="mt-3">
+      <Notice tone="danger" class="mt-3">
         {error}
       </Notice>
     {/if}
@@ -295,7 +295,7 @@
     <!-- Key-field summary + optional diff -->
     {#if report}
       <div class="mt-6">
-        <h3 class="text-sm font-semibold text-foreground">
+        <h3 class="text-sm font-semibold text-ink">
           Identity fields
           {#if baseline}
             <span class="text-xs font-normal text-faint">
@@ -305,7 +305,7 @@
         </h3>
         <table class="mt-2 w-full text-xs">
           <thead>
-            <tr class="border-b border-divider text-left text-faint">
+            <tr class="border-b border-line text-left text-faint">
               <th class="px-2 py-1 font-medium">Field</th>
               {#if baseline}
                 <th class="px-2 py-1 font-medium">Baseline</th>
@@ -318,11 +318,11 @@
           <tbody>
             {#each diffRows as row (row.field)}
               <tr
-                class="border-b border-divider/40"
+                class="border-b border-line/40"
                 class:bg-amber-50={row.changed}
                 class:dark:bg-amber-950={row.changed}
               >
-                <td class="px-2 py-1 font-mono text-foreground">{row.field}</td>
+                <td class="px-2 py-1 font-mono text-ink">{row.field}</td>
                 {#if baseline}
                   <td
                     class="px-2 py-1 font-mono"
@@ -337,7 +337,7 @@
                   class="px-2 py-1 font-mono"
                   class:text-emerald-700={row.changed}
                   class:dark:text-emerald-400={row.changed}
-                  class:text-foreground={!row.changed}
+                  class:text-ink={!row.changed}
                 >
                   {row.after ?? "—"}
                 </td>
@@ -360,15 +360,15 @@
         </summary>
         <table class="mt-2 w-full text-xs">
           <thead>
-            <tr class="border-b border-divider text-left text-faint">
+            <tr class="border-b border-line text-left text-faint">
               <th class="px-2 py-1 font-medium">Key</th>
               <th class="px-2 py-1 font-medium">Value</th>
             </tr>
           </thead>
           <tbody>
             {#each Object.entries(report.finalCabdPars).sort(([a], [b]) => a.localeCompare(b)) as [key, value] (key)}
-              <tr class="border-b border-divider/40">
-                <td class="px-2 py-1 font-mono text-foreground">{key}</td>
+              <tr class="border-b border-line/40">
+                <td class="px-2 py-1 font-mono text-ink">{key}</td>
                 <td class="px-2 py-1 font-mono text-muted">{value}</td>
               </tr>
             {/each}

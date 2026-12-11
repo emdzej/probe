@@ -30,7 +30,7 @@
 
 {#if phase === "connected"}
   <button
-    class="flex items-center gap-1.5 rounded border border-green-500/40 bg-green-500/10 px-2 py-0.5 text-xs text-green-700 transition hover:border-green-500 hover:bg-green-500/20 dark:text-green-400"
+    class="flex items-center gap-1.5 rounded-sm border border-green-500/40 bg-green-500/10 px-2 py-0.5 text-xs text-green-700 transition hover:border-green-500 hover:bg-green-500/20 dark:text-green-400"
     title={message}
     onclick={ondisconnect}
   >
@@ -41,7 +41,7 @@
   <span class="text-xs text-faint">Connecting…</span>
 {:else if phase === "error"}
   <button
-    class="flex items-center gap-1.5 rounded border border-red-500/40 bg-red-500/10 px-2 py-0.5 text-xs text-red-700 transition hover:border-red-500 hover:bg-red-500/20 dark:text-red-400"
+    class="flex items-center gap-1.5 rounded-sm border border-red-500/40 bg-red-500/10 px-2 py-0.5 text-xs text-red-700 transition hover:border-red-500 hover:bg-red-500/20 dark:text-red-400"
     title={errorMessage ?? message}
     onclick={onconnect}
   >
@@ -50,7 +50,7 @@
   </button>
 {:else}
   <button
-    class="rounded border border-divider bg-surface px-2 py-0.5 text-xs text-muted transition hover:border-accent hover:bg-elevated"
+    class="rounded-sm border border-line bg-surface px-2 py-0.5 text-xs text-muted transition hover:border-primary-hi hover:bg-sunk"
     onclick={onconnect}
     title={idleTitle}
   >

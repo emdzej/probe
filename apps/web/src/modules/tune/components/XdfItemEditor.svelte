@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button } from "@emdzej/bimmerz-ui";
+  import { Button } from "@emdzej/forma-svelte";
   import type { XdfItem, XdfDefinition } from "@emdzej/probe-tune-xdf-parser";
   import XdfConstantEditor from "./XdfConstantEditor.svelte";
   import XdfFlagEditor from "./XdfFlagEditor.svelte";
@@ -23,14 +23,14 @@
 
 <header class="space-y-1">
   <div class="flex items-baseline gap-3">
-    <h2 class="flex-1 text-lg font-semibold text-foreground">{item.title || "(untitled)"}</h2>
+    <h2 class="flex-1 text-lg font-semibold text-ink">{item.title || "(untitled)"}</h2>
     {#if app.highlightRange && app.binary}
       <Button size="sm"
         type="button"
-       
+ 
         onclick={jumpToBytes}
         title="Switch to RAW and jump cursor to this item"
-      >Jump 0x{hex(app.highlightRange.start, 6)} →</Button>
+        >Jump 0x{hex(app.highlightRange.start, 6)} →</Button>
     {/if}
   </div>
   {#if item.description}

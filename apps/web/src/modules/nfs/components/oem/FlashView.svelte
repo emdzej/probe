@@ -14,7 +14,7 @@
    *     emitter, so an operator gets an audit trail even on a
    *     dry-run.
    */
-  import { Button, Notice } from "@emdzej/bimmerz-ui";
+  import { Button, Notice } from "@emdzej/forma-svelte";
   import { resolveDirectory } from "@emdzej/csfs-core";
 import {
     FlashSession,
@@ -285,7 +285,7 @@ import {
 
 <div class="mx-auto max-w-4xl p-6">
   <div class="flex items-center justify-between">
-    <h2 class="text-lg font-bold text-foreground">Flash</h2>
+    <h2 class="text-lg font-bold text-ink">Flash</h2>
     <button
       class="text-xs text-faint underline-offset-2 hover:text-muted hover:underline"
       onclick={backToPlan}
@@ -315,16 +315,16 @@ import {
     </p>
   {:else}
     <!-- Target summary -->
-    <div class="mt-4 rounded border border-divider bg-surface p-4 text-sm">
+    <div class="mt-4 rounded-sm border border-line bg-surface p-4 text-sm">
       <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
         <dt class="text-faint">HWNR</dt>
-        <dd class="font-mono text-foreground">{app.selectedHwnr}</dd>
+        <dd class="font-mono text-ink">{app.selectedHwnr}</dd>
         <dt class="text-faint">SG_TYP</dt>
-        <dd class="font-mono text-foreground">{target.sgTyp}</dd>
+        <dd class="font-mono text-ink">{target.sgTyp}</dd>
         <dt class="text-faint">SGBD</dt>
-        <dd class="font-mono text-foreground">{target.sgbd}</dd>
+        <dd class="font-mono text-ink">{target.sgbd}</dd>
         <dt class="text-faint">IPO</dt>
-        <dd class="font-mono text-foreground">{target.ipoFile}</dd>
+        <dd class="font-mono text-ink">{target.ipoFile}</dd>
       </dl>
     </div>
 
@@ -346,7 +346,7 @@ import {
           Firmware ZB ({zbRows.length} candidate{zbRows.length === 1 ? "" : "s"})
         </div>
         <select
-          class="w-full rounded border border-rule bg-base px-3 py-1.5 font-mono text-sm text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+          class="w-full rounded-sm border border-rule bg-page px-3 py-1.5 font-mono text-sm text-ink disabled:cursor-not-allowed disabled:opacity-50"
           bind:value={selectedZbNr}
           disabled={busy || zbRows.length === 1}
         >
@@ -364,7 +364,7 @@ import {
     {/if}
 
     {#if !isConnected}
-      <Notice tone="warning" class="mt-4">
+      <Notice tone="warn" class="mt-4">
         <strong>Not connected.</strong> Open
         <button class="underline underline-offset-2 hover:no-underline" onclick={() => (app.showSettings = true)}>
           Settings
@@ -374,20 +374,20 @@ import {
     {/if}
 
     <!-- Run controls -->
-    <div class="mt-4 space-y-2 rounded border border-divider bg-surface p-4">
+    <div class="mt-4 space-y-2 rounded-sm border border-line bg-surface p-4">
       <div class="text-xs font-semibold uppercase tracking-wider text-faint">
         Options
       </div>
-      <label class="flex items-center gap-2 text-sm text-foreground">
-        <input type="checkbox" bind:checked={dryRun} class="accent-accent" />
+      <label class="flex items-center gap-2 text-sm text-ink">
+        <input type="checkbox" bind:checked={dryRun} class="accent-primary" />
         Dry-run (skips PROGRAM — safe, mirrors <code class="font-mono">nfsx flash</code> without <code class="font-mono">--write</code>)
       </label>
-      <label class="flex items-center gap-2 text-sm text-foreground">
-        <input type="checkbox" bind:checked={skipBackup} class="accent-accent" />
+      <label class="flex items-center gap-2 text-sm text-ink">
+        <input type="checkbox" bind:checked={skipBackup} class="accent-primary" />
         Skip BACKUP stage
       </label>
-      <label class="flex items-center gap-2 text-sm text-foreground">
-        <input type="checkbox" bind:checked={skipPostcheck} class="accent-accent" />
+      <label class="flex items-center gap-2 text-sm text-ink">
+        <input type="checkbox" bind:checked={skipPostcheck} class="accent-primary" />
         Skip POSTCHECK stage
       </label>
       {#if !skipBackup}
@@ -397,7 +397,7 @@ import {
         </p>
       {/if}
       {#if !dryRun}
-        <Notice tone="error" class="mt-3">
+        <Notice tone="danger" class="mt-3">
           <p class="font-semibold text-red-800 dark:text-red-300">
             Destructive flash is not yet supported in the browser.
           </p>
@@ -413,18 +413,18 @@ import {
             type="text"
             placeholder='type "FLASH" to confirm'
             bind:value={confirmText}
-            class="mt-2 w-full rounded border border-red-400 bg-white px-2 py-1 font-mono text-sm text-red-800 dark:border-red-500 dark:bg-red-950 dark:text-red-200"
+            class="mt-2 w-full rounded-sm border border-red-400 bg-white px-2 py-1 font-mono text-sm text-red-800 dark:border-red-500 dark:bg-red-950 dark:text-red-200"
           />
         </Notice>
       {/if}
     </div>
 
     <div class="mt-4 flex flex-wrap items-center gap-3">
-      <Button variant="primary"
-       
+      <Button kind="primary"
+ 
         disabled={!isConnected || busy || !selectedZb}
         onclick={runFlash}
-      >
+        >
         {busy ? "Running…" : dryRun ? "Run dry-run" : "Run destructive"}
       </Button>
       {#if firmwareLoading}
@@ -433,7 +433,7 @@ import {
     </div>
 
     {#if error}
-      <Notice tone="error" class="mt-3">
+      <Notice tone="danger" class="mt-3">
         {error}
       </Notice>
     {/if}
@@ -441,18 +441,18 @@ import {
     <!-- Stage strip -->
     {#if events.length > 0 || busy}
       <div class="mt-6">
-        <h3 class="text-sm font-semibold text-foreground">Pipeline</h3>
+        <h3 class="text-sm font-semibold text-ink">Pipeline</h3>
         <div class="mt-2 flex gap-2">
           {#each STAGES as stage (stage)}
             {@const s = stageStates[stage]}
             <div
-              class="flex-1 rounded border px-2 py-1 text-center text-xs font-mono"
-              class:border-divider={s === "pending"}
+              class="flex-1 rounded-sm border px-2 py-1 text-center text-xs font-mono"
+              class:border-line={s === "pending"}
               class:bg-surface={s === "pending"}
               class:text-faint={s === "pending"}
-              class:border-accent={s === "running"}
-              class:bg-elevated={s === "running"}
-              class:text-accent={s === "running"}
+              class:border-primary-hi={s === "running"}
+              class:bg-sunk={s === "running"}
+              class:text-primary-hi={s === "running"}
               class:border-emerald-500={s === "done"}
               class:bg-emerald-50={s === "done"}
               class:text-emerald-700={s === "done"}
@@ -477,11 +477,11 @@ import {
     <!-- Event log -->
     {#if events.length > 0}
       <div class="mt-4">
-        <h3 class="text-sm font-semibold text-foreground">Log</h3>
-        <div class="mt-2 max-h-64 overflow-y-auto rounded border border-divider bg-base p-2 font-mono text-xs">
+        <h3 class="text-sm font-semibold text-ink">Log</h3>
+        <div class="mt-2 max-h-64 overflow-y-auto rounded-sm border border-line bg-page p-2 font-mono text-xs">
           {#each events as e, i (i)}
             {#if e.type === "stage:start"}
-              <div class="text-accent">▶ {e.stage}</div>
+              <div class="text-primary-hi">▶ {e.stage}</div>
             {:else if e.type === "stage:done"}
               <div class="text-emerald-600 dark:text-emerald-400">
                 ✓ {e.stage} ({e.durationMs}ms)
@@ -506,7 +506,7 @@ import {
 
     <!-- Result summary -->
     {#if result}
-      <div class="mt-4 rounded border border-divider bg-surface p-3 text-sm">
+      <div class="mt-4 rounded-sm border border-line bg-surface p-3 text-sm">
         <div class="flex items-baseline gap-2">
           <span
             class="font-semibold"

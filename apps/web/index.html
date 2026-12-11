@@ -1,8 +1,24 @@
 <!doctype html>
-<html lang="en" class="h-full">
+<html lang="en" class="h-full" data-app="probe">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // The saved light / dark choice on <html data-theme> before the first paint (forma's theme, kept as
+      // probe.theme). Carries over the choice saved before forma, under probe.web.theme ("system" = auto).
+      (function () {
+        var d = document.documentElement;
+        try {
+          var old = localStorage.getItem("probe.web.theme");
+          if (old !== null) {
+            if (old === "light" || old === "dark") localStorage.setItem("probe.theme", old);
+            localStorage.removeItem("probe.web.theme");
+          }
+          var t = localStorage.getItem("probe.theme");
+          if (t === "light" || t === "dark") d.setAttribute("data-theme", t);
+        } catch (e) {}
+      })();
+    </script>
     <title>PROBE — BMW diagnostics, coding, flashing and tuning</title>
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
@@ -10,7 +26,7 @@
     <meta name="theme-color" content="#3b82f6" />
     <meta name="description" content="PROBE: INPA scripts, NCS coding, NFS flashing and XDF tuning in the browser." />
   </head>
-  <body class="h-full bg-base font-sans text-foreground">
+  <body class="h-full bg-page font-sans text-ink">
     <div id="app" class="h-full"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

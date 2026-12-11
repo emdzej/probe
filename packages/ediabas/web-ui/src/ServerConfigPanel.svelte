@@ -16,7 +16,7 @@
     EdiabasX server URL
     <input
       type="text"
-      class="mt-0.5 w-full rounded-md border border-divider bg-surface px-2.5 py-1.5 text-sm text-foreground placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+      class="mt-0.5 w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm text-ink placeholder:text-faint focus:border-primary-hi focus:outline-hidden focus:ring-2 focus:ring-primary-hi/20"
       placeholder="ws://192.168.1.50:6802"
       bind:value={config.serverUrl}
     />

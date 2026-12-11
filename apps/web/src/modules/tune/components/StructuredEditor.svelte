@@ -2,7 +2,7 @@
   import { app, loadXdf, findXdfItem } from "../lib/state.svelte";
   import XdfTreePanel from "./XdfTreePanel.svelte";
   import XdfItemEditor from "./XdfItemEditor.svelte";
-  import { FileDrop, Notice } from "@emdzej/bimmerz-ui";
+  import { FileDrop, Notice } from "@emdzej/forma-svelte";
 
   let importing = $state(false);
 
@@ -21,7 +21,7 @@
 <div class="flex h-full flex-col gap-3 p-3">
 
   {#if app.xdfError}
-    <Notice tone="error">
+    <Notice tone="danger">
       Failed to parse <span class="font-hex">{app.xdfFilename}</span>: {app.xdfError}
     </Notice>
   {/if}
@@ -44,7 +44,7 @@
     </div>
   {:else}
     <div class="flex min-h-0 flex-1 gap-3">
-      <aside class="w-72 shrink-0 overflow-hidden rounded-xl border border-divider bg-surface shadow-card">
+      <aside class="w-72 shrink-0 overflow-hidden rounded-xl border border-line bg-surface shadow-card">
         <!-- Remount the tree when a different .xdf is loaded so its
              internal state (search box, per-category collapse) resets
              instead of leaking across files. -->
@@ -52,7 +52,7 @@
           <XdfTreePanel xdf={app.xdf} />
         {/key}
       </aside>
-      <section class="min-w-0 flex-1 overflow-auto rounded-xl border border-divider bg-surface shadow-card p-4">
+      <section class="min-w-0 flex-1 overflow-auto rounded-xl border border-line bg-surface shadow-card p-4">
         {#if selected}
           <XdfItemEditor item={selected} xdf={app.xdf} />
         {:else}

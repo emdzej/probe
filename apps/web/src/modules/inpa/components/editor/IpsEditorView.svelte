@@ -48,7 +48,7 @@
 
   /** Toolbar button style — matches the header's Settings button. */
   const tb =
-    "rounded border border-rule px-2.5 py-0.5 text-xs text-muted transition hover:border-faint hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40";
+    "rounded-sm border border-rule px-2.5 py-0.5 text-xs text-muted transition hover:border-faint hover:text-ink disabled:cursor-not-allowed disabled:opacity-40";
 
   const doc = $derived(ws.docs.find((d) => d.id === ws.activeId));
   const compile = $derived(ws.compile && doc && ws.compile.docId === doc.id ? ws.compile : null);
@@ -134,8 +134,8 @@
 
 <div class="flex min-h-0 flex-1 overflow-hidden">
   <!-- ── Sources ─────────────────────────────────────────────── -->
-  <aside class="my-3 ml-3 flex w-64 shrink-0 flex-col overflow-hidden rounded-xl border border-divider bg-surface shadow-card text-sm">
-    <div class="flex flex-wrap gap-1.5 border-b border-divider p-2">
+  <aside class="my-3 ml-3 flex w-64 shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card text-sm">
+    <div class="flex flex-wrap gap-1.5 border-b border-line p-2">
       <button type="button" class={tb} onclick={() => newDoc("inpa")} title="New INPA script (inpa.h, IPO v5)">New INPA</button>
       <button type="button" class={tb} onclick={() => newDoc("ncs")} title="New NCS Expert script (cabi.h, IPO v1 — experimental)">New NCS</button>
       <button type="button" class={tb} onclick={openFileFromDisk} title="Open an .ips / .h file from disk">Open file…</button>
@@ -143,10 +143,10 @@
         <button type="button" class={tb} onclick={pickFolder} title="Open a folder: browse its sources, resolve #include from it, save back">Open folder…</button>
       {/if}
     </div>
-    <div class="border-b border-divider p-2">
+    <div class="border-b border-line p-2">
       <input
         type="search"
-        class="w-full rounded bg-elevated px-2.5 py-1 text-sm placeholder-faint outline-none focus:ring-1 focus:ring-accent"
+        class="w-full rounded-sm bg-sunk px-2.5 py-1 text-sm placeholder-faint outline-hidden focus:ring-1 focus:ring-primary-hi"
         placeholder="Filter files…"
         bind:value={filter}
       />
@@ -155,11 +155,11 @@
     <div class="flex-1 overflow-y-auto">
       {#snippet group(id: string, label: string, items: { path: string; name: string }[], extra?: import("svelte").Snippet)}
         {@const shown = items.filter((i) => match(i.name))}
-        <div class="border-b border-divider last:border-0">
+        <div class="border-b border-line last:border-0">
           <div class="sticky top-0 flex items-center bg-surface px-3 py-1.5 text-xs uppercase tracking-wider text-faint">
             <button
               type="button"
-              class="flex-1 truncate text-left hover:text-foreground"
+              class="flex-1 truncate text-left hover:text-ink"
               onclick={() => (collapsed[id] = !collapsed[id])}
               aria-expanded={!collapsed[id]}
             >
@@ -175,8 +175,8 @@
                 <li class="group flex items-center">
                   <button
                     type="button"
-                    class="min-w-0 flex-1 truncate px-3 py-0.5 text-left hover:bg-elevated"
-                    class:text-accent={doc?.path === item.path}
+                    class="min-w-0 flex-1 truncate px-3 py-0.5 text-left hover:bg-sunk"
+                    class:text-primary-hi={doc?.path === item.path}
                     class:font-semibold={open}
                     title={item.path}
                     onclick={() => openPath(item.path)}
@@ -186,7 +186,7 @@
                   {#if id === "drafts"}
                     <button
                       type="button"
-                      class="px-2 text-xs text-faint opacity-0 hover:text-foreground group-hover:opacity-100"
+                      class="px-2 text-xs text-faint opacity-0 hover:text-ink group-hover:opacity-100"
                       title="Delete draft"
                       aria-label="Delete draft {item.name}"
                       onclick={() => confirm(`Delete draft ${item.name}?`) && deleteDraft(item.name)}
@@ -205,11 +205,11 @@
       {/snippet}
 
       {#snippet draftActions()}
-        <button type="button" class="px-1 hover:text-foreground" title="Refresh" aria-label="Refresh drafts" onclick={refreshDrafts}>↻</button>
+        <button type="button" class="px-1 hover:text-ink" title="Refresh" aria-label="Refresh drafts" onclick={refreshDrafts}>↻</button>
       {/snippet}
       {#snippet folderActions()}
-        <button type="button" class="px-1 hover:text-foreground" title="Rescan folder" aria-label="Rescan folder" onclick={refreshFolder}>↻</button>
-        <button type="button" class="px-1 hover:text-foreground" title="Close folder" aria-label="Close folder" onclick={closeFolder}>✕</button>
+        <button type="button" class="px-1 hover:text-ink" title="Rescan folder" aria-label="Rescan folder" onclick={refreshFolder}>↻</button>
+        <button type="button" class="px-1 hover:text-ink" title="Close folder" aria-label="Close folder" onclick={closeFolder}>✕</button>
       {/snippet}
 
       {@render group("drafts", "Drafts (browser)", ws.drafts, draftActions)}
@@ -217,7 +217,7 @@
       {#if ws.folderName}
         {@render group("folder", `Folder · ${ws.folderName}`, ws.folderTree, folderActions)}
       {:else if ws.folderPending}
-        <div class="border-b border-divider p-3 text-xs text-muted">
+        <div class="border-b border-line p-3 text-xs text-muted">
           <button type="button" class="{tb} w-full" onclick={resumeFolder}>Reopen folder “{ws.folderPending}”</button>
         </div>
       {/if}
@@ -235,13 +235,13 @@
   </aside>
 
   <!-- ── Editor ──────────────────────────────────────────────── -->
-  <section class="m-3 flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-divider bg-surface shadow-card">
+  <section class="m-3 flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card">
     <!-- Tabs -->
-    <div class="flex min-h-[2.25rem] items-end overflow-x-auto border-b border-divider bg-surface" role="tablist">
+    <div class="flex min-h-[2.25rem] items-end overflow-x-auto border-b border-line bg-surface" role="tablist">
       {#each ws.docs as d (d.id)}
         <div
-          class="group flex shrink-0 items-center border-r border-divider text-sm"
-          class:bg-base={d.id === ws.activeId}
+          class="group flex shrink-0 items-center border-r border-line text-sm"
+          class:bg-page={d.id === ws.activeId}
           class:text-muted={d.id !== ws.activeId}
         >
           <button
@@ -252,11 +252,11 @@
             title="{d.path} ({sourceLabel[d.source]})"
             onclick={() => (ws.activeId = d.id)}
           >
-            {d.name}{#if isDirty(d) && d.source !== "draft"}<span class="text-accent"> ●</span>{/if}
+            {d.name}{#if isDirty(d) && d.source !== "draft"}<span class="text-primary-hi"> ●</span>{/if}
           </button>
           <button
             type="button"
-            class="px-2 py-1.5 text-xs text-faint hover:text-foreground"
+            class="px-2 py-1.5 text-xs text-faint hover:text-ink"
             title="Close"
             aria-label="Close {d.name}"
             onclick={() => closeDoc(d.id)}
@@ -269,11 +269,11 @@
 
     {#if doc}
       <!-- Toolbar -->
-      <div class="flex flex-wrap items-center gap-2 border-b border-divider bg-surface px-3 py-1.5 text-sm">
+      <div class="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-3 py-1.5 text-sm">
         <label class="flex items-center gap-1.5 text-xs text-muted">
           Target
           <select
-            class="rounded border border-rule bg-elevated px-1.5 py-0.5 text-sm text-foreground"
+            class="rounded-sm border border-rule bg-sunk px-1.5 py-0.5 text-sm text-ink"
             value={doc.target}
             onchange={(e) => setTarget(doc.id, (e.currentTarget as HTMLSelectElement).value as CompileTarget)}
             title="INPA: inpa.h, IPO v5. NCS Expert: cabi.h, IPO v1 (experimental). Drives completion, help and the compiler."
@@ -332,10 +332,10 @@
       </div>
 
       <!-- Problems / output -->
-      <div class="border-t border-divider bg-surface text-sm">
+      <div class="border-t border-line bg-surface text-sm">
         <button
           type="button"
-          class="flex w-full items-center gap-2 px-3 py-1 text-left text-xs text-muted hover:text-foreground"
+          class="flex w-full items-center gap-2 px-3 py-1 text-left text-xs text-muted hover:text-ink"
           onclick={() => (panelOpen = !panelOpen)}
           aria-expanded={panelOpen}
         >
@@ -355,11 +355,11 @@
           {#if ws.status}<span class="ml-auto truncate text-faint">{ws.status}</span>{/if}
         </button>
         {#if panelOpen && compile}
-          <div class="max-h-40 overflow-y-auto border-t border-divider px-3 py-1.5 font-mono text-xs">
+          <div class="max-h-40 overflow-y-auto border-t border-line px-3 py-1.5 font-mono text-xs">
             {#each errors as d, i (i)}
               <button
                 type="button"
-                class="block w-full truncate rounded px-1 text-left hover:bg-elevated"
+                class="block w-full truncate rounded-sm px-1 text-left hover:bg-sunk"
                 title={d.message}
                 onclick={() => jump(d.file, d.line, d.column)}
               >
@@ -373,7 +373,7 @@
               <div class="text-muted">
                 Includes:
                 {#each compile.result.includes as inc, i (inc)}
-                  {#if i > 0}, {/if}<button type="button" class="hover:text-foreground hover:underline" onclick={() => openPath(inc)}>{shortPath(inc)}</button>
+                  {#if i > 0}, {/if}<button type="button" class="hover:text-ink hover:underline" onclick={() => openPath(inc)}>{shortPath(inc)}</button>
                 {:else}
                   none
                 {/each}
@@ -385,7 +385,7 @@
     {:else}
       <div class="flex flex-1 items-center justify-center p-8 text-center text-sm text-muted">
         <div class="max-w-md space-y-3">
-          <p class="text-base text-foreground">IPS editor</p>
+          <p class="text-base text-ink">IPS editor</p>
           <p>
             Write INPA (<code>inpa.h</code>, IPO v5) or NCS Expert (<code>cabi.h</code>, IPO v1 — experimental) scripts
             with highlighting, completion and system-function help for the chosen target, then compile, download or run them.
@@ -405,7 +405,7 @@
 {#if saveAs}
   <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-[2px] dark:bg-black/60" role="presentation" onclick={(e) => e.target === e.currentTarget && (saveAs = null)}>
     <form
-      class="w-96 space-y-3 rounded-2xl border border-divider bg-surface p-4 text-sm shadow-lift"
+      class="w-96 space-y-3 rounded-2xl border border-line bg-surface p-4 text-sm shadow-lift"
       onsubmit={(e) => {
         e.preventDefault();
         void confirmSaveAs();
@@ -415,7 +415,7 @@
       <label class="block space-y-1">
         <span class="text-xs text-muted">File name</span>
         <!-- svelte-ignore a11y_autofocus -->
-        <input class="w-full rounded bg-elevated px-2 py-1 outline-none focus:ring-1 focus:ring-accent" bind:value={saveAs.name} autofocus />
+        <input class="w-full rounded-sm bg-sunk px-2 py-1 outline-hidden focus:ring-1 focus:ring-primary-hi" bind:value={saveAs.name} autofocus />
       </label>
       <fieldset class="space-y-1">
         <legend class="text-xs text-muted">Location</legend>
@@ -427,7 +427,7 @@
       </fieldset>
       <div class="flex justify-end gap-2">
         <button type="button" class={tb} onclick={() => (saveAs = null)}>Cancel</button>
-        <button type="submit" class="{tb} border-accent text-accent">Save</button>
+        <button type="submit" class="{tb} border-primary-hi text-primary-hi">Save</button>
       </div>
     </form>
   </div>

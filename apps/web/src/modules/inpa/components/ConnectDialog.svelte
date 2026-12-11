@@ -21,7 +21,7 @@
    *      and subsequent jobs will emit `job:error` until the user
    *      reconnects manually from Settings.
    */
-  import { Button, Badge, Dialog, Notice } from "@emdzej/bimmerz-ui";
+  import { Button, Badge, Dialog, Notice } from "@emdzej/forma-svelte";
 
   import type { UIProvider, InputDialog } from "@emdzej/probe-inpa-ui-provider-core";
   import { app } from "../lib/state.svelte";
@@ -102,7 +102,7 @@
   >
     {#if isErrorDialog}
       <div class="space-y-3 text-muted">
-        <Notice tone="error">{dialog.text}</Notice>
+        <Notice tone="danger">{dialog.text}</Notice>
         <p class="text-xs text-faint">
           <span class="text-muted">Retry</span> opens the connection again so you can change settings first.
           <span class="text-muted">Continue</span> lets the script go on; its <code>INPAapiJob</code> calls fail until
@@ -113,7 +113,7 @@
       <div class="space-y-3 text-muted">
         <div class="flex items-center justify-between">
           <span>Connection</span>
-          <span class="font-mono text-foreground">
+          <span class="font-mono text-ink">
             {#if app.config.mode === "client"}
               {#if app.config.connectionMethod === "connect"}
                 Bimmerz Connect
@@ -129,27 +129,27 @@
           <span>Status</span>
           <Badge
             tone={connection.phase === "connected"
-              ? "success"
+              ? "ok"
               : connection.phase === "connecting"
-                ? "warning"
+                ? "warn"
                 : connection.phase === "error"
-                  ? "error"
+                  ? "danger"
                   : "neutral"}>{connection.message}</Badge
           >
         </div>
         {#if connection.errorMessage}
-          <Notice tone="error">{connection.errorMessage}</Notice>
+          <Notice tone="danger">{connection.errorMessage}</Notice>
         {/if}
       </div>
     {/if}
     {#snippet footer()}
       {#if isErrorDialog}
-        <Button variant="ghost" class="mr-auto text-rose-700 hover:text-rose-800 dark:text-rose-400" onclick={stopScript}>Stop script</Button>
-        <Button variant="ghost" onclick={continueAnyway}>Continue</Button>
-        <Button variant="primary" onclick={retry}>Retry</Button>
+        <Button kind="quiet" class="mr-auto text-rose-700 hover:text-rose-800 dark:text-rose-400" onclick={stopScript}>Stop script</Button>
+        <Button kind="quiet" onclick={continueAnyway}>Continue</Button>
+        <Button kind="primary" onclick={retry}>Retry</Button>
       {:else}
         <Button size="sm" class="mr-auto" onclick={openSettings}>Settings…</Button>
-        <Button variant="ghost" onclick={skip}>Skip</Button>
+        <Button kind="quiet" onclick={skip}>Skip</Button>
         <ConnectButton
           phase={connection.phase}
           message={connection.message}

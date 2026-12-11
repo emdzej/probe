@@ -31,7 +31,7 @@
   });
 </script>
 
-<div class="flex h-full flex-col bg-base text-foreground">
+<div class="flex h-full flex-col bg-page text-ink">
   <div class="flex flex-1 overflow-hidden">
     <IpsEditorView />
   </div>

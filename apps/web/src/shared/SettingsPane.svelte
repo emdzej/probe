@@ -6,7 +6,7 @@
    * categories), Diagnose (INPA runtime options) and Data (the shared data source).
    * Loaded lazily: the panels and log-category lists pull in library code the shell doesn't otherwise need.
    */
-  import { Button, Dialog, Segmented } from "@emdzej/bimmerz-ui";
+  import { Button, Dialog, Segmented } from "@emdzej/forma-svelte";
   import {
     ConnectConfigPanel,
     InterfaceConfigPanel,
@@ -67,16 +67,16 @@
   }
 </script>
 
-<Dialog open title="Settings" description="One set for every module. Saved in this browser." size="lg" bodyClass="p-0" onclose={close} class="max-h-[85vh]">
+<Dialog open title="Settings" description="One set for every module. Saved in this browser." size="lg" bodyClass="flush" onclose={close} class="max-h-[85vh]">
     <div class="mx-5 mt-4">
-      <Segmented label="Settings sections" size="md" bind:value={settingsUi.tab} options={TABS.map((t) => ({ value: t.id, label: t.label }))} />
+      <Segmented label="Settings sections" bind:value={settingsUi.tab} items={TABS.map((t) => ({ value: t.id, label: t.label }))} />
     </div>
 
     <div class="flex-1 overflow-auto px-5 py-4 text-sm">
       {#if settingsUi.tab === "connection"}
         <div class="flex flex-col gap-6">
           {#if isEmbedded}
-            <p class="rounded-lg border border-divider bg-elevated/60 p-3 text-xs">
+            <p class="rounded-lg border border-line bg-sunk/60 p-3 text-xs">
               Connected through the dongle at <code class="font-mono">{window.location.host}</code>. Mode and server
               are fixed for this build.
             </p>
@@ -101,7 +101,7 @@
           <label class="flex flex-col gap-1 text-xs text-muted">
             Default level
             <select
-              class="rounded-lg border border-divider bg-base px-2 py-1 text-sm text-foreground"
+              class="rounded-lg border border-line bg-page px-2 py-1 text-sm text-ink"
               value={sharedConfig.logging?.level ?? "info"}
               onchange={(e) => setLevel((e.currentTarget as HTMLSelectElement).value as LogLevel)}
             >
@@ -119,7 +119,7 @@
                     {#if cat.hint}<p class="text-xs text-faint">{cat.hint}</p>{/if}
                   </div>
                   <select
-                    class="rounded-lg border border-divider bg-base px-2 py-1 text-xs text-foreground"
+                    class="rounded-lg border border-line bg-page px-2 py-1 text-xs text-ink"
                     value={sharedConfig.logging?.categories?.[cat.name] ?? ""}
                     onchange={(e) => setCategory(cat.name, (e.currentTarget as HTMLSelectElement).value)}
                   >
@@ -140,7 +140,7 @@
                 <input
                   type="radio"
                   name="launch-mode"
-                  class="mt-1 accent-accent"
+                  class="mt-1 accent-primary"
                   checked={inpaSettings.launchMode === m.id}
                   onchange={() => setLaunchMode(m.id)}
                 />
@@ -149,11 +149,11 @@
             {/each}
             <p class="text-xs text-faint">When a script exits, Diagnose returns to this screen.</p>
           </fieldset>
-          <hr class="border-divider" />
+          <hr class="border-line" />
           <label class="flex cursor-pointer items-start gap-3">
             <input
               type="checkbox"
-              class="mt-1 accent-accent"
+              class="mt-1 accent-primary"
               checked={inpaSettings.debugMode}
               onchange={(e) => setDebugMode((e.currentTarget as HTMLInputElement).checked)}
             />
@@ -173,7 +173,7 @@
                 min="50"
                 max="60000"
                 step="50"
-                class="rounded-lg border border-divider bg-base px-2 py-1 text-sm text-foreground"
+                class="rounded-lg border border-line bg-page px-2 py-1 text-sm text-ink"
                 value={inpaSettings.tickMs}
                 onchange={(e) => setTickMs(Number((e.currentTarget as HTMLInputElement).value))}
               />
@@ -183,7 +183,7 @@
         </div>
       {:else}
         <div class="flex flex-col gap-4">
-          <div class="rounded-lg border border-divider bg-elevated/60 p-3">
+          <div class="rounded-lg border border-line bg-sunk/60 p-3">
             <p class="text-xs font-bold uppercase tracking-wider text-faint">Data source</p>
             <p class="mt-1">{dataSource.label || "(none chosen)"}</p>
             <p class="mt-1 text-xs text-faint">
@@ -197,12 +197,12 @@
                 Chrome on Windows hides <code>.ini</code> files from web pages, so INPA.INI and EDIABAS.INI can't be read.
                 PROBE falls back to <code>.INIX</code> copies; make them once (copy keeps the originals for native tools):
               </p>
-              <pre class="mt-2 overflow-x-auto rounded bg-white/70 p-2 dark:bg-blue-950/80"><code
+              <pre class="mt-2 overflow-x-auto rounded-sm bg-white/70 p-2 dark:bg-blue-950/80"><code
                   >copy C:\EDIABAS\Bin\EDIABAS.INI       C:\EDIABAS\Bin\EDIABAS.INIX
 copy C:\EC-APPS\INPA\CFGDAT\INPA.INI  C:\EC-APPS\INPA\CFGDAT\INPA.INIX</code
                 ></pre>
               <p class="mt-2">All INIs at once (PowerShell):</p>
-              <pre class="mt-1 overflow-x-auto rounded bg-white/70 p-2 dark:bg-blue-950/80"><code
+              <pre class="mt-1 overflow-x-auto rounded-sm bg-white/70 p-2 dark:bg-blue-950/80"><code
                   >Get-ChildItem -Path C:\EDIABAS,C:\EC-APPS -Recurse -Filter *.ini |
   ForEach-Object &#123; Copy-Item $_.FullName ($_.FullName -replace '\.ini$','.INIX') -Force &#125;</code
                 ></pre>
@@ -215,8 +215,8 @@ copy C:\EC-APPS\INPA\CFGDAT\INPA.INI  C:\EC-APPS\INPA\CFGDAT\INPA.INIX</code
 
     {#snippet footer()}
       {#if settingsUi.tab === "connection" && !isEmbedded}
-        <Button size="sm" variant="ghost" class="mr-auto" onclick={resetSharedConfig}>Reset connection</Button>
+        <Button size="sm" kind="quiet" class="mr-auto" onclick={resetSharedConfig}>Reset connection</Button>
       {/if}
-      <Button variant="primary" onclick={close}>Done</Button>
+      <Button kind="primary" onclick={close}>Done</Button>
     {/snippet}
 </Dialog>

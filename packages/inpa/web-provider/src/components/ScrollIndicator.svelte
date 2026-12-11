@@ -71,13 +71,13 @@
        fixed (no jumping) but the unreachable direction goes muted /
        not-allowed cursor. -->
   <div
-    class="pointer-events-auto absolute bottom-2 right-2 z-10 flex flex-col items-center gap-1 rounded border border-green-600/60 bg-base/80 p-1 shadow-sm"
+    class="pointer-events-auto absolute bottom-2 right-2 z-10 flex flex-col items-center gap-1 rounded-sm border border-green-600/60 bg-page/80 p-1 shadow-xs"
     aria-label="Page navigation — {currentPage} of {totalPages}"
     data-testid="scroll-indicator"
   >
     <button
       type="button"
-      class="rounded p-1 text-xs leading-none transition"
+      class="rounded-sm p-1 text-xs leading-none transition"
       class:text-green-600={canScrollUp}
       class:hover:bg-green-100={canScrollUp}
       class:dark:hover:bg-green-900={canScrollUp}
@@ -97,7 +97,7 @@
     >{currentPage}/{totalPages}</span>
     <button
       type="button"
-      class="rounded p-1 text-xs leading-none transition"
+      class="rounded-sm p-1 text-xs leading-none transition"
       class:text-green-600={canScrollDown}
       class:hover:bg-green-100={canScrollDown}
       class:dark:hover:bg-green-900={canScrollDown}

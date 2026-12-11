@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Button, field, Dialog, Notice } from "@emdzej/bimmerz-ui";
+  import { Button, Dialog, Notice } from "@emdzej/forma-svelte";
+  import { field } from "../../../shared/field";
   import { untrack } from "svelte";
   import {
     formatGm,
@@ -672,7 +673,7 @@
 </script>
 
 {#if app.showZcsEditor}
-  <Dialog open title="Edit ZCS" description="Writes the same GM/SA/VN to every selected ECU via ZCS_SCHREIBEN." size="xl" bodyClass="p-0 text-sm" dismissable={!writing} onclose={close}>
+  <Dialog open title="Edit ZCS" description="Writes the same GM/SA/VN to every selected ECU via ZCS_SCHREIBEN." size="xl" bodyClass="flush text-sm" dismissable={!writing} onclose={close}>
 
       <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 text-sm">
         <!--
@@ -707,14 +708,14 @@
                 type="text"
                 list={gmOptions.length > 0 ? "gm-options" : undefined}
                 maxlength="8"
-                class="min-w-0 flex-1 rounded-md border border-divider bg-base px-2 py-1 font-mono text-sm text-foreground focus:border-accent focus:outline-none"
+                class="min-w-0 flex-1 rounded-md border border-line bg-page px-2 py-1 font-mono text-sm text-ink focus:border-primary-hi focus:outline-hidden"
                 bind:value={gm}
                 spellcheck="false"
                 autocomplete="off"
                 disabled={editingDisabled}
               />
               <span
-                class="inline-flex w-6 items-center justify-center rounded-lg border border-divider bg-elevated px-1 font-mono text-sm text-muted"
+                class="inline-flex w-6 items-center justify-center rounded-lg border border-line bg-sunk px-1 font-mono text-sm text-muted"
                 title="Mod-36 check char — auto-computed"
               >
                 {gmCheck ?? "—"}
@@ -741,7 +742,7 @@
                 disabled={editingDisabled}
               />
               <span
-                class="inline-flex w-6 items-center justify-center rounded-lg border border-divider bg-elevated px-1 font-mono text-sm text-muted"
+                class="inline-flex w-6 items-center justify-center rounded-lg border border-line bg-sunk px-1 font-mono text-sm text-muted"
                 title="Mod-36 check char — auto-computed"
               >
                 {saCheck ?? "—"}
@@ -755,14 +756,14 @@
                 type="text"
                 list={vnOptions.length > 0 ? "vn-options" : undefined}
                 maxlength="10"
-                class="min-w-0 flex-1 rounded-md border border-divider bg-base px-2 py-1 font-mono text-sm text-foreground focus:border-accent focus:outline-none"
+                class="min-w-0 flex-1 rounded-md border border-line bg-page px-2 py-1 font-mono text-sm text-ink focus:border-primary-hi focus:outline-hidden"
                 bind:value={vn}
                 spellcheck="false"
                 autocomplete="off"
                 disabled={editingDisabled}
               />
               <span
-                class="inline-flex w-6 items-center justify-center rounded-lg border border-divider bg-elevated px-1 font-mono text-sm text-muted"
+                class="inline-flex w-6 items-center justify-center rounded-lg border border-line bg-sunk px-1 font-mono text-sm text-muted"
                 title="Mod-36 check char — auto-computed"
               >
                 {vnCheck ?? "—"}
@@ -785,7 +786,7 @@
             length-checks before doing anything else, so a wrong length is
             guaranteed to fail. Surfacing it here saves a write attempt.
           -->
-          <Notice tone="error">
+          <Notice tone="danger">
             <span class="font-semibold">Invalid length:</span> {lengthError}.
             Check chars compute automatically; you only enter the bodies.
           </Notice>
@@ -812,7 +813,7 @@
         {/if}
 
         {#if unknownBits}
-          <Notice tone="warning">
+          <Notice tone="warn">
             <span class="font-semibold">Heads up:</span> the SA bit-set has bits
             set that don't map to any ZST row for
             <span class="font-mono">{app.chassis?.code}</span>:
@@ -834,22 +835,22 @@
             class="{field} mb-2 w-full"
             disabled={editingDisabled}
           />
-          <ul class="min-h-[10rem] flex-1 overflow-y-auto rounded-lg border border-divider bg-base text-xs">
+          <ul class="min-h-[10rem] flex-1 overflow-y-auto rounded-lg border border-line bg-page text-xs">
             {#if filteredEntries.length === 0}
               <li class="p-2 text-faint italic">No SA codes match "{search}".</li>
             {:else}
               {#each filteredEntries as e (e.saCode + e.saMask)}
                 {@const on = isActive(e)}
-                <li class="border-b border-divider/40 px-2 py-1.5 last:border-b-0">
+                <li class="border-b border-line/40 px-2 py-1.5 last:border-b-0">
                   <label class="flex cursor-pointer items-baseline gap-2">
                     <input
                       type="checkbox"
-                      class="accent-accent"
+                      class="accent-primary"
                       checked={on}
                       disabled={editingDisabled}
                       onchange={(ev) => toggle(e, (ev.currentTarget as HTMLInputElement).checked)}
                     />
-                    <span class="font-mono text-foreground">{e.saCode}</span>
+                    <span class="font-mono text-ink">{e.saCode}</span>
                     {#if e.comment}
                       <span class="text-muted">— {e.comment}</span>
                     {/if}
@@ -891,13 +892,13 @@
         />
 
         {#if writeError}
-          <Notice tone="error">
+          <Notice tone="danger">
             {writeError}
           </Notice>
         {/if}
 
         {#if allOk}
-          <Notice tone="success">
+          <Notice tone="ok">
             All ECUs accepted the write. Dialog closing…
           </Notice>
         {/if}
@@ -921,30 +922,30 @@
         </span>
         <div class="flex items-center gap-2">
           <Button size="sm"
-           
+ 
             onclick={close}
             disabled={writing}
-          >
+            >
             Cancel
           </Button>
-          <Button variant="primary"
-           
+          <Button kind="primary"
+ 
             onclick={commit}
             disabled={writing || !hasChanges || zcsTargets === undefined || zcsTargets.length === 0 || selectedCount === 0 || connection.status.kind !== "connected" || lengthError !== null}
             title={connection.status.kind !== "connected"
-              ? "Connect to the ECU first"
-              : zcsTargets === undefined
-                ? "Resolving targets…"
-                : zcsTargets.length === 0
-                  ? "No ECU dispatches ZCS_SCHREIBEN on this chassis"
-                  : !hasChanges
-                    ? "Stage at least one change first"
-                    : selectedCount === 0
-                      ? "Select at least one ECU"
-                      : lengthError !== null
-                        ? lengthError
-                        : `Dispatch ZCS_SCHREIBEN to ${selectedCount} ECU${selectedCount === 1 ? "" : "s"}`}
-          >
+            ? "Connect to the ECU first"
+            : zcsTargets === undefined
+            ? "Resolving targets…"
+            : zcsTargets.length === 0
+            ? "No ECU dispatches ZCS_SCHREIBEN on this chassis"
+            : !hasChanges
+            ? "Stage at least one change first"
+            : selectedCount === 0
+            ? "Select at least one ECU"
+            : lengthError !== null
+            ? lengthError
+            : `Dispatch ZCS_SCHREIBEN to ${selectedCount} ECU${selectedCount === 1 ? "" : "s"}`}
+            >
             {writing ? "Writing…" : `Write to ${selectedCount} selected`}
           </Button>
         </div>

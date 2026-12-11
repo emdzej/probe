@@ -4,7 +4,7 @@
    * match, offers to correct them before writing (on by default). Hidden for images that aren't MS42/MS43.
    * The view does the correction at write time with `correctChecksumsForWrite`.
    */
-  import { Checkbox, Notice } from "@emdzej/bimmerz-ui";
+  import { Checkbox, Notice } from "@emdzej/forma-svelte";
   import { ms4xChecksumStatus, type Ms4xChecksumStatus } from "../../lib/ms4x-checksum-step";
 
   let {
@@ -32,13 +32,13 @@
 
 {#if status}
   {#if "error" in status}
-    <Notice tone="warning" title="Couldn't check the checksums">
+    <Notice tone="warn" title="Couldn't check the checksums">
       {status.error}. Check the image in Checksum before writing.
     </Notice>
   {:else if status.report.allValid}
-    <Notice tone="success" title="{status.variant} checksums are correct">The ECU will accept this image.</Notice>
+    <Notice tone="ok" title="{status.variant} checksums are correct">The ECU will accept this image.</Notice>
   {:else}
-    <Notice tone="warning" title="{status.variant} checksums don't match">
+    <Notice tone="warn" title="{status.variant} checksums don't match">
       An image with wrong checksums won't start. This one was edited after its checksums were calculated.
     </Notice>
     <Checkbox bind:checked={fix} hint="Fixed in the data sent to the ECU; the file itself is not changed.">

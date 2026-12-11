@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Button, field } from "@emdzej/bimmerz-ui";
+  import { Button } from "@emdzej/forma-svelte";
+  import { field } from "../../../shared/field";
   import type {
     FunctionItem,
     FunctionListItem,
@@ -1188,7 +1189,7 @@
   <div class="mb-4 flex items-end justify-between gap-4">
     <div>
       <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Code&nbsp;· {app.chassis?.code}&nbsp;· Module</p>
-      <h2 class="mt-1 font-mono text-2xl font-semibold tracking-tight text-foreground">{app.selectedSg}</h2>
+      <h2 class="mt-1 font-mono text-2xl font-semibold tracking-tight text-ink">{app.selectedSg}</h2>
       <p class="mt-1 text-[12px] text-faint">
         {app.functionList?.memoryStructure} ·
         {stats.functions} functions ·
@@ -1229,7 +1230,7 @@
       {/if}
     </div>
     <button
-      class="shrink-0 rounded-lg px-2.5 py-1.5 text-[13px] text-muted transition hover:bg-elevated hover:text-foreground"
+      class="shrink-0 rounded-lg px-2.5 py-1.5 text-[13px] text-muted transition hover:bg-sunk hover:text-ink"
       onclick={back}
     >
       ← Modules
@@ -1253,7 +1254,7 @@
   -->
   {#if !app.identity}
     <section
-      class="mb-4 rounded-xl border border-divider bg-surface p-3 text-xs text-faint shadow-card"
+      class="mb-4 rounded-xl border border-line bg-surface p-3 text-xs text-faint shadow-card"
     >
       <p class="font-semibold text-muted">Jobs unavailable</p>
       <p class="mt-1">
@@ -1265,39 +1266,39 @@
     </section>
   {:else}
   <div
-    class="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-divider bg-surface p-3 shadow-card"
+    class="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface p-3 shadow-card"
   >
     <Button size="sm"
-     
+ 
       onclick={onReadFromEcu}
       disabled={!canRead || reading || applying}
       title={canRead
-        ? `Issue CODIERDATEN_LESEN against ${app.selectedModule?.sgbd}`
-        : connection.status.kind !== "connected"
-          ? "Connect to ECU first"
-          : "No SGBD resolved for this module"}
-    >
+      ? `Issue CODIERDATEN_LESEN against ${app.selectedModule?.sgbd}`
+      : connection.status.kind !== "connected"
+      ? "Connect to ECU first"
+      : "No SGBD resolved for this module"}
+      >
       {reading ? "Reading…" : "Read from ECU"}
     </Button>
     <Button size="sm"
-     
+ 
       onclick={onApplyDefaults}
       disabled={!canApplyDefaults || applying || reading}
       title={canApplyDefaults
-        ? `Overwrite EVERY coded byte with ${app.selectedModule?.sgbd}'s ANLIEFERZUSTAND — same end-state as NCSEXPER's SG_CODIEREN with an empty FSW_PSW.MAN. Strong confirm before write.`
-        : connection.status.kind !== "connected"
-          ? "Connect to ECU first"
-          : !app.functionList
-            ? "Load a module first"
-            : codingRegionBytes === 0
-              ? "This CABD declares no CODIERDATENBLOCK — no writable bytes"
-              : `This CABD's ANLIEFERZUSTAND (${app.functionList?.deliveryState.length ?? 0} bytes) doesn't cover the full CODIERDATENBLOCK (${codingRegionBytes} bytes) — Apply Defaults can't run without a complete factory netto`}
-    >
+      ? `Overwrite EVERY coded byte with ${app.selectedModule?.sgbd}'s ANLIEFERZUSTAND — same end-state as NCSEXPER's SG_CODIEREN with an empty FSW_PSW.MAN. Strong confirm before write.`
+      : connection.status.kind !== "connected"
+      ? "Connect to ECU first"
+      : !app.functionList
+      ? "Load a module first"
+      : codingRegionBytes === 0
+      ? "This CABD declares no CODIERDATENBLOCK — no writable bytes"
+      : `This CABD's ANLIEFERZUSTAND (${app.functionList?.deliveryState.length ?? 0} bytes) doesn't cover the full CODIERDATENBLOCK (${codingRegionBytes} bytes) — Apply Defaults can't run without a complete factory netto`}
+      >
       {applying ? "Writing…" : "Apply defaults"}
     </Button>
-    <span class="mx-1 h-5 w-px bg-divider" aria-hidden="true"></span>
+    <span class="mx-1 h-5 w-px bg-line" aria-hidden="true"></span>
     <Button size="sm"
-     
+ 
       onclick={() => {
         if (app.functionList && app.lastReadNetto)
           downloadFswPsw("trc", app.functionList, app.lastReadNetto);
@@ -1310,7 +1311,7 @@
       Export FSW_PSW.TRC
     </Button>
     <Button size="sm"
-     
+ 
       onclick={() => {
         if (app.functionList) downloadFswPsw("man", app.functionList, targets);
       }}
@@ -1335,7 +1336,7 @@
       onchange={onImportMan}
     />
     <Button size="sm"
-     
+ 
       onclick={() => manFileInput?.click()}
       disabled={!app.functionList}
       title={app.functionList
@@ -1344,7 +1345,7 @@
     >
       Import FSW_PSW.MAN
     </Button>
-    <span class="mx-1 h-5 w-px bg-divider" aria-hidden="true"></span>
+    <span class="mx-1 h-5 w-px bg-line" aria-hidden="true"></span>
     <!--
       Patch-capture mode toggle. Default OFF — clicking PSWs stages
       edits as usual. ON — clicking PSWs toggles inclusion in a
@@ -1355,8 +1356,8 @@
     -->
     <button
       class="rounded-lg border px-2 py-1 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 {patchCaptureMode
-        ? 'border-accent bg-accent/15 text-foreground hover:bg-accent/25'
-        : 'border-divider bg-base text-muted hover:border-accent hover:bg-elevated'}"
+        ? 'border-primary-hi bg-primary/15 text-ink hover:bg-primary/25'
+        : 'border-line bg-page text-muted hover:border-primary-hi hover:bg-sunk'}"
       onclick={() => (patchCaptureMode = !patchCaptureMode)}
       disabled={!app.functionList}
       title={patchCaptureMode
@@ -1367,15 +1368,15 @@
     </button>
     {#if patchCaptureMode && patchSelectionCount > 0}
       <Button size="sm"
-       
+ 
         onclick={clearPatchSelection}
         title="Clear all PSWs from the patch selection."
-      >
+        >
         Clear selection
       </Button>
     {/if}
     <Button size="sm"
-     
+ 
       onclick={() =>
         openPatchDialog("save", {
           currentTargets: patchCaptureMode ? patchSelections : targets,
@@ -1401,7 +1402,7 @@
       onchange={onPickAppendPatch}
     />
     <Button size="sm"
-     
+ 
       onclick={() => appendPatchInput?.click()}
       disabled={!app.functionList || !app.selectedModule ||
         (patchCaptureMode ? patchSelectionCount === 0 : pendingEdits.length === 0)}
@@ -1423,7 +1424,7 @@
       onchange={onPickApplyPatch}
     />
     <Button size="sm"
-     
+ 
       onclick={() => applyPatchInput?.click()}
       disabled={!app.functionList || !app.selectedModule}
       title={app.functionList && app.selectedModule
@@ -1446,7 +1447,7 @@
         <label class="text-xs text-faint" for="run-job-select">Other jobs</label>
         <select
           id="run-job-select"
-          class="rounded-lg border border-divider bg-base px-2 py-1 text-xs text-foreground transition hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
+          class="rounded-lg border border-line bg-page px-2 py-1 text-xs text-ink transition hover:border-primary-hi disabled:cursor-not-allowed disabled:opacity-50"
           bind:value={selectedJob}
           disabled={runningJob != null || reading || applying}
           title="Pick any job the SG's A_*.ipo declared via JOB_ERMITTELN — same list NCSEXPER's Change-job dialog shows. JOB_ERMITTELN, CODIERDATEN_LESEN, and SG_CODIEREN are hidden because the buttons above already cover them."
@@ -1457,7 +1458,7 @@
           {/each}
         </select>
         <button
-          class="rounded-lg border border-accent/70 bg-accent/15 px-3 py-1 text-xs font-medium text-foreground transition hover:bg-accent/25 disabled:cursor-not-allowed disabled:opacity-50"
+          class="rounded-lg border border-primary-hi/70 bg-primary/15 px-3 py-1 text-xs font-medium text-ink transition hover:bg-primary/25 disabled:cursor-not-allowed disabled:opacity-50"
           onclick={onRunJob}
           disabled={!selectedJob || runningJob != null || reading || applying ||
             connection.status.kind !== "connected"}
@@ -1476,7 +1477,7 @@
 
   {#if readStatus}
     <div
-      class="mb-4 flex items-baseline justify-between gap-2 rounded-xl border border-green-500/50 bg-green-500/10 px-3 py-2 text-xs text-foreground"
+      class="mb-4 flex items-baseline justify-between gap-2 rounded-xl border border-green-500/50 bg-green-500/10 px-3 py-2 text-xs text-ink"
       role="status"
     >
       <span>
@@ -1504,10 +1505,10 @@
   -->
   {#if jobResult}
     <div
-      class="mb-4 rounded-xl border border-divider bg-surface text-xs text-foreground shadow-card"
+      class="mb-4 rounded-xl border border-line bg-surface text-xs text-ink shadow-card"
       role="status"
     >
-      <div class="flex items-baseline justify-between gap-2 border-b border-divider px-3 py-2">
+      <div class="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2">
         <span>
           <span class="font-semibold">
             {jobResult.ok ? "✓" : "✗"}
@@ -1527,7 +1528,7 @@
         </button>
       </div>
       {#if jobResult.error}
-        <div class="border-b border-divider px-3 py-2 text-rose-500 dark:text-rose-300">
+        <div class="border-b border-line px-3 py-2 text-rose-500 dark:text-rose-300">
           {jobResult.error}
         </div>
       {/if}
@@ -1540,14 +1541,14 @@
       {#each jobResult.sets as set, idx (idx)}
         {@const entries = [...set.entries()]}
         {#if entries.length > 0}
-          <div class="border-b border-divider px-3 py-2">
+          <div class="border-b border-line px-3 py-2">
             {#if jobResult.sets.length > 1}
               <p class="mb-1 text-faint">Set {idx + 1} / {jobResult.sets.length}</p>
             {/if}
             <dl class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-0.5 font-mono">
               {#each entries as [k, v] (k)}
                 <dt class="text-muted">{k}</dt>
-                <dd class="break-all text-foreground">{formatJobValue(v)}</dd>
+                <dd class="break-all text-ink">{formatJobValue(v)}</dd>
               {/each}
             </dl>
           </div>
@@ -1567,7 +1568,7 @@
           <dl class="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-0.5 font-mono">
             {#each Object.entries(jobResult.cabdPars).sort(([a], [b]) => a.localeCompare(b)) as [k, v] (k)}
               <dt class="text-muted">{k}</dt>
-              <dd class="break-all text-foreground">{String(v)}</dd>
+              <dd class="break-all text-ink">{String(v)}</dd>
             {/each}
           </dl>
         </details>
@@ -1589,17 +1590,17 @@
       filler from `FunctionList.deliveryState` for addresses outside
       the slot table; they're not real ECU data.
     -->
-    <details class="mb-4 rounded-xl border border-divider bg-surface text-xs shadow-card">
+    <details class="mb-4 rounded-xl border border-line bg-surface text-xs shadow-card">
       <summary class="flex cursor-pointer select-none items-baseline justify-between gap-2 px-3 py-2">
         <span>
-          <span class="font-semibold text-foreground">Raw netto</span>
+          <span class="font-semibold text-ink">Raw netto</span>
           <span class="ml-2 text-faint">
             {netto.length} bytes · {codingAddresses.size} from ECU (bold) ·
             rest is deliveryState filler · from {app.selectedModule?.sgbd}
           </span>
         </span>
         <Button size="sm"
-         
+ 
           onclick={(e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -1617,7 +1618,7 @@
           Export NETTODAT.TRC
         </Button>
       </summary>
-      <pre class="overflow-x-auto border-t border-divider/60 px-3 py-2 font-mono">{#each Array(Math.ceil(netto.length / 16)) as _, row (row)}{@const base = row * 16}<span class="text-faint">{base.toString(16).toUpperCase().padStart(8, "0")}</span>  {#each Array(Math.min(16, netto.length - base)) as _, col (col)}{@const i = base + col}{#if codingAddresses.has(i)}<span class="font-bold text-foreground">{netto[i]!.toString(16).toUpperCase().padStart(2, "0")}</span>{:else}<span class="text-faint">{netto[i]!.toString(16).toUpperCase().padStart(2, "0")}</span>{/if}{col < Math.min(15, netto.length - base - 1) ? " " : ""}{/each}
+      <pre class="overflow-x-auto border-t border-line/60 px-3 py-2 font-mono">{#each Array(Math.ceil(netto.length / 16)) as _, row (row)}{@const base = row * 16}<span class="text-faint">{base.toString(16).toUpperCase().padStart(8, "0")}</span>  {#each Array(Math.min(16, netto.length - base)) as _, col (col)}{@const i = base + col}{#if codingAddresses.has(i)}<span class="font-bold text-ink">{netto[i]!.toString(16).toUpperCase().padStart(2, "0")}</span>{:else}<span class="text-faint">{netto[i]!.toString(16).toUpperCase().padStart(2, "0")}</span>{/if}{col < Math.min(15, netto.length - base - 1) ? " " : ""}{/each}
 {/each}</pre>
     </details>
   {/if}
@@ -1631,7 +1632,7 @@
 
   {#if pendingEdits.length > 0}
     <section
-      class="mb-4 rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 text-xs text-foreground"
+      class="mb-4 rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 text-xs text-ink"
     >
       <div class="mb-2 flex items-baseline justify-between gap-2">
         <span class="font-semibold">
@@ -1664,7 +1665,7 @@
           <li>
             <span class="text-faint">{fmtAddr(d.offset)}</span> · {fmtByte(d.before)}
             <span class="text-faint">→</span>
-            <span class="font-semibold text-foreground">{fmtByte(d.after)}</span>
+            <span class="font-semibold text-ink">{fmtByte(d.after)}</span>
           </li>
         {/each}
       </ul>
@@ -1687,17 +1688,17 @@
         <li
           class="rounded-xl border px-3 py-2 {pending
             ? 'border-amber-500/60 bg-amber-500/5'
-            : 'border-divider bg-surface'} shadow-card"
+            : 'border-line bg-surface'} shadow-card"
         >
           <div class="flex items-baseline justify-between gap-2">
-            <span class="font-semibold text-foreground">
+            <span class="font-semibold text-ink">
               {#if pending}<span class="mr-1 text-amber-500" title="pending edit">★</span>{/if}
               {fn.keyword}{#if fn.translation ?? item.description}
                 <span class="ml-2 text-xs font-normal text-faint">— {fn.translation ?? item.description}</span>
               {/if}
               {#if item.custom}
                 <span
-                  class="ml-1 rounded-md bg-accent/15 px-1 py-0.5 text-[10px] font-medium text-accent"
+                  class="ml-1 rounded-md bg-primary/15 px-1 py-0.5 text-[10px] font-medium text-primary-hi"
                   title="Custom FSW — defined by the applied patch, not by the factory CABD"
                 >
                   custom
@@ -1718,8 +1719,8 @@
               they're easy to read against the labels.
             -->
             <p class="mt-0.5 font-mono text-xs text-faint">
-              netto: <span class="font-bold text-foreground">{nettoSliceFor(item)}</span>
-              <span class="ml-2">masked: <span class="font-bold text-foreground">{nettoMaskedFor(item)}</span></span>
+              netto: <span class="font-bold text-ink">{nettoSliceFor(item)}</span>
+              <span class="ml-2">masked: <span class="font-bold text-ink">{nettoMaskedFor(item)}</span></span>
             </p>
           {/if}
           <ul class="ml-4 mt-1 max-h-64 space-y-0.5 overflow-y-auto pr-1">
@@ -1733,8 +1734,8 @@
                 <button
                   type="button"
                   class="flex items-baseline gap-1.5 text-left {isTarget
-                    ? 'text-foreground'
-                    : 'text-muted'} hover:text-foreground disabled:cursor-not-allowed disabled:hover:text-muted"
+                    ? 'text-ink'
+                    : 'text-muted'} hover:text-ink disabled:cursor-not-allowed disabled:hover:text-muted"
                   onclick={() => setTarget(item, p)}
                   disabled={!app.lastReadNetto}
                   title={app.lastReadNetto
@@ -1755,7 +1756,7 @@
                     {/if}
                     {#if isCustomPsw(p.psw) && !item.custom}
                       <span
-                        class="ml-1 rounded-md bg-accent/15 px-1 py-0.5 text-[10px] font-medium text-accent"
+                        class="ml-1 rounded-md bg-primary/15 px-1 py-0.5 text-[10px] font-medium text-primary-hi"
                         title={isDraftPsw(item, p.pswKeyword)
                           ? "Custom PSW — defined in this session's draft; ships with the patch on Save"
                           : "Custom PSW — defined by the applied patch"}
@@ -1788,8 +1789,8 @@
                     <button
                       type="button"
                       class="text-base leading-none transition disabled:cursor-not-allowed disabled:opacity-40 {isSelected
-                        ? 'text-accent hover:text-accent-muted'
-                        : 'text-faint hover:text-foreground'}"
+                        ? 'text-primary-hi hover:text-primary-hi'
+                        : 'text-faint hover:text-ink'}"
                       onclick={() => toggleCapture(item, p)}
                       disabled={!app.lastReadNetto}
                       title={isSelected
@@ -1832,8 +1833,8 @@
             See docs/custom-fsw-psw.md for the design rationale.
           -->
           {#if addParamFsw === item.fsw}
-            <div class="ml-4 mt-2 rounded-xl border border-divider bg-surface-muted/40 p-2 text-xs shadow-card">
-              <p class="mb-1 font-medium text-foreground">
+            <div class="ml-4 mt-2 rounded-xl border border-line bg-surface-muted/40 p-2 text-xs shadow-card">
+              <p class="mb-1 font-medium text-ink">
                 New PSW under <span class="font-mono">{item.fswKeyword || `FSW #${item.fsw}`}</span>
                 <span class="ml-1 text-faint">({item.length} byte{item.length === 1 ? "" : "s"})</span>
               </p>
@@ -1845,7 +1846,7 @@
                   bind:value={addParamKeyword}
                   placeholder="my_custom_value"
                   autocomplete="off"
-                  class="w-full rounded-lg border border-divider bg-background px-2 py-1 font-mono text-sm"
+                  class="w-full rounded-lg border border-line bg-background px-2 py-1 font-mono text-sm"
                 />
                 <label class="self-center text-faint" for="add-param-data">
                   data (hex)
@@ -1856,7 +1857,7 @@
                   bind:value={addParamData}
                   placeholder={`${item.length * 2} hex digits e.g. ${"AA".repeat(item.length)}`}
                   autocomplete="off"
-                  class="w-full rounded-lg border border-divider bg-background px-2 py-1 font-mono text-sm"
+                  class="w-full rounded-lg border border-line bg-background px-2 py-1 font-mono text-sm"
                 />
                 <label class="self-center text-faint" for="add-param-desc">description</label>
                 <input
@@ -1865,7 +1866,7 @@
                   bind:value={addParamDescription}
                   placeholder="(optional)"
                   autocomplete="off"
-                  class="w-full rounded-lg border border-divider bg-background px-2 py-1 text-sm"
+                  class="w-full rounded-lg border border-line bg-background px-2 py-1 text-sm"
                 />
               </div>
               {#if addParamError}
@@ -1874,15 +1875,15 @@
               <div class="mt-2 flex justify-end gap-2">
                 <Button size="sm"
                   type="button"
-                 
+ 
                   onclick={cancelAddParam}
                   disabled={addParamBusy}
-                >
+                  >
                   Cancel
                 </Button>
                 <button
                   type="button"
-                  class="rounded-lg bg-accent px-2 py-1 text-xs text-accent-foreground hover:bg-accent-muted disabled:opacity-50"
+                  class="rounded-lg bg-primary px-2 py-1 text-xs text-primary-ink hover:bg-primary-hi disabled:opacity-50"
                   onclick={() =>
                     submitAddParam(item.fsw, item.fswKeyword || `FSW_${item.fsw}`, item.length)}
                   disabled={addParamBusy}
@@ -1894,7 +1895,7 @@
           {:else}
             <button
               type="button"
-              class="ml-4 mt-1 inline-flex items-center gap-1 text-xs text-muted hover:text-foreground"
+              class="ml-4 mt-1 inline-flex items-center gap-1 text-xs text-muted hover:text-ink"
               onclick={() => openAddParam(item.fsw)}
               title="Define a custom PSW for this FSW — ships with the patch on Save"
             >
@@ -1905,15 +1906,15 @@
       {:else if item.kind === "property"}
         {@const prop = describe(item.fswKeyword || `PROPERTY #${item.fsw}`)}
         {@const decoded = propertyValue(item)}
-        <li class="rounded-xl border border-divider bg-surface px-3 py-2 shadow-card">
+        <li class="rounded-xl border border-line bg-surface px-3 py-2 shadow-card">
           <div class="flex items-baseline justify-between gap-2">
-            <span class="flex items-baseline gap-2 font-semibold text-foreground">
+            <span class="flex items-baseline gap-2 font-semibold text-ink">
               {prop.keyword}{#if prop.translation}
                 <span class="text-xs font-normal text-faint">— {prop.translation}</span>
               {/if}
               {#if decoded !== null}
                 <span
-                  class="rounded-md bg-accent/15 px-1.5 py-0.5 font-mono text-xs text-accent"
+                  class="rounded-md bg-primary/15 px-1.5 py-0.5 font-mono text-xs text-primary-hi"
                   title="Decoded via NCS Dummy formula table"
                 >
                   {decoded}
@@ -1924,7 +1925,7 @@
           </div>
         </li>
       {:else if item.kind === "unoccupied"}
-        <li class="rounded-xl border border-divider bg-surface/60 px-3 py-1 text-xs text-faint">
+        <li class="rounded-xl border border-line bg-surface/60 px-3 py-1 text-xs text-faint">
           ⟨unoccupied⟩ {propertySummary(item)}
         </li>
       {:else if item.kind === "group"}
@@ -1935,7 +1936,7 @@
           {/if}
           {#if item.custom}
             <span
-              class="ml-1 rounded-md bg-accent/15 px-1 py-0.5 text-[10px] font-medium text-accent normal-case tracking-normal"
+              class="ml-1 rounded-md bg-primary/15 px-1 py-0.5 text-[10px] font-medium text-primary-hi normal-case tracking-normal"
               title="Custom coding block — defined by the applied patch, not by the factory CABD"
             >
               custom

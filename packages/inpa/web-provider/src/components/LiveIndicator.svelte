@@ -36,7 +36,7 @@
        means; `pointer-events-auto` so it's hoverable even though
        its container is `pointer-events-none`. -->
   <span
-    class="pointer-events-auto absolute right-2 top-2 block h-2 w-2 animate-pulse rounded-full bg-green-500 shadow-sm"
+    class="pointer-events-auto absolute right-2 top-2 block h-2 w-2 animate-pulse rounded-full bg-green-500 shadow-xs"
     title="Live screen — the script is fetching fresh ECU data on every cycle and re-rendering the values you see. Most BMW diagnostic screens run in this mode."
     aria-label="Live screen — data is refreshing"
     role="status"

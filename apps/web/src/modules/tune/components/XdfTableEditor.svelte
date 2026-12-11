@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Notice } from "@emdzej/bimmerz-ui";
+  import { Notice } from "@emdzej/forma-svelte";
   import type { XdfTable, XdfDefinition, XdfAxis } from "@emdzej/probe-tune-xdf-parser";
   import {
     resolveAddress,
@@ -391,19 +391,19 @@
 
     <div class="flex items-center gap-2">
       {#if canShowHex}
-        <div class="flex items-center gap-1 rounded border border-divider bg-elevated p-0.5 font-hex">
+        <div class="flex items-center gap-1 rounded-sm border border-line bg-sunk p-0.5 font-hex">
           <button
             type="button"
-            class="rounded px-2 py-0.5 transition"
-            class:bg-accent={displayMode === "dec"}
+            class="rounded-sm px-2 py-0.5 transition"
+            class:bg-primary={displayMode === "dec"}
             class:text-black={displayMode === "dec"}
             class:text-muted={displayMode !== "dec"}
             onclick={() => (displayMode = "dec")}
           >dec</button>
           <button
             type="button"
-            class="rounded px-2 py-0.5 transition"
-            class:bg-accent={displayMode === "hex"}
+            class="rounded-sm px-2 py-0.5 transition"
+            class:bg-primary={displayMode === "hex"}
             class:text-black={displayMode === "hex"}
             class:text-muted={displayMode !== "hex"}
             onclick={() => (displayMode = "hex")}
@@ -412,15 +412,15 @@
       {/if}
       <button
         type="button"
-        class="flex items-center gap-1.5 rounded border border-divider bg-elevated px-2 py-0.5 font-hex transition hover:border-accent"
-        class:border-accent={heatmap}
-        class:text-accent={heatmap}
+        class="flex items-center gap-1.5 rounded-sm border border-line bg-sunk px-2 py-0.5 font-hex transition hover:border-primary-hi"
+        class:border-primary-hi={heatmap}
+        class:text-primary-hi={heatmap}
         class:text-muted={!heatmap}
         onclick={() => (heatmap = !heatmap)}
         title="Colour cells by value (blue = low, red = high)"
       >
         <span
-          class="inline-block h-2 w-6 rounded-sm"
+          class="inline-block h-2 w-6 rounded-xs"
           style="background: linear-gradient(90deg, hsl(240,70%,50%), hsl(120,70%,50%), hsl(0,70%,50%));"
         ></span>
         heatmap
@@ -429,20 +429,20 @@
   </div>
 
   {#if layout.kind === "no-z"}
-    <div class="rounded border border-divider bg-elevated p-3 text-sm text-muted">
+    <div class="rounded-sm border border-line bg-sunk p-3 text-sm text-muted">
       Label-only table — no Z (data) axis present.
     </div>
   {:else}
     {#if firstError}
-      <Notice tone="warning">
+      <Notice tone="warn">
         Heads up: some cells couldn't be read — {firstError}.
       </Notice>
     {/if}
-    <div class="overflow-auto rounded border border-divider">
+    <div class="overflow-auto rounded-sm border border-line">
       <table class="min-w-full border-collapse text-xs font-hex">
         <thead>
-          <tr class="bg-elevated">
-            <th class="sticky left-0 z-10 bg-elevated p-1 text-faint">{cornerLabel}</th>
+          <tr class="bg-sunk">
+            <th class="sticky left-0 z-10 bg-sunk p-1 text-faint">{cornerLabel}</th>
             {#each Array.from({ length: layout.cols }, (_, i) => i) as cIdx (cIdx)}
               {@const h = axisHeader(xAxis, xAxisValues, cIdx)}
               <th
@@ -459,7 +459,7 @@
             {@const h = axisHeader(yAxis, yAxisValues, rIdx)}
             <tr>
               <th
-                class="sticky left-0 z-10 bg-elevated px-1.5 py-1 text-left"
+                class="sticky left-0 z-10 bg-sunk px-1.5 py-1 text-left"
                 class:text-faint={!h.modified}
                 class:text-amber-400={h.modified}
                 title={h.title}
@@ -469,7 +469,7 @@
                 {@const isEditing = editing?.row === rIdx && editing?.col === cIdx}
                 {@const heat = heatColor(cell.eng, cell.raw)}
                 <td
-                  class="border border-divider px-0 py-0"
+                  class="border border-line px-0 py-0"
                   style={heat && !isEditing ? `background: ${heat};` : ""}
                 >
                   {#if isEditing}
@@ -478,7 +478,7 @@
                         type="text"
                         bind:value={editValue}
                         bind:this={editInputEl}
-                        class="w-24 bg-accent px-1 py-0.5 text-black focus:outline-none"
+                        class="w-24 bg-primary px-1 py-0.5 text-black focus:outline-hidden"
                         onkeydown={(e) => {
                           if (e.key === "Escape") {
                             e.preventDefault();
@@ -490,10 +490,10 @@
                   {:else}
                     <button
                       type="button"
-                      class="w-full px-1.5 py-0.5 text-right transition hover:bg-elevated disabled:opacity-50"
+                      class="w-full px-1.5 py-0.5 text-right transition hover:bg-sunk disabled:opacity-50"
                       class:text-amber-400={cell.modified}
                       class:font-bold={cell.modified}
-                      class:text-foreground={!cell.modified}
+                      class:text-ink={!cell.modified}
                       onclick={() => openEdit(rIdx, cIdx)}
                       ondblclick={() => openEdit(rIdx, cIdx)}
                       disabled={!app.binary}

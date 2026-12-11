@@ -9,7 +9,7 @@
   import { filterScriptMenus, indexScriptMenus, type ScriptMenu } from "../lib/script-index";
   import { Favourites } from "../../../shared/favourites.svelte";
   import FavouriteStar from "../../../shared/FavouriteStar.svelte";
-  import { Notice } from "@emdzej/bimmerz-ui";
+  import { Notice } from "@emdzej/forma-svelte";
   import { TileWatermark, blueprintFor as watermarkFor } from "@emdzej/bimmerz-ui/blueprints";
   
   let menus = $state<ScriptMenu[]>([]);
@@ -78,7 +78,7 @@
   <div class="flex flex-col items-center px-6 pb-2 pt-5">
     <input
       type="search"
-      class="w-full max-w-2xl rounded-xl border border-divider bg-surface py-3 pr-4 text-[15px] text-foreground shadow-card placeholder:text-faint focus:border-accent/60 focus:outline-none focus:ring-4 focus:ring-accent/10"
+      class="w-full max-w-2xl rounded-xl border border-line bg-surface py-3 pr-4 text-[15px] text-ink shadow-card placeholder:text-faint focus:border-primary-hi/60 focus:outline-hidden focus:ring-4 focus:ring-primary-hi/10"
       placeholder="Search scripts: chassis, module, function (e.g. E46, DME, airbag)"
       bind:value={phrase}
       aria-label="Search scripts"
@@ -88,7 +88,7 @@
 
   <div class="flex-1 overflow-auto p-6">
     {#if error}
-      <Notice tone="error" class="mb-4">
+      <Notice tone="danger" class="mb-4">
         {error}
       </Notice>
     {/if}
@@ -102,20 +102,20 @@
           <li class="group relative">
             <button
               class="relative flex h-full min-h-[92px] w-full flex-col items-start gap-1.5 overflow-hidden rounded-xl border bg-surface p-4 pr-9 text-left shadow-card transition hover:-translate-y-px hover:shadow-lift {fav
-                ? 'border-accent/50 ring-1 ring-accent/20'
-                : 'border-divider hover:border-accent/40'}"
+                ? 'border-primary-hi/50 ring-1 ring-primary-hi/20'
+                : 'border-line hover:border-primary-hi/40'}"
               onclick={() => void open(m)}
             >
               <TileWatermark src={watermarkFor(m.name, m.title)} />
-              <span class="relative text-[15px] font-semibold tracking-tight text-foreground">{t.title}</span>
+              <span class="relative text-[15px] font-semibold tracking-tight text-ink">{t.title}</span>
               {#if groups.length}
                 <!-- Where the phrase was found (not shown when only the root matched). -->
-                <span class="relative text-xs text-accent" title={groups.join(" · ")}
+                <span class="relative text-xs text-primary-hi" title={groups.join(" · ")}
                   >{groups.slice(0, 3).join(" · ")}{groups.length > 3 ? ` +${groups.length - 3}` : ""}</span
                 >
               {/if}
               <span class="relative flex gap-1.5">
-                <span class="rounded-md bg-elevated px-1.5 py-0.5 font-mono text-[11px] text-muted">{m.name}</span>
+                <span class="rounded-md bg-sunk px-1.5 py-0.5 font-mono text-[11px] text-muted">{m.name}</span>
                 {#if t.version}<span class="py-0.5 font-mono text-[11px] text-faint">{t.version}</span>{/if}
               </span>
             </button>

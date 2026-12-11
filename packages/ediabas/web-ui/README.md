@@ -14,7 +14,7 @@ Currently ships:
 ## Install
 
 ```bash
-pnpm add @emdzej/probe-ediabas-web-ui @emdzej/bimmerz-theme
+pnpm add @emdzej/probe-ediabas-web-ui @emdzej/forma-css
 ```
 
 ## Use
@@ -42,46 +42,28 @@ pnpm add @emdzej/probe-ediabas-web-ui @emdzej/bimmerz-theme
 
 ## Tailwind setup (REQUIRED)
 
-Tailwind tree-shakes any class it doesn't see in its `content` glob. Workspace packages live outside the consumer's `./src`, so **you must explicitly list this package's source files**:
+The components use [forma](https://forma.emdzej.pl)'s Tailwind CSS 4 tokens (`bg-surface`, `text-muted`,
+`border-line`, …). Tailwind only generates the classes it sees, and this package lives outside the consumer's
+`src/`, so the consumer's stylesheet must import forma and name this package as a source:
 
-```ts
-// tailwind.config.ts (consumer)
-import bimmerzPreset from '@emdzej/bimmerz-theme';
+```css
+/* app.css (consumer) */
+@import "tailwindcss";
+@import "@emdzej/forma-css/css/forma.css" layer(components);
+@import "@emdzej/forma-css/css/tailwind.css";
 
-export default {
-  content: [
-    './index.html',
-    './src/**/*.{ts,svelte}',
-    // For published consumers
-    './node_modules/@emdzej/probe-ediabas-web-ui/src/**/*.{ts,svelte}',
-    // ...or for monorepo consumers
-    // '../../packages/web-ui/src/**/*.{ts,svelte}',
-  ],
-  presets: [bimmerzPreset],
-  // ...per-app accent extension here
-};
+@source "../node_modules/@emdzej/probe-ediabas-web-ui/src";
+/* ...or in this monorepo: @source "../../../packages/ediabas/web-ui/src"; */
 ```
 
-Without this, components render with no colour (Tailwind generates no CSS for unseen utility classes).
+Without the `@source` line the components render with no colour.
 
 ## Theming
 
-Components use Tailwind tokens from the [`@emdzej/bimmerz-theme`](https://www.npmjs.com/package/@emdzej/bimmerz-theme) preset: `bg-surface`, `text-muted`, `border-divider`, etc. The consumer must:
-
-1. Apply the preset in `tailwind.config.ts` (`presets: [bimmerzPreset]`).
-2. Import the tokens in `app.css`:
-   ```css
-   @import "@emdzej/bimmerz-theme/tokens.css";
-   @tailwind base;
-   @tailwind components;
-   @tailwind utilities;
-   ```
-3. Toggle `.dark` on `<html>` for the dark scope.
-
-Per-app accent (e.g. cyan for ediabasx, blue for inpax) stays in the consumer's local `tailwind.config.ts` extension.
+Dark mode follows forma: `data-theme="dark"` / `"light"` on `<html>`, or the system's setting when it's absent.
+The app's colour is forma's `--primary`, set by the consumer after `forma.css`.
 
 ## Peer deps
 
-- `svelte ^5.0.0`
-- `@emdzej/bimmerz-theme ^0.1.0`
-- `tailwindcss ^3.4.0`
+- `svelte ^5.60.2`
+- `@emdzej/forma-css ^0.2.2` (with Tailwind CSS 4 in the consumer)

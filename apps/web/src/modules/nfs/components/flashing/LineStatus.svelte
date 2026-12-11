@@ -22,12 +22,12 @@
 <div
   class="flex items-center gap-3 rounded-xl border px-4 py-2.5 text-[13px] {problem
     ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200'
-    : 'border-divider bg-surface text-muted shadow-card'}"
+    : 'border-line bg-surface text-muted shadow-card'}"
 >
   <span
     class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg {problem
       ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-      : 'bg-accent/10 text-accent'}"
+      : 'bg-primary/10 text-primary-hi'}"
     aria-hidden="true"
   >
     <!-- plug -->
@@ -37,17 +37,17 @@
   </span>
   <p class="min-w-0 flex-1">
     {#if cable.lentTo === tool && status.kind === "connected"}
-      <span class="font-medium text-foreground">{status.portInfo}</span> is lent to {tool}; EDIABAS is paused.
+      <span class="font-medium text-ink">{status.portInfo}</span> is lent to {tool}; EDIABAS is paused.
     {:else if problem}
       {problem}
     {:else if status.kind === "connected"}
-      Uses the header cable, <span class="font-medium text-foreground">{status.portInfo}</span>. EDIABAS pauses on the
+      Uses the header cable, <span class="font-medium text-ink">{status.portInfo}</span>. EDIABAS pauses on the
       first action and resumes when you leave this page.
     {:else}
       Uses the dongle's K-line. EDIABAS pauses on the first action and resumes when you leave this page.
     {/if}
   </p>
   {#if cable.lentTo === tool}
-    <span class="rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-medium text-accent">in use</span>
+    <span class="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary-hi">in use</span>
   {/if}
 </div>

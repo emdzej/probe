@@ -171,15 +171,15 @@
     role="dialog"
     aria-modal="true"
   >
-    <div class="flex h-[70vh] w-full max-w-4xl flex-col rounded-2xl border border-divider bg-surface shadow-lift">
-      <header class="flex items-center justify-between border-b border-divider px-5 py-3.5">
+    <div class="flex h-[70vh] w-full max-w-4xl flex-col rounded-2xl border border-line bg-surface shadow-lift">
+      <header class="flex items-center justify-between border-b border-line px-5 py-3.5">
         <div>
           <h2 class="text-sm font-bold uppercase tracking-wider text-muted">Select script</h2>
           <p class="mt-1 text-xs text-faint">{dialog.scriptSelectFile ?? "—"}</p>
         </div>
         <button
           type="button"
-          class="text-faint hover:text-foreground"
+          class="text-faint hover:text-ink"
           onclick={cancel}
           aria-label="Cancel"
         >
@@ -196,13 +196,13 @@
       {:else}
         <div class="flex flex-1 overflow-hidden">
           <!-- Tree pane: categories / subcategories. -->
-          <nav class="w-1/3 overflow-auto border-r border-divider bg-elevated/50">
+          <nav class="w-1/3 overflow-auto border-r border-line bg-sunk/50">
             {#each flatTree as { node, depth } (node.section)}
               <button
                 type="button"
-                class="block w-full truncate px-3 py-1.5 text-left text-sm hover:bg-elevated"
-                class:bg-elevated={activeNode?.section === node.section}
-                class:text-accent={activeNode?.section === node.section}
+                class="block w-full truncate px-3 py-1.5 text-left text-sm hover:bg-sunk"
+                class:bg-sunk={activeNode?.section === node.section}
+                class:text-primary-hi={activeNode?.section === node.section}
                 class:text-muted={activeNode?.section !== node.section}
                 style="padding-left: {0.75 + depth * 1}rem"
                 onclick={() => {
@@ -224,14 +224,14 @@
                 {#each activeNode.entries as entry, i (i)}
                   {#if entry.ipo === ""}
                     <!-- ENTRY=,, → visual separator -->
-                    <div class="my-1 h-px bg-elevated"></div>
+                    <div class="my-1 h-px bg-sunk"></div>
                   {:else}
                     <button
                       type="button"
-                      class="flex w-full items-baseline gap-3 px-4 py-1.5 text-left text-sm hover:bg-elevated"
-                      class:bg-elevated={selectedEntry === entry}
-                      class:text-accent={selectedEntry === entry}
-                      class:text-foreground={selectedEntry !== entry}
+                      class="flex w-full items-baseline gap-3 px-4 py-1.5 text-left text-sm hover:bg-sunk"
+                      class:bg-sunk={selectedEntry === entry}
+                      class:text-primary-hi={selectedEntry === entry}
+                      class:text-ink={selectedEntry !== entry}
                       onclick={() => (selectedEntry = entry)}
                       ondblclick={() => {
                         selectedEntry = entry;
@@ -253,17 +253,17 @@
         </div>
       {/if}
 
-      <footer class="flex justify-end gap-2 border-t border-divider bg-elevated/40 px-5 py-3">
+      <footer class="flex justify-end gap-2 border-t border-line bg-sunk/40 px-5 py-3">
         <button
           type="button"
-          class="rounded-lg px-3 py-1.5 text-sm text-muted hover:bg-elevated hover:text-foreground"
+          class="rounded-lg px-3 py-1.5 text-sm text-muted hover:bg-sunk hover:text-ink"
           onclick={cancel}
         >
           Cancel
         </button>
         <button
           type="button"
-          class="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-accent-muted disabled:opacity-50"
+          class="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white shadow-xs hover:bg-primary-hi disabled:opacity-50"
           disabled={!selectedEntry || !selectedEntry.ipo}
           onclick={confirm}
         >

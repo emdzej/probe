@@ -26,8 +26,8 @@
 </script>
 
 <button
-  class="rounded border border-divider bg-surface px-2 py-0.5 text-xs transition hover:border-accent hover:bg-elevated"
-  class:text-accent={app.dirty}
+  class="rounded-sm border border-line bg-surface px-2 py-0.5 text-xs transition hover:border-primary-hi hover:bg-sunk"
+  class:text-primary-hi={app.dirty}
   class:text-muted={!app.dirty}
   onclick={save}
   title={app.dirty ? "Save modified binary" : "Save (no changes)"}

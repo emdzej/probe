@@ -53,7 +53,7 @@
 </script>
 
 <script lang="ts">
-  import { Button } from "@emdzej/bimmerz-ui";
+  import { Button } from "@emdzej/forma-svelte";
   import type { Snippet } from "svelte";
 
   interface Props extends WriteTargetListProps {
@@ -85,7 +85,7 @@
   const noneSelected = $derived(selected.size === 0);
 </script>
 
-<div class="rounded-xl border border-divider bg-base p-2">
+<div class="rounded-xl border border-line bg-page p-2">
   {#if header}
     {@render header()}
   {:else}
@@ -155,7 +155,7 @@
               <span class="inline-flex h-4 w-4 items-center justify-center text-faint">·</span>
             {/if}
             <span class="min-w-0">
-              <span class="font-semibold text-foreground">{row.sgName}</span>
+              <span class="font-semibold text-ink">{row.sgName}</span>
               <span class="ml-2 font-mono text-faint">{row.sgbd}</span>
               {#if status?.kind === "ok"}
                 <span class="ml-2 text-faint">({status.durationMs} ms)</span>
@@ -168,7 +168,7 @@
           </label>
           {#if status?.kind === "error"}
             <Button size="sm"
-             
+ 
               onclick={() => onRetry(row)}
               disabled={writing}
               title={status.message}

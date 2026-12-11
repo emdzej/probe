@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button } from "@emdzej/bimmerz-ui";
+  import { Button } from "@emdzej/forma-svelte";
   import { padFgnrToVin } from "@emdzej/probe-ncs-identity";
   import { tokenizeFa, faToAsw } from "@emdzej/probe-ncs-fa-asw";
   import { selectEcus } from "@emdzej/probe-ncs-ecu-select";
@@ -345,9 +345,9 @@
 
 </script>
 
-<section class="rounded-xl border border-divider bg-surface px-4 py-3.5 shadow-card">
+<section class="rounded-xl border border-line bg-surface px-4 py-3.5 shadow-card">
   <div class="mb-2 flex items-baseline justify-between gap-2">
-    <h3 class="text-sm font-semibold text-foreground">Vehicle identity</h3>
+    <h3 class="text-sm font-semibold text-ink">Vehicle identity</h3>
     {#if app.identity}
       <div class="flex items-center gap-3">
         {#if app.identity.fa || app.identity.zcs}
@@ -400,7 +400,7 @@
     <div class="space-y-1 text-xs">
       <div class="flex gap-2">
         <span class="w-12 font-mono text-faint">VIN</span>
-        <span class="font-mono text-foreground">
+        <span class="font-mono text-ink">
           {#if id.vin}
             {@const vin = id.vin}
             {@const prefix = vin.length > 7 ? vin.slice(0, -7) : ""}
@@ -426,7 +426,7 @@
       {#if id.fa !== undefined || id.faStatus !== undefined}
         <div class="flex gap-2">
           <span class="w-12 font-mono text-faint">FA</span>
-          <span class="break-all font-mono text-foreground">
+          <span class="break-all font-mono text-ink">
             {id.fa ?? "—"}
             {#if !id.fa && id.faStatus}
               <span class="text-faint">({id.faStatus})</span>
@@ -438,13 +438,13 @@
       {#if id.zcs !== undefined || id.zcsStatus !== undefined}
         <div class="flex gap-2">
           <span class="w-12 font-mono text-faint">ZCS</span>
-          <div class="font-mono text-foreground">
+          <div class="font-mono text-ink">
             {#if id.zcs}
-              <div>GM <span class="ml-1 text-foreground">{id.zcs.gm}</span></div>
+              <div>GM <span class="ml-1 text-ink">{id.zcs.gm}</span></div>
               <div class="break-all">
-                SA <span class="ml-1 text-foreground">{id.zcs.sa}</span>
+                SA <span class="ml-1 text-ink">{id.zcs.sa}</span>
               </div>
-              <div>VN <span class="ml-1 text-foreground">{id.zcs.vn}</span></div>
+              <div>VN <span class="ml-1 text-ink">{id.zcs.vn}</span></div>
             {:else}
               — <span class="text-faint">({id.zcsStatus})</span>
             {/if}
@@ -472,7 +472,7 @@
         and any community-provided English description. Resolution
         chain documented on `decodedFa`'s `$derived` above.
       -->
-      <div class="mt-3 rounded-xl border border-divider bg-base p-2 text-xs">
+      <div class="mt-3 rounded-xl border border-line bg-page p-2 text-xs">
         <div class="mb-2 flex items-baseline justify-between gap-2 text-faint">
           <span class="font-semibold uppercase tracking-wider">
             Decoded FA · {decodedFa.length} token{decodedFa.length === 1 ? "" : "s"}
@@ -490,9 +490,9 @@
         {:else}
           <ul class="space-y-1.5">
             {#each decodedFa as t (t.token)}
-              <li class="border-b border-divider/40 pb-1 last:border-b-0 last:pb-0">
+              <li class="border-b border-line/40 pb-1 last:border-b-0 last:pb-0">
                 <div class="flex items-baseline gap-2">
-                  <span class="font-mono text-foreground">{t.token}</span>
+                  <span class="font-mono text-ink">{t.token}</span>
                   {#if t.tokenDescription}
                     <span class="text-muted">— {t.tokenDescription}</span>
                   {/if}
@@ -543,7 +543,7 @@
         are scalar identifiers — already rendered raw above; no
         bit-decoding needed.
       -->
-      <div class="mt-3 rounded-xl border border-divider bg-base p-2 text-xs">
+      <div class="mt-3 rounded-xl border border-line bg-page p-2 text-xs">
         <div class="mb-2 flex items-baseline justify-between gap-2 text-faint">
           <span class="font-semibold uppercase tracking-wider">
             Decoded ZCS · {decodedZcs.length} active code{decodedZcs.length === 1 ? "" : "s"}
@@ -568,9 +568,9 @@
         {:else}
           <ul class="space-y-1.5">
             {#each decodedZcs as t (t.saCode)}
-              <li class="border-b border-divider/40 pb-1 last:border-b-0 last:pb-0">
+              <li class="border-b border-line/40 pb-1 last:border-b-0 last:pb-0">
                 <div class="flex items-baseline gap-2">
-                  <span class="font-mono text-foreground">{t.saCode}</span>
+                  <span class="font-mono text-ink">{t.saCode}</span>
                   {#if t.fsws.length === 0}
                     <span class="text-faint italic">— no FSWs mapped</span>
                   {/if}
@@ -622,12 +622,12 @@
             (activeSgName === faRow?.sgName || activeSgName === zcsRow?.sgName)}
           <li class="flex items-baseline justify-between gap-2 text-sm">
             <span>
-              <span class="font-semibold text-foreground">{label}</span>
+              <span class="font-semibold text-ink">{label}</span>
               <span class="ml-2 font-mono text-xs text-faint">{g.sgbd}</span>
             </span>
             <span class="flex gap-1.5">
               <Button size="sm"
-               
+ 
                 onclick={() => faRow && onReadFaFromSg(faRow)}
                 disabled={reading || faRow === null || !faRow.cabd}
                 title={faRow
@@ -637,7 +637,7 @@
                 {activeOnThisGroup && activeSgName === faRow?.sgName ? "Reading…" : "Read FA"}
               </Button>
               <Button size="sm"
-               
+ 
                 onclick={() => zcsRow && onReadZcsFromSg(zcsRow)}
                 disabled={reading || zcsRow === null || !zcsRow.cabd}
                 title={zcsRow

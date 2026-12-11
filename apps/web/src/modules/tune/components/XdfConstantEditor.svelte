@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Button, field } from "@emdzej/bimmerz-ui";
+  import { Button } from "@emdzej/forma-svelte";
+  import { field } from "../../../shared/field";
   import type { XdfConstant, XdfDefinition } from "@emdzej/probe-tune-xdf-parser";
   import {
     resolveEmbedded,
@@ -146,7 +147,7 @@
       <span class="font-hex">0x{hex(spec.address, 6)}</span>
       <span class="ml-2">{spec.sizeBits}-bit {spec.signed ? "signed" : "unsigned"} {spec.float ? "float" : "int"} {spec.lsbfirst ? "LE" : "BE"}</span>
     </p>
-    <p class="font-hex text-foreground">MATH: <span class="text-muted">{item.mathEquation}</span></p>
+    <p class="font-hex text-ink">MATH: <span class="text-muted">{item.mathEquation}</span></p>
     {#if !fromEng && toEng}
       <p class="text-amber-400">Non-linear conversion — write-back disabled (use Raw entry).</p>
     {/if}
@@ -154,7 +155,7 @@
 
   {#if modified}
     <div
-      class="inline-flex items-center gap-1.5 rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-300"
+      class="inline-flex items-center gap-1.5 rounded-sm border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-300"
       title="Bytes at this address differ from the file as loaded"
     >
       <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>
@@ -163,9 +164,9 @@
   {/if}
 
   <div class="grid grid-cols-2 gap-3">
-    <div class="space-y-1 rounded border p-2 {modified ? 'border-amber-500 bg-amber-500/5' : 'border-divider bg-elevated'}">
+    <div class="space-y-1 rounded-sm border p-2 {modified ? 'border-amber-500 bg-amber-500/5' : 'border-line bg-sunk'}">
       <span class="text-xs text-faint">Engineering</span>
-      <div class="font-hex text-lg text-foreground">
+      <div class="font-hex text-lg text-ink">
         {engValue !== null ? formatEng(engValue) : "—"}
         {#if item.units}<span class="ml-1 text-xs text-muted">{item.units}</span>{/if}
       </div>
@@ -175,9 +176,9 @@
         </div>
       {/if}
     </div>
-    <div class="space-y-1 rounded border border-divider bg-elevated p-2">
+    <div class="space-y-1 rounded-sm border border-line bg-sunk p-2">
       <span class="text-xs text-faint">Raw</span>
-      <div class="font-hex text-lg text-foreground">
+      <div class="font-hex text-lg text-ink">
         {rawValue !== null ? rawValue : "—"}
         {#if rawValue !== null}
           <span class="ml-1 text-xs text-muted">0x{hex(rawValue, hexWidth)}</span>
@@ -189,19 +190,19 @@
   {#if canShowHex}
     <div class="flex items-center gap-2 text-xs text-faint">
       <span>Edit as</span>
-      <div class="flex items-center gap-1 rounded border border-divider bg-elevated p-0.5 font-hex">
+      <div class="flex items-center gap-1 rounded-sm border border-line bg-sunk p-0.5 font-hex">
         <button
           type="button"
-          class="rounded px-2 py-0.5 transition"
-          class:bg-accent={displayMode === "dec"}
+          class="rounded-sm px-2 py-0.5 transition"
+          class:bg-primary={displayMode === "dec"}
           class:text-black={displayMode === "dec"}
           class:text-muted={displayMode !== "dec"}
           onclick={() => (displayMode = "dec")}
         >dec</button>
         <button
           type="button"
-          class="rounded px-2 py-0.5 transition"
-          class:bg-accent={displayMode === "hex"}
+          class="rounded-sm px-2 py-0.5 transition"
+          class:bg-primary={displayMode === "hex"}
           class:text-black={displayMode === "hex"}
           class:text-muted={displayMode !== "hex"}
           onclick={() => (displayMode = "hex")}
@@ -214,12 +215,12 @@
   {/if}
 
   {#if !editing}
-    <Button variant="primary"
+    <Button kind="primary"
       type="button"
-     
+ 
       onclick={startEdit}
       disabled={!app.binary}
-    >Edit</Button>
+      >Edit</Button>
   {:else}
     <form onsubmit={commit} class="space-y-2">
       <label class="flex flex-col gap-1 text-xs text-faint">
@@ -240,13 +241,13 @@
         <p class="text-xs text-red-500">{error}</p>
       {/if}
       <div class="flex gap-2">
-        <Button variant="primary"
+        <Button kind="primary"
           type="submit"
-         
-        >Write</Button>
+ 
+          >Write</Button>
         <button
           type="button"
-          class="rounded px-3 py-1.5 text-sm text-muted transition hover:text-foreground"
+          class="rounded-sm px-3 py-1.5 text-sm text-muted transition hover:text-ink"
           onclick={cancel}
         >Cancel</button>
       </div>

@@ -37,7 +37,7 @@
   <div class="flex flex-col items-center px-6 pb-2 pt-5">
     <input
       type="search"
-      class="w-full max-w-2xl rounded-xl border border-divider bg-surface py-3 pr-4 text-[15px] text-foreground shadow-card placeholder:text-faint focus:border-accent/60 focus:outline-none focus:ring-4 focus:ring-accent/10"
+      class="w-full max-w-2xl rounded-xl border border-line bg-surface py-3 pr-4 text-[15px] text-ink shadow-card placeholder:text-faint focus:border-primary-hi/60 focus:outline-hidden focus:ring-4 focus:ring-primary-hi/10"
       placeholder="Search chassis (e.g. E46)"
       bind:value={phrase}
       aria-label="Search chassis"
@@ -54,12 +54,12 @@
           <li class="group relative">
             <button
               class="relative flex min-h-[84px] w-full flex-col items-start gap-1.5 overflow-hidden rounded-xl border bg-surface p-4 pr-9 text-left shadow-card transition hover:-translate-y-px hover:shadow-lift {fav
-                ? 'border-accent/50 ring-1 ring-accent/20'
-                : 'border-divider hover:border-accent/40'}"
+                ? 'border-primary-hi/50 ring-1 ring-primary-hi/20'
+                : 'border-line hover:border-primary-hi/40'}"
               onclick={() => openChassis(code)}
             >
               <TileWatermark src={watermarkFor(code)} />
-              <span class="relative text-[15px] font-semibold tracking-tight text-foreground">{code}</span>
+              <span class="relative text-[15px] font-semibold tracking-tight text-ink">{code}</span>
             </button>
             <FavouriteStar on={fav} name={code} toggle={() => favourites.toggle(code)} />
           </li>

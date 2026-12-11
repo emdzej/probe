@@ -36,7 +36,7 @@
   </div>
   {#if modified}
     <div
-      class="inline-flex items-center gap-1.5 rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-300"
+      class="inline-flex items-center gap-1.5 rounded-sm border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-300"
       title="Byte at this address differs from the file as loaded"
     >
       <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>
@@ -45,22 +45,22 @@
   {/if}
   <button
     type="button"
-    class="flex items-center gap-3 rounded border p-3 transition hover:border-accent disabled:opacity-50 {modified ? 'border-amber-500 bg-amber-500/5' : 'border-divider bg-elevated'}"
+    class="flex items-center gap-3 rounded-sm border p-3 transition hover:border-primary-hi disabled:opacity-50 {modified ? 'border-amber-500 bg-amber-500/5' : 'border-line bg-sunk'}"
     onclick={toggle}
     disabled={!app.binary || value === null}
   >
     <span
-      class="inline-flex h-4 w-4 items-center justify-center rounded-sm border"
-      class:border-accent={value}
-      class:bg-accent={value}
-      class:border-divider={!value}
-      class:bg-base={!value}
+      class="inline-flex h-4 w-4 items-center justify-center rounded-xs border"
+      class:border-primary-hi={value}
+      class:bg-primary={value}
+      class:border-line={!value}
+      class:bg-page={!value}
     >
       {#if value}
         <span class="text-xs font-bold text-black">✓</span>
       {/if}
     </span>
-    <span class="text-sm text-foreground">
+    <span class="text-sm text-ink">
       {value === null ? "—" : value ? "Enabled" : "Disabled"}
     </span>
   </button>

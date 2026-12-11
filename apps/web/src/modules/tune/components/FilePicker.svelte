@@ -1,6 +1,6 @@
 <script lang="ts">
   import { loadBinary, app } from "../lib/state.svelte";
-  import { FileDrop } from "@emdzej/bimmerz-ui";
+  import { FileDrop } from "@emdzej/forma-svelte";
 
   let error = $state<string | null>(null);
 
@@ -16,7 +16,7 @@
 
 <div class="mx-auto flex h-full max-w-2xl flex-col justify-center px-8 py-10">
   <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Tune</p>
-  <h1 class="mt-1 text-2xl font-semibold tracking-tight text-foreground">Load ECU firmware</h1>
+  <h1 class="mt-1 text-2xl font-semibold tracking-tight text-ink">Load ECU firmware</h1>
   <p class="mt-1.5 text-[13px] text-muted">Everything stays in your browser: no upload, no server.</p>
   <div class="mt-6">
     <FileDrop large label="Drop a firmware image" hint="any binary" name={app.filename} onfile={(f) => void ingest(f)} />

@@ -12,7 +12,8 @@
    * and a hidden `<input type="file">` for picking patches to read.
    * Keeps the build cross-browser without permission prompts.
    */
-  import { Button, field, Dialog, Notice } from "@emdzej/bimmerz-ui";
+  import { Button, Dialog, Notice } from "@emdzej/forma-svelte";
+  import { field } from "../../../shared/field";
   import { app } from "../lib/state.svelte";
   import {
     closePatchDialog,
@@ -297,7 +298,7 @@
 </script>
 
 {#if patchDialog.open}
-  <Dialog open title={headerTitle} description={headerSubtitle} size="lg" bodyClass="p-0 text-sm" onclose={close}>
+  <Dialog open title={headerTitle} description={headerSubtitle} size="lg" bodyClass="flush text-sm" onclose={close}>
 
       <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 text-sm">
         {#if patchDialog.mode === "save" || patchDialog.mode === "append"}
@@ -351,7 +352,7 @@
           {/if}
 
           {#if patchDialog.mode === "append"}
-            <div class="rounded-lg border border-divider bg-base p-2 text-xs">
+            <div class="rounded-lg border border-line bg-page p-2 text-xs">
               <p class="mb-1 font-semibold text-muted">Existing patch</p>
               <p class="text-faint">
                 <span class="font-mono">{patchDialog.loadedFilename}</span> ·
@@ -395,7 +396,7 @@
             </label>
           {/if}
 
-          <fieldset class="flex flex-col gap-1.5 rounded-lg border border-divider bg-base p-2">
+          <fieldset class="flex flex-col gap-1.5 rounded-lg border border-line bg-page p-2">
             <legend class="px-1 text-xs font-semibold uppercase tracking-wider text-faint">
               Compatibility checks
             </legend>
@@ -422,7 +423,7 @@
         {/if}
 
         {#if patchDialog.mode === "apply" && applyOutcome}
-          <div class="rounded-lg border border-divider bg-base p-2 text-xs">
+          <div class="rounded-lg border border-line bg-page p-2 text-xs">
             <p class="mb-1 font-semibold text-muted">
               {patchDialog.loadedPatch?.title}
             </p>
@@ -443,13 +444,13 @@
           </div>
 
           {#if matchingBlocks.length === 0}
-            <Notice tone="error">
+            <Notice tone="danger">
               This patch has no entries for <span class="font-mono">{moduleName}</span>.
               Modules covered: {patchDialog.loadedPatch?.modules.map((m) => m.module).join(", ") || "(none)"}.
               Load the right module and re-apply, or pick a different patch.
             </Notice>
           {:else}
-            <div class="rounded-lg border border-divider bg-base p-2 text-xs">
+            <div class="rounded-lg border border-line bg-page p-2 text-xs">
               <p class="mb-1 font-semibold text-muted">
                 Will stage {Object.keys(applyOutcome.targets).length} edit{Object.keys(applyOutcome.targets).length === 1 ? "" : "s"}
               </p>
@@ -458,7 +459,7 @@
               {/if}
               <ul class="space-y-0.5 font-mono">
                 {#each Object.entries(matchingBlocks[0]?.edits ?? {}) as [fsw, psw] (fsw)}
-                  <li class="text-foreground">
+                  <li class="text-ink">
                     <span class="text-muted">{fsw}</span>
                     <span class="text-faint"> → </span>
                     <span>{psw}</span>
@@ -469,7 +470,7 @@
           {/if}
 
           {#if applyOutcome.warnings.length > 0}
-            <Notice tone="warning">
+            <Notice tone="warn">
               <p class="mb-1 font-semibold">Warnings</p>
               <ul class="list-inside list-disc space-y-0.5">
                 {#each applyOutcome.warnings as w (w)}
@@ -480,7 +481,7 @@
           {/if}
 
           {#if applyOutcome.requireCurrentMismatches.length > 0}
-            <Notice tone="error">
+            <Notice tone="danger">
               <p class="mb-1 font-semibold">require_current mismatches</p>
               <ul class="list-inside list-disc space-y-0.5">
                 {#each applyOutcome.requireCurrentMismatches as m (m)}
@@ -491,7 +492,7 @@
           {/if}
 
           {#if editCount > 0}
-            <Notice tone="warning">
+            <Notice tone="warn">
               You already have {editCount} staged edit{editCount === 1 ? "" : "s"} —
               the patch will overlay them by FSW id.
             </Notice>
@@ -499,7 +500,7 @@
         {/if}
 
         {#if error}
-          <Notice tone="error">
+          <Notice tone="danger">
             {error}
           </Notice>
         {/if}
@@ -507,33 +508,33 @@
     {#snippet footer()}
       <div class="w-full flex items-center justify-end gap-2">
         <Button size="sm"
-         
+ 
           onclick={close}
-        >
+          >
           Cancel
         </Button>
         {#if patchDialog.mode === "save"}
-          <Button variant="primary"
-           
+          <Button kind="primary"
+ 
             onclick={onSave}
             disabled={editCount === 0 || !title.trim()}
-          >
+            >
             Download patch
           </Button>
         {:else if patchDialog.mode === "append"}
-          <Button variant="primary"
-           
+          <Button kind="primary"
+ 
             onclick={onAppend}
             disabled={editCount === 0 || !patchDialog.loadedPatch}
-          >
+            >
             Download merged patch
           </Button>
         {:else}
-          <Button variant="primary"
-           
+          <Button kind="primary"
+ 
             onclick={onApply}
             disabled={!applyOutcome || Object.keys(applyOutcome.targets).length === 0}
-          >
+            >
             Stage edits
           </Button>
         {/if}

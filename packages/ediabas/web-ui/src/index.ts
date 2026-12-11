@@ -5,10 +5,10 @@
  * these — pre-compiling locks the output to a specific Svelte version
  * and breaks tree-shaking + HMR.
  *
- * Theming: components use Tailwind tokens (`bg-surface`, `text-muted`,
- * `border-divider`, …) from the `@emdzej/bimmerz-theme` preset. The
- * consumer must apply that preset; otherwise the classes resolve to
- * nothing and the components render unstyled.
+ * Theming: components use forma's Tailwind CSS 4 tokens (`bg-surface`,
+ * `text-muted`, `border-line`, …) from `@emdzej/forma-css/css/tailwind.css`.
+ * The consumer must import it and `@source` this package; otherwise the
+ * classes resolve to nothing and the components render unstyled.
  */
 
 export { default as ConnectButton } from "./ConnectButton.svelte";

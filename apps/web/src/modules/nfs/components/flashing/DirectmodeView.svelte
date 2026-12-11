@@ -6,7 +6,7 @@
   import RunStatus from "./RunStatus.svelte";
   import ChecksumCheck from "./ChecksumCheck.svelte";
   import { correctChecksumsForWrite } from "../../lib/ms4x-checksum-step";
-  import { FileDrop, Segmented, Notice } from "@emdzej/bimmerz-ui";
+  import { FileDrop, Segmented, Notice } from "@emdzej/forma-svelte";
     import { BTN, BTN_DANGER, OPTS, SELECT } from "./styles";
   import {
     dm,
@@ -17,7 +17,7 @@
     isWebSerialSupported,
   } from "../../lib/directmode-session.svelte";
   import { ALL_VARIANTS, getProfile, type EcuVariant, type FlashMode } from "@emdzej/probe-nfs-directmode";
-  import { Button } from "@emdzej/bimmerz-ui";
+  import { Button } from "@emdzej/forma-svelte";
   import { handoffFile, openInTune, takeForFlash } from "../../../../shared/image-handoff.svelte";
 
   const supported = isWebSerialSupported();
@@ -122,20 +122,20 @@
   {/snippet}
 
   {#if !supported}
-    <Notice tone="error">
+    <Notice tone="danger">
       Web Serial is not available in this browser. Use Chrome, Edge or Opera over HTTPS or localhost.
     </Notice>
   {:else}
     <LineStatus tool="Direct DS2" />
     {#if readOnly}
-      <Notice tone="warning">
+      <Notice tone="warn">
         <span class="font-medium">{variant} is read-only:</span> a full 256 KB dump at 9600 baud (about 6 min). Writing is off because
         there is no verified erase/program sequence for this ECU.
       </Notice>
     {/if}
     <RunStatus progress={dm.progress} error={dm.lastError} busy={dm.busy} />
 
-    <div class="divide-y divide-divider rounded-xl border border-divider bg-surface shadow-card">
+    <div class="divide-y divide-line rounded-xl border border-line bg-surface shadow-card">
       <Step n={1} title="Identify" description="IDENT and ECU type detection.">
         {#snippet action()}
           <button class={BTN} disabled={!connected || dm.busy} onclick={handleProbe}>Probe ECU</button>
@@ -145,9 +145,9 @@
             {@const id = dm.probeResult.ident}
             <dl class="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {#each [["Variant", dm.probeResult.variant], ["HW", id.hwNumber], ["SW", id.swNumber], ["BMW #", id.bmwNumber], ["SW date", id.swDate]] as [k, v] (k)}
-                <div class="rounded-lg bg-elevated/60 px-3 py-2">
+                <div class="rounded-lg bg-sunk/60 px-3 py-2">
                   <dt class="text-[10px] font-semibold uppercase tracking-wider text-faint">{k}</dt>
-                  <dd class="mt-0.5 truncate font-mono text-[13px] text-foreground">{v || "—"}</dd>
+                  <dd class="mt-0.5 truncate font-mono text-[13px] text-ink">{v || "—"}</dd>
                 </div>
               {/each}
             </dl>
@@ -158,7 +158,7 @@
       <Step n={2} title="Read" description="Dump the flash to a .bin file.">
         {#snippet options()}
           <div class={OPTS}>
-            <Segmented label="Read range" bind:value={readMode} options={modes} />
+            <Segmented label="Read range" bind:value={readMode} items={modes} />
             <label class="flex items-center gap-2">
               Baud
               <select bind:value={readBaud} disabled={fixedBaud} class={SELECT}>
@@ -166,7 +166,7 @@
               </select>
             </label>
             <label class="flex items-center gap-1.5" title="Swap bytes in every 16-bit word (the layout some BMS46 tools expect)">
-              <input type="checkbox" bind:checked={swapBytes} class="accent-accent" />
+              <input type="checkbox" bind:checked={swapBytes} class="accent-primary" />
               Swap bytes
             </label>
           </div>
@@ -178,7 +178,7 @@
           {#if lastRead}
             <div class="flex flex-wrap items-center gap-3">
               <p class="text-[12px] text-muted">
-                Saved <span class="font-hex text-foreground">{lastRead.name}</span> ({lastRead.bytes.length.toLocaleString()} bytes)
+                Saved <span class="font-hex text-ink">{lastRead.name}</span> ({lastRead.bytes.length.toLocaleString()} bytes)
               </p>
               <Button size="sm" onclick={() => lastRead && openInTune({ ...lastRead, origin: "Direct DS2 read" })}>Open in Tune</Button>
             </div>
@@ -203,7 +203,7 @@
             <p class="text-[12px] text-muted">From Tune. Pick the write range and baud, then write.</p>
           {/if}
           <div class={OPTS}>
-            <Segmented label="Write range" bind:value={writeMode} options={modes} disabled={readOnly} />
+            <Segmented label="Write range" bind:value={writeMode} items={modes} disabled={readOnly} />
             <label class="flex items-center gap-2">
               Baud
               <select bind:value={writeBaud} disabled={readOnly} class={SELECT}>
@@ -211,7 +211,7 @@
               </select>
             </label>
             <label class="flex items-center gap-1.5">
-              <input type="checkbox" bind:checked={skipVerify} disabled={readOnly} class="accent-accent" />
+              <input type="checkbox" bind:checked={skipVerify} disabled={readOnly} class="accent-primary" />
               Skip verify
             </label>
           </div>

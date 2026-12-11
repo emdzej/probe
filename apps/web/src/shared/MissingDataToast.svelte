@@ -23,10 +23,10 @@
 {#if missing.length && closed !== key}
   <div
     role="alert"
-    class="pointer-events-auto fixed bottom-4 right-4 z-40 max-w-sm rounded border border-red-300 bg-red-50 py-3 pl-4 pr-9 text-sm text-red-900 shadow-lg dark:border-red-600/50 dark:bg-red-950/90 dark:text-red-100"
+    class="pointer-events-auto fixed bottom-4 right-4 z-40 max-w-sm rounded-sm border border-red-300 bg-red-50 py-3 pl-4 pr-9 text-sm text-red-900 shadow-lg dark:border-red-600/50 dark:bg-red-950/90 dark:text-red-100"
   >
     <button
-      class="absolute right-2 top-2 rounded px-1.5 leading-none opacity-60 hover:bg-red-100 hover:opacity-100 dark:hover:bg-red-900"
+      class="absolute right-2 top-2 rounded-sm px-1.5 leading-none opacity-60 hover:bg-red-100 hover:opacity-100 dark:hover:bg-red-900"
       aria-label="Close"
       title="Close"
       onclick={() => (closed = key)}>×</button

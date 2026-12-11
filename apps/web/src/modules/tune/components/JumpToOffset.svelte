@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fieldSm } from "@emdzej/bimmerz-ui";
+  import { fieldSm } from "../../../shared/field";
   import { app, setCursor } from "../lib/state.svelte";
   import { parseOffsetInput } from "../lib/format";
 
@@ -33,7 +33,7 @@
   />
   <button
     type="submit"
-    class="rounded bg-elevated px-2 py-1 text-xs text-foreground transition hover:bg-accent hover:text-black"
+    class="rounded-sm bg-sunk px-2 py-1 text-xs text-ink transition hover:bg-primary hover:text-black"
   >
     Jump
   </button>

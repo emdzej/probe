@@ -57,19 +57,19 @@
       onclick={close}
     ></button>
     <div
-      class="relative flex max-h-[80vh] w-full max-w-3xl flex-col rounded-2xl border border-divider bg-surface shadow-lift"
+      class="relative flex max-h-[80vh] w-full max-w-3xl flex-col rounded-2xl border border-line bg-surface shadow-lift"
       role="dialog"
       aria-modal="true"
       tabindex="-1"
     >
-      <header class="flex items-center justify-between border-b border-divider px-5 py-3.5">
-        <h2 class="text-sm font-semibold text-foreground">
+      <header class="flex items-center justify-between border-b border-line px-5 py-3.5">
+        <h2 class="text-sm font-semibold text-ink">
           {viewer.title || viewer.fileName}
         </h2>
         <div class="flex items-center gap-1">
           <button
             type="button"
-            class="rounded px-2 py-1 text-xs text-muted hover:bg-elevated hover:text-foreground"
+            class="rounded-sm px-2 py-1 text-xs text-muted hover:bg-sunk hover:text-ink"
             title="Copy contents to clipboard"
             onclick={copy}
           >
@@ -77,14 +77,14 @@
           </button>
           <button
             type="button"
-            class="rounded px-2 py-1 text-xs text-muted hover:bg-elevated hover:text-foreground"
+            class="rounded-sm px-2 py-1 text-xs text-muted hover:bg-sunk hover:text-ink"
             onclick={close}
           >
             Close
           </button>
         </div>
       </header>
-      <pre class="flex-1 overflow-auto whitespace-pre-wrap break-words p-4 font-mono text-xs text-foreground">{viewer.content}</pre>
+      <pre class="flex-1 overflow-auto whitespace-pre-wrap break-words p-4 font-mono text-xs text-ink">{viewer.content}</pre>
     </div>
   </div>
 {/if}

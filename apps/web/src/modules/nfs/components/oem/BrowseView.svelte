@@ -8,7 +8,7 @@
    * All lookups run against the parsed SP-Daten snapshot in
    * `app.spDaten` — no wire access.
    */
-  import { Notice } from "@emdzej/bimmerz-ui";
+  import { Notice } from "@emdzej/forma-svelte";
   import { app, type SpDatenDrop } from "../../lib/state.svelte";
   import { loadSpDatenIntoState } from "../../lib/sp-daten-loader";
 
@@ -70,13 +70,13 @@
       <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">
         SP-Daten{#if drops.length >= 1}&nbsp;· <span class="font-mono normal-case tracking-normal">{drops.find((d) => d.dir === app.install?.spDaten)?.path ?? drops[0]!.path}</span>{/if}
       </p>
-      <h2 class="mt-1 text-2xl font-semibold tracking-tight text-foreground">Modules</h2>
+      <h2 class="mt-1 text-2xl font-semibold tracking-tight text-ink">Modules</h2>
     </div>
     {#if drops.length > 1}
       <label class="flex items-center gap-2 text-[13px] text-muted">
         Drop
         <select
-          class="rounded-lg border border-divider bg-surface px-2.5 py-1.5 text-[13px] text-foreground shadow-card"
+          class="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[13px] text-ink shadow-card"
           value={drops.find((d) => d.dir === app.install?.spDaten)?.path}
           onchange={(e) => {
             const d = drops.find((x) => x.path === e.currentTarget.value);
@@ -90,7 +90,7 @@
   </div>
 
   {#if !app.install?.spDaten}
-    <Notice tone="warning" class="mt-4">
+    <Notice tone="warn" class="mt-4">
       No SP-Daten found in the data folder. Put a chassis drop (a folder with
       <code class="font-mono">data/gdaten/HWNR.DA2</code>, <code class="font-mono">kmmData/</code> and
       <code class="font-mono">sgdat/</code>, e.g. <code class="font-mono">E46_v74/</code>) at the top level of the data
@@ -115,7 +115,7 @@
     {/if}
   {:else}
     {#if app.spDaten.parseErrors.length > 0}
-      <details class="mt-3 rounded border border-amber-300 bg-amber-50/60 px-3 py-2 text-xs dark:border-amber-600/40 dark:bg-amber-950/20">
+      <details class="mt-3 rounded-sm border border-amber-300 bg-amber-50/60 px-3 py-2 text-xs dark:border-amber-600/40 dark:bg-amber-950/20">
         <summary class="cursor-pointer text-amber-800 dark:text-amber-300">
           {app.spDaten.parseErrors.length} parse error{app.spDaten.parseErrors.length === 1 ? "" : "s"}
         </summary>
@@ -131,11 +131,11 @@
     {/if}
 
     <!-- Search, rows and a quiet footnote with the data size, in one card. -->
-    <div class="mt-5 overflow-hidden rounded-xl border border-divider bg-surface shadow-card">
-      <div class="border-b border-divider p-3">
+    <div class="mt-5 overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+      <div class="border-b border-line p-3">
         <input
           type="search"
-          class="w-full rounded-lg bg-elevated py-2 pr-3 text-[13px] text-foreground placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-accent/20"
+          class="w-full rounded-lg bg-sunk py-2 pr-3 text-[13px] text-ink placeholder:text-faint focus:outline-hidden focus:ring-2 focus:ring-primary-hi/20"
           placeholder="Search by HWNR (e.g. 7544721) or SG_TYP (e.g. GD20)"
           bind:value={query}
         />
@@ -161,9 +161,9 @@
           </thead>
           <tbody>
             {#each filtered as row (row.hwnr + "|" + row.sgTyp)}
-              <tr class="group border-t border-divider hover:bg-elevated/60">
-                <td class="px-4 py-2.5 font-mono tabular-nums text-foreground">{row.hwnr}</td>
-                <td class="px-4 py-2.5"><span class="rounded-md bg-elevated px-1.5 py-0.5 font-mono text-[12px] text-foreground">{row.sgTyp}</span></td>
+              <tr class="group border-t border-line hover:bg-sunk/60">
+                <td class="px-4 py-2.5 font-mono tabular-nums text-ink">{row.hwnr}</td>
+                <td class="px-4 py-2.5"><span class="rounded-md bg-sunk px-1.5 py-0.5 font-mono text-[12px] text-ink">{row.sgTyp}</span></td>
                 <td class="px-4 py-2.5 font-mono tabular-nums text-muted">
                   {row.atHwnr === "0000000" ? "—" : row.atHwnr}
                 </td>
@@ -172,7 +172,7 @@
                 </td>
                 <td class="px-4 py-2 text-right">
                   <button
-                    class="rounded-md px-2.5 py-1 text-[12px] font-medium text-accent opacity-60 transition hover:bg-accent/10 group-hover:opacity-100 focus:opacity-100"
+                    class="rounded-md px-2.5 py-1 text-[12px] font-medium text-primary-hi opacity-60 transition hover:bg-primary/10 group-hover:opacity-100 focus:opacity-100"
                     onclick={() => pick(row.hwnr)}
                   >
                     Plan →
@@ -183,7 +183,7 @@
           </tbody>
         </table>
       {/if}
-      <div class="flex flex-wrap justify-between gap-2 border-t border-divider px-4 py-2 text-[11px] text-faint">
+      <div class="flex flex-wrap justify-between gap-2 border-t border-line px-4 py-2 text-[11px] text-faint">
         <span>
           {#if query.trim() === "" && totalRows > filtered.length}
             Showing {filtered.length} of {totalRows.toLocaleString()}, type to filter

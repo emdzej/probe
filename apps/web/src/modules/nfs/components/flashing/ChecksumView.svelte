@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FileDrop } from "@emdzej/bimmerz-ui";
+  import { FileDrop } from "@emdzej/forma-svelte";
   import { app } from "../../lib/state.svelte";
   import {
     detectVariant,
@@ -51,7 +51,7 @@
 
 <div class="mx-auto max-w-3xl px-8 py-7">
   <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Flash · BIN file</p>
-  <h2 class="mt-1 text-2xl font-semibold tracking-tight text-foreground">MS42 / MS43 Checksum</h2>
+  <h2 class="mt-1 text-2xl font-semibold tracking-tight text-ink">MS42 / MS43 Checksum</h2>
   <p class="mt-1.5 text-[13px] leading-relaxed text-muted">
     Verify or recompute CRC-16 and add-32 checksums in a 512 KB firmware BIN.
     No hardware needed.
@@ -69,7 +69,7 @@
   </div>
   {#if app.checksumState.variant}
     <div class="mt-3">
-      <span class="rounded-md bg-elevated px-2 py-0.5 font-mono text-xs font-medium text-foreground">{app.checksumState.variant}</span>
+      <span class="rounded-md bg-sunk px-2 py-0.5 font-mono text-xs font-medium text-ink">{app.checksumState.variant}</span>
     </div>
   {/if}
 
@@ -79,11 +79,11 @@
     <div class="mt-4">
       <div class="mb-2 flex items-center gap-2">
         {#if allPass}
-          <span class="rounded bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800 dark:bg-green-950/40 dark:text-green-300">
+          <span class="rounded-sm bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800 dark:bg-green-950/40 dark:text-green-300">
             ALL PASS
           </span>
         {:else}
-          <span class="rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800 dark:bg-red-950/40 dark:text-red-300">
+          <span class="rounded-sm bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800 dark:bg-red-950/40 dark:text-red-300">
             MISMATCH
           </span>
         {/if}
@@ -94,7 +94,7 @@
 
       <table class="w-full text-xs">
         <thead>
-          <tr class="border-b border-divider text-left text-faint">
+          <tr class="border-b border-line text-left text-faint">
             <th class="px-2 py-1.5 font-medium">Name</th>
             <th class="px-2 py-1.5 font-medium">Kind</th>
             <th class="px-2 py-1.5 font-medium">Regions</th>
@@ -105,8 +105,8 @@
         </thead>
         <tbody>
           {#each supported as ck (ck.name)}
-            <tr class="border-b border-divider/50">
-              <td class="px-2 py-1.5 font-mono text-foreground">{ck.name}</td>
+            <tr class="border-b border-line/50">
+              <td class="px-2 py-1.5 font-mono text-ink">{ck.name}</td>
               <td class="px-2 py-1.5 text-muted">{ck.kind}</td>
               <td class="px-2 py-1.5 font-mono text-muted">
                 {#each ck.ranges as r, i}
@@ -114,10 +114,10 @@
                   {r.start.toString(16).padStart(5, "0")}–{r.end.toString(16).padStart(5, "0")}
                 {/each}
               </td>
-              <td class="px-2 py-1.5 font-mono text-foreground">
+              <td class="px-2 py-1.5 font-mono text-ink">
                 {ck.stored.toString(16).padStart(ck.kind === "crc16" ? 4 : 8, "0")}
               </td>
-              <td class="px-2 py-1.5 font-mono text-foreground">
+              <td class="px-2 py-1.5 font-mono text-ink">
                 {ck.computed.toString(16).padStart(ck.kind === "crc16" ? 4 : 8, "0")}
               </td>
               <td class="px-2 py-1.5">

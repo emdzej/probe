@@ -11,7 +11,7 @@
    * scripts disposes the old runtime and rebuilds against the same
    * transport, so the cable stays open.
    */
-  import { Notice } from "@emdzej/bimmerz-ui";
+  import { Notice } from "@emdzej/forma-svelte";
 
   import { app } from "../lib/state.svelte";
   import { getActiveIEdiabas } from "../lib/connection.svelte";
@@ -290,7 +290,7 @@
   });
 </script>
 
-<main class="flex h-full flex-1 flex-col bg-base">
+<main class="flex h-full flex-1 flex-col bg-page">
   {#if !app.selectedIpo}
     <div class="flex h-full flex-col items-center justify-center text-faint">
       <p class="text-lg">Pick a script from the sidebar.</p>
@@ -303,13 +303,13 @@
            because that's what's familiar from the BMW install
            layout (`SGDAT\MS430.IPO`). -->
       {#if title}
-        <span class="font-semibold text-foreground">{title}</span>
+        <span class="font-semibold text-ink">{title}</span>
         <span class="text-faint">({app.selectedIpo.origin}\{app.selectedIpo.name})</span>
       {:else}
         <!-- Pre-`settitle` (or scripts that don't call it): only
              the path is meaningful, so promote it from "context" to
              "label" while keeping the muted tone. -->
-        <span class="font-semibold text-foreground">{app.selectedIpo.origin}\{app.selectedIpo.name}</span>
+        <span class="font-semibold text-ink">{app.selectedIpo.origin}\{app.selectedIpo.name}</span>
       {/if}
       <!-- Screenshot button — pushed to the far right via `ml-auto`.
            Tries `navigator.clipboard.write` first; on browsers
@@ -322,14 +322,14 @@
         <!-- Back to Script search without waiting for the script's own exit. -->
         <button
           type="button"
-          class="ml-auto rounded-lg border border-divider bg-surface px-2.5 py-1 text-xs text-muted shadow-card transition hover:border-accent/50 hover:text-foreground"
+          class="ml-auto rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-muted shadow-card transition hover:border-primary-hi/50 hover:text-ink"
           onclick={() => (app.selectedIpo = null)}
           title="Stop the script and go back to Script search">← Script search</button
         >
       {/if}
       <button
         type="button"
-        class="{settings.launchMode === 'search' ? '' : 'ml-auto'} flex items-center gap-1.5 rounded-lg border border-divider bg-surface px-2.5 py-1 text-xs text-muted shadow-card transition hover:border-accent/50 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+        class="{settings.launchMode === 'search' ? '' : 'ml-auto'} flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-muted shadow-card transition hover:border-primary-hi/50 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
         disabled={!canvasEl}
         onclick={() => void takeScreenshot()}
         title={snapshotState === "ok"
@@ -350,7 +350,7 @@
     </header>
 
     <!-- One card: the INPA screen, the script's menu title and its F-keys. -->
-    <div class="m-3 mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-divider bg-surface shadow-card">
+    <div class="m-3 mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card">
     <section class="relative min-h-0 flex-1 overflow-hidden">
       {#if loading}
         <div class="flex h-full items-center justify-center">
@@ -358,7 +358,7 @@
         </div>
       {:else if error}
         <div class="flex h-full items-center justify-center">
-          <Notice tone="error" class="max-w-xl">
+          <Notice tone="danger" class="max-w-xl">
             {error}
           </Notice>
         </div>
@@ -418,7 +418,7 @@
            `runtime.ui`, picking up the new provider's empty state and
            then populating from its `setitem` calls. -->
       {#key runtime}
-        <footer class="border-t border-divider">
+        <footer class="border-t border-line">
           <MenuTitleBar ui={runtime.ui} />
           <FKeyBar ui={runtime.ui} />
         </footer>

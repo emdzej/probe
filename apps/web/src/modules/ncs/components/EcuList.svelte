@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button } from "@emdzej/bimmerz-ui";
+  import { Button } from "@emdzej/forma-svelte";
   import type { SgfamRow } from "@emdzej/probe-ncs-text-tables";
   import { getLogger } from "@emdzej/probe-logger";
   import { faToAsw } from "@emdzej/probe-ncs-fa-asw";
@@ -172,9 +172,9 @@
   }
 </script>
 
-<section class="rounded-xl border border-divider bg-surface p-3 shadow-card">
+<section class="rounded-xl border border-line bg-surface p-3 shadow-card">
   <div class="mb-2 flex items-baseline justify-between gap-2">
-    <h3 class="text-sm font-semibold text-foreground">Process ECU</h3>
+    <h3 class="text-sm font-semibold text-ink">Process ECU</h3>
     <span class="text-xs text-faint">
       {#if filterByFa && haveFaFilter}
         {installedUmrsgs.size} in car · {rows.length} in {app.chassis?.code}
@@ -189,7 +189,7 @@
       class="mb-2 flex items-center gap-2 text-xs text-muted"
       title="Filter by AUFTRAGSAUSDRUCK predicates evaluated against the FA-derived ASW (mirrors NCSEXPER's SG selection)"
     >
-      <input type="checkbox" bind:checked={filterByFa} class="accent-accent" />
+      <input type="checkbox" bind:checked={filterByFa} class="accent-primary" />
       <span>
         Only show SGs the FA says are installed
         <span class="text-faint">
@@ -214,17 +214,17 @@
         onfocus={() => (open = true)}
         onblur={onBlur}
         disabled={reading}
-        class="w-full rounded-lg border border-rule bg-base px-3 py-1.5 text-sm text-foreground placeholder:text-faint focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+        class="w-full rounded-lg border border-rule bg-page px-3 py-1.5 text-sm text-ink placeholder:text-faint focus:border-primary-hi focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50"
       />
 
       {#if open && filtered.length > 0}
         <ul
-          class="absolute left-0 right-0 top-full z-10 mt-1 max-h-72 overflow-y-auto rounded-xl border border-divider bg-surface shadow-lift"
+          class="absolute left-0 right-0 top-full z-10 mt-1 max-h-72 overflow-y-auto rounded-xl border border-line bg-surface shadow-lift"
         >
           {#each filtered as row (row.sgName)}
             {@const disabled = !row.sgbd || !row.cabd}
             <li>
-              <Button variant="ghost"
+              <Button kind="quiet"
                 type="button"
                 class="w-full !justify-start"
                 onmousedown={(e) => {
@@ -238,7 +238,7 @@
                     ? `SGFAM row for ${row.sgName} has no CABD`
                     : `Read CODIERINDEX from ${row.sgName} via ${row.sgbd}`}
               >
-                <span class="font-semibold text-foreground">{row.sgName}</span>
+                <span class="font-semibold text-ink">{row.sgName}</span>
                 <span class="font-mono text-xs text-faint">{row.sgbd ?? "—"}</span>
               </Button>
             </li>
@@ -246,7 +246,7 @@
         </ul>
       {:else if open && filtered.length === 0}
         <div
-          class="absolute left-0 right-0 top-full z-10 mt-1 rounded-xl border border-divider bg-surface px-3 py-2 text-xs text-faint shadow-lift"
+          class="absolute left-0 right-0 top-full z-10 mt-1 rounded-xl border border-line bg-surface px-3 py-2 text-xs text-faint shadow-lift"
         >
           No SGs match "{query}".
         </div>
@@ -255,7 +255,7 @@
 
     {#if lastState}
       <p class="mt-2 text-xs">
-        <span class="font-semibold text-foreground">{lastState.row}</span>
+        <span class="font-semibold text-ink">{lastState.row}</span>
         {#if lastState.state.kind === "reading"}
           <span class="ml-2 text-faint">Reading…</span>
         {:else if lastState.state.kind === "done"}

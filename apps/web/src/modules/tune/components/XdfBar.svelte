@@ -28,20 +28,20 @@
 </script>
 
 {#if app.xdf}
-  <div class="flex min-w-0 items-center gap-3 border-t border-divider px-3 py-1.5 text-[13px]">
-    <span class="rounded-md bg-elevated px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-faint">XDF</span>
-    <span class="truncate font-medium text-foreground">{app.xdf.header.deftitle || "XDF"}</span>
+  <div class="flex min-w-0 items-center gap-3 border-t border-line px-3 py-1.5 text-[13px]">
+    <span class="rounded-md bg-sunk px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-faint">XDF</span>
+    <span class="truncate font-medium text-ink">{app.xdf.header.deftitle || "XDF"}</span>
     <span class="hidden truncate font-hex text-xs text-faint lg:inline" title={app.xdfFilename}>{app.xdfFilename}</span>
     <span class="shrink-0 text-xs text-faint">v{app.xdf.header.fileversion} · {app.xdf.items.length} items</span>
     <span class="flex-1"></span>
     <label
-      class="shrink-0 cursor-pointer rounded-lg px-2.5 py-1 text-xs text-muted transition hover:bg-elevated hover:text-foreground"
+      class="shrink-0 cursor-pointer rounded-lg px-2.5 py-1 text-xs text-muted transition hover:bg-sunk hover:text-ink"
     >
       Replace…
       <input type="file" accept=".xdf,.xml" class="hidden" onchange={pickXdf} disabled={importing} />
     </label>
     <button
-      class="shrink-0 rounded-lg px-2.5 py-1 text-xs text-muted transition hover:bg-elevated hover:text-foreground"
+      class="shrink-0 rounded-lg px-2.5 py-1 text-xs text-muted transition hover:bg-sunk hover:text-ink"
       onclick={unload}>Close</button
     >
   </div>
