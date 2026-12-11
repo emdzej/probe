@@ -151,10 +151,6 @@
     box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
     transition: border-color 0.2s, box-shadow 0.2s;
   }
-  :global(.dark) .step {
-    border-color: rgb(255 255 255 / 0.08);
-    background: rgb(12 22 44 / 0.88);
-  }
   .step.current {
     border-color: rgb(2 132 199 / 0.45);
     box-shadow: 0 0 0 4px rgb(2 132 199 / 0.08), 0 12px 32px -18px rgb(15 23 42 / 0.35);
@@ -169,9 +165,6 @@
     font-size: 12px;
     line-height: 1.5;
     color: rgb(100 116 139);
-  }
-  :global(.dark) .step-text {
-    color: rgb(148 163 184);
   }
   .step-foot {
     margin-top: auto;
@@ -223,11 +216,6 @@
     opacity: 0.5;
     cursor: not-allowed;
   }
-  :global(.dark) .btn:not(.primary) {
-    border-color: rgb(255 255 255 / 0.14);
-    background: rgb(255 255 255 / 0.04);
-    color: rgb(226 232 240);
-  }
   .link {
     font-size: 12px;
     color: rgb(100 116 139);
@@ -250,8 +238,39 @@
     border-color: rgb(2 132 199 / 0.55);
     transform: translateY(-1px);
   }
-  :global(.dark) .module {
+  /* Dark: chosen (forma's data-theme on <html>), or as the system says when nothing is chosen. */
+  :global(:root[data-theme="dark"]) .step {
+    border-color: rgb(255 255 255 / 0.08);
+    background: rgb(12 22 44 / 0.88);
+  }
+  :global(:root[data-theme="dark"]) .step-text {
+    color: rgb(148 163 184);
+  }
+  :global(:root[data-theme="dark"]) .btn:not(.primary) {
+    border-color: rgb(255 255 255 / 0.14);
+    background: rgb(255 255 255 / 0.04);
+    color: rgb(226 232 240);
+  }
+  :global(:root[data-theme="dark"]) .module {
     border-color: rgb(255 255 255 / 0.08);
     background: rgb(255 255 255 / 0.03);
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .step {
+      border-color: rgb(255 255 255 / 0.08);
+      background: rgb(12 22 44 / 0.88);
+    }
+    :global(:root:not([data-theme="light"])) .step-text {
+      color: rgb(148 163 184);
+    }
+    :global(:root:not([data-theme="light"])) .btn:not(.primary) {
+      border-color: rgb(255 255 255 / 0.14);
+      background: rgb(255 255 255 / 0.04);
+      color: rgb(226 232 240);
+    }
+    :global(:root:not([data-theme="light"])) .module {
+      border-color: rgb(255 255 255 / 0.08);
+      background: rgb(255 255 255 / 0.03);
+    }
   }
 </style>
