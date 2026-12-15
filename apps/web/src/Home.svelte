@@ -54,6 +54,9 @@
         {@render number(0, hasData)}
         <h2 class="step-title">Pick your data</h2>
         <p class="step-text">Your BMW install: a folder or a zip on this machine, or one on a server. Nothing is uploaded.</p>
+        <a class="link mt-1.5 inline-block" href="https://bimmerz.app/tools/probe/data" target="_blank" rel="noreferrer"
+          >What's this, and how to make a zip ↗</a
+        >
         <div class="step-foot">
           {#if dataLabel}
             <p class="state {hasData ? 'ok' : 'warn'}" title={dataLabel}>{dataLabel}</p>
