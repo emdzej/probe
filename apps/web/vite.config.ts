@@ -81,7 +81,13 @@ export default defineConfig(({ mode }) => {
               { src: "icon.svg", sizes: "any", type: "image/svg+xml" },
             ],
           },
-          workbox: { maximumFileSizeToCacheInBytes: 16 * 1024 * 1024, navigateFallback: "/index.html" },
+          workbox: {
+            // Precache everything the app shows, so it runs fully offline once installed: the default glob
+            // (js, css, html) leaves out the chassis blueprints (webp) and the fonts (woff2).
+            globPatterns: ["**/*.{js,css,html,webp,woff2}"],
+            maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,
+            navigateFallback: "/index.html",
+          },
         }),
     ],
     server: { port: 5180 },
