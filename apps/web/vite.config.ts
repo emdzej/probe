@@ -128,10 +128,11 @@ export default defineConfig(({ mode }) => {
         "@emdzej/probe-nfs-flash",
         "@emdzej/probe-nfs-fsc",
         "@emdzej/probe-nfs-directmode",
+        "@emdzej/probe-nfs-mss5x",
         "@emdzej/probe-tune-xdf-parser",
       ],
       // Source-only packages (.svelte / .svelte.ts): esbuild pre-bundling cannot run the svelte preprocessor.
-      exclude: ["@emdzej/bimmerz-ui", "@emdzej/probe-inpa-web-provider"],
+      exclude: ["@emdzej/bimmerz-ui", "@emdzej/forma-svelte", "@emdzej/probe-inpa-web-provider"],
     },
     build: {
       outDir: isEmbedded ? "dist-embedded" : "dist",
