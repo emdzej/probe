@@ -14,6 +14,7 @@ import {
   buildMemoryMap,
   parsePaDa,
   paDaToRegions,
+  isDataRecord,
   type MemoryRegion,
   type PaDaRecord,
 } from '@emdzej/probe-nfs-flash-data';
@@ -195,7 +196,7 @@ export class FlashSession {
             ? buildPaDaRecordSource(this.paDaRecords)
             : buildRegionsFirmwareSource(regions);
           const totalChunks = this.paDaRecords
-            ? this.paDaRecords.filter((r) => r.type === 0x00 && r.data.length > 0).length
+            ? this.paDaRecords.filter(isDataRecord).length
             : regions.reduce((n, r) => n + Math.ceil(r.bytes.length / 246), 0);
           const onProgress = this.makeProgressEmitter(totalChunks, totalBytes);
           const report = await runProgramSg(

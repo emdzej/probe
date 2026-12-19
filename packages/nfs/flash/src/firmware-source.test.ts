@@ -65,7 +65,7 @@ describe('buildPaDaRecordSource', () => {
     const records: PaDaRecord[] = [
       rec(0x04, 0x0000_0000, []), // extended-linear (host-side, skipped)
       rec(0x02, 0x0000_0000, []), // extended-segment (skipped)
-      rec(0x10, 0x0000_0000, []), // BMW $REFERENZ (skipped)
+      rec(0x10, 0x0000_0000, []), // empty BMW type-10 end marker (skipped)
       rec(0x00, 0x0000_8000, [0x42]),
       rec(0x01, 0x0000_0000, []), // EOF marker (skipped)
     ];
@@ -85,6 +85,29 @@ describe('buildPaDaRecordSource', () => {
     // Subsequent calls stay at EOF.
     const eof2 = src.nextChunk(246);
     expect(eof2.eof).toBe(true);
+  });
+
+  it('sends BMW type-10 block-end records that carry data, in file order', () => {
+    // The last 16 bytes of a flash block come as type 0x10 (block-end code, checksum words); WinKFP writes them.
+    const end = Array.from({ length: 16 }, (_, i) => 0xa0 + i);
+    const records: PaDaRecord[] = [
+      rec(0x00, 0x0050_ffe0, new Array(16).fill(0x11)),
+      rec(0x10, 0x0050_fff0, end),
+      rec(0x00, 0x0051_0000, [0x22]),
+      rec(0x10, 0x0000_1d50, []), // empty end-of-data marker: skipped
+    ];
+    const src = buildPaDaRecordSource(records);
+    const addrs: number[] = [];
+    let blockEnd: Uint8Array | null = null;
+    for (;;) {
+      const c = src.nextChunk(246);
+      if (c.eof) break;
+      const a = c.bytes[0x11]! | (c.bytes[0x12]! << 8) | (c.bytes[0x13]! << 16);
+      addrs.push(a);
+      if (a === 0x50fff0) blockEnd = c.bytes.slice(0x15, 0x15 + 16);
+    }
+    expect(addrs).toEqual([0x50ffe0, 0x50fff0, 0x510000]);
+    expect([...blockEnd!]).toEqual(end);
   });
 
   it('honors absolute address across multiple records', () => {

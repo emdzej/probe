@@ -20,6 +20,7 @@ export { verifyChecksums, crc32, crc32Regions } from './integrity.js';
 export {
   parsePaDa,
   paDaToRegions,
+  isDataRecord,
   parseHexRecord,
   type PaDaRecord,
   type PaDaMetadata,

@@ -39,7 +39,9 @@
  *   - `0x01` end-of-file (no data, address=0000)
  *   - `0x02` extended segment address (data = 2 bytes, segment<<4 added to next addrs)
  *   - `0x04` extended linear address (data = 2 bytes, used as upper 16 bits of address)
- *   - `0x10` BMW-specific (observed in `.0PA` footers, no data, address=0000) — kept
+ *   - `0x10` BMW-specific. Empty in the footer (end-of-data marker), but also used, with 16 data bytes, for the
+ *     last record of each flash block (block-end code, checksum words). Those carry an absolute address like
+ *     type 0x00 and are flashed like it (`isDataRecord`).
  *            in the record list but doesn't affect addressing
  *
  * **Why not just reuse the S37 parser?** Different format entirely
@@ -69,6 +71,15 @@ export interface PaDaRecord {
   lineNumber: number;
   /** Whether the in-line checksum matched the computed one. */
   checksumOk: boolean;
+}
+
+/**
+ * Whether a record carries bytes to flash: standard data (type 0x00), or BMW's block-end record (type 0x10 with
+ * data: the last 16 bytes of a flash block, e.g. block-end code or a checksum word). The empty type 0x10 end marker
+ * is not data.
+ */
+export function isDataRecord(r: Pick<PaDaRecord, 'type' | 'data'>): boolean {
+  return (r.type === 0x00 || r.type === 0x10) && r.data.length > 0;
 }
 
 /** Parsed BMW headers / directives. */
@@ -175,9 +186,10 @@ export function parsePaDa(input: string | Uint8Array): PaDaParseResult {
         extSegBase = ((rec.data[0]! << 8) | rec.data[1]!) << 4;
       }
 
-      // Compute absolute address for data records.
+      // Compute absolute address for data records. BMW's type 0x10 records are data too when they carry bytes
+      // (the last 16 bytes of each flash block: block-end code, checksum words); give them the same address.
       const absolute =
-        rec.type === 0x00
+        rec.type === 0x00 || (rec.type === 0x10 && rec.data.length > 0)
           ? (extLinearHigh << 16) + extSegBase + rec.localAddress
           : rec.localAddress;
 
@@ -192,14 +204,14 @@ export function parsePaDa(input: string | Uint8Array): PaDaParseResult {
 }
 
 /**
- * Convenience: collapse all `type === 0x00` records into contiguous
+ * Convenience: collapse all data records (`isDataRecord`) into contiguous
  * `MemoryRegion`s sorted by address. Adjacent records (next-address
  * equals previous-address + previous-length) merge into one region;
  * gaps create a new region.
  */
 export function paDaToRegions(result: PaDaParseResult): MemoryRegion[] {
   const dataRecords = result.records
-    .filter((r) => r.type === 0x00 && r.data.length > 0)
+    .filter(isDataRecord)
     .slice()
     .sort((a, b) => a.address - b.address);
 

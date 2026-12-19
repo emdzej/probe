@@ -7,7 +7,7 @@
  */
 
 import type { FirmwareSource } from '@emdzej/probe-nfs-runtime';
-import type { MemoryRegion, PaDaRecord } from '@emdzej/probe-nfs-flash-data';
+import { isDataRecord, type MemoryRegion, type PaDaRecord } from '@emdzej/probe-nfs-flash-data';
 
 /**
  * Diagnostic counters — what the firmware source actually delivered.
@@ -158,7 +158,8 @@ export function buildPaDaRecordSource(
 
   // Skip non-flashable records up front so `nextChunk` doesn't have
   // to filter on every call. Order preserved.
-  const dataRecords = records.filter((r) => r.type === 0x00 && r.data.length > 0);
+  // Type 0x00 data and BMW's type 0x10 block-end records (the last 16 bytes of each block) — see isDataRecord.
+  const dataRecords = records.filter(isDataRecord);
 
   let i = 0;
   return {

@@ -219,3 +219,23 @@ describe.skipIf(skipReal)('parsePaDa — real bench-ECU firmware', () => {
     expect(total).toBeGreaterThan(100_000);
   });
 });
+
+describe('BMW type 0x10 block-end records', () => {
+  it('get an absolute address when they carry data', () => {
+    const text = [':020000040050AA', ':10FFF010000102030405060708090A0B0C0D0E0F68', ':00000010F0', ':00000001FF'].join('\n');
+    const { records } = parsePaDa(text);
+    const blockEnd = records.find((r) => r.type === 0x10 && r.data.length > 0)!;
+    expect(blockEnd.address).toBe(0x50fff0);
+    const marker = records.find((r) => r.type === 0x10 && r.data.length === 0)!;
+    expect(marker.address).toBe(0);
+  });
+
+  it('are part of the flashed regions', () => {
+    const text = [':020000040050AA', ':10FFE000' + '11'.repeat(16) + '00', ':10FFF010000102030405060708090A0B0C0D0E0F68', ':00000010F0', ':00000001FF'].join('\n');
+    const regions = paDaToRegions(parsePaDa(text));
+    expect(regions).toHaveLength(1);
+    expect(regions[0]!.startAddress).toBe(0x50ffe0);
+    expect(regions[0]!.bytes.length).toBe(32);
+    expect(regions[0]!.bytes[31]).toBe(0x0f);
+  });
+});
