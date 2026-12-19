@@ -386,3 +386,26 @@ export function totalBytesForMode(
   for (const r of pickRegions(profile, mode, purpose)) n += r.end - r.start + 1;
   return n;
 }
+
+/**
+ * DME family from the standard DS2 IDENT reply, the way BMW's DME group file (D_0012, job IDENTIFIKATION) picks
+ * the variant SGBD: the two-character hardware number at frame bytes 0x0A-0x0B, i.e. bytes 7-8 of the payload
+ * after the status byte. BMW's table: 15 MS42 (MS420DS0), 19 MS43 (MS430DS0), 61 BMS46 (BMS46DS0), 18 / 1B the
+ * MSS52 / MSS54 / MSS54HP (MSS52DS*, MSS54DS0), 60 BMS43.
+ */
+export type IdentFamily = EcuVariant | 'MSS5x' | 'BMS43';
+
+const HW2_FAMILY: Readonly<Record<string, IdentFamily>> = {
+  '15': 'MS42',
+  '19': 'MS43',
+  '61': 'BMS46',
+  '60': 'BMS43',
+  '18': 'MSS5x',
+  '1B': 'MSS5x',
+};
+
+export function familyFromIdent(identPayload: Uint8Array): IdentFamily | null {
+  if (identPayload.length < 9) return null;
+  const hw2 = String.fromCharCode(identPayload[7]!, identPayload[8]!).toUpperCase();
+  return HW2_FAMILY[hw2] ?? null;
+}

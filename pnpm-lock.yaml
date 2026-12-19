@@ -378,6 +378,9 @@ importers:
       '@emdzej/probe-nfs-fsc':
         specifier: workspace:*
         version: link:../../packages/nfs/fsc
+      '@emdzej/probe-nfs-mss5x':
+        specifier: workspace:*
+        version: link:../../packages/nfs/mss5x
       '@emdzej/probe-nfs-resolver':
         specifier: workspace:*
         version: link:../../packages/nfs/resolver
@@ -1583,6 +1586,28 @@ importers:
         specifier: workspace:*
         version: link:../../ediabas/core
     devDependencies:
+      '@types/node':
+        specifier: ^22.13.1
+        version: 22.20.7
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9(@types/node@22.20.7)(lightningcss@1.33.0)(terser@5.51.4)
+
+  packages/nfs/mss5x:
+    dependencies:
+      '@emdzej/probe-nfs-directmode':
+        specifier: workspace:*
+        version: link:../directmode
+      '@emdzej/probe-nfs-flash-data':
+        specifier: workspace:*
+        version: link:../flash-data
+    devDependencies:
+      '@emdzej/probe-ediabas':
+        specifier: workspace:*
+        version: link:../../ediabas/ediabas
+      '@emdzej/probe-ediabas-interface-base':
+        specifier: workspace:*
+        version: link:../../ediabas/interface-base
       '@types/node':
         specifier: ^22.13.1
         version: 22.20.7

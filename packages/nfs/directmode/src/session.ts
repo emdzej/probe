@@ -41,6 +41,7 @@ import {
 import {
   findByIdentKey,
   getProfile,
+  familyFromIdent,
   pickRegions,
   totalBytesForMode,
   swapBytes16,
@@ -77,7 +78,12 @@ export interface DirectModeProgress {
 export type DirectModeProgressFn = (p: DirectModeProgress) => void;
 
 export class DirectModeError extends Error {
-  constructor(message: string, public readonly stage: string) {
+  constructor(
+    message: string,
+    public readonly stage: string,
+    /** Set when IDENT showed a DME family this module doesn't flash (e.g. 'MSS5x'). */
+    public readonly family?: string,
+  ) {
     super(`directmode ${stage}: ${message}`);
     this.name = 'DirectModeError';
   }
@@ -600,6 +606,7 @@ async function ident(
   let identPayload: Uint8Array | null = null;
   let detectedKey: string | null = null;
   let lastErr: Error | null = null;
+  let otherFamily: DirectModeError | null = null;
 
   for (const addr of candidates) {
     try {
@@ -613,6 +620,27 @@ async function ident(
         // address. Skip the dispatch-key probe entirely.
         profile = getProfile(cfg.forceVariant);
         break;
+      }
+
+      // BMW's own DME rule (D_0012 IDENTIFIKATION): the IDENT hardware number. BMS46 has no dispatch key, so it is
+      // recognised here; an MSS52/MSS54/MSS54HP is reported so the caller can switch to the MSS5x flow, rather than
+      // falling through to the next address (where a gearbox could answer).
+      if (addr === 0x12) {
+        const family = familyFromIdent(ip);
+        if (family === 'BMS46') {
+          profile = getProfile('BMS46');
+          break;
+        }
+        if (family === 'MSS5x' || family === 'BMS43') {
+          otherFamily = new DirectModeError(
+            family === 'MSS5x'
+              ? 'this is an MSS52 / MSS54 / MSS54HP: use the MSS5x flow'
+              : 'this is a BMS43, which direct DS2 does not support',
+            'precheck',
+            family,
+          );
+          break;
+        }
       }
 
       // Hardware-reference dispatch: cmd 0x0D → 3-byte addr at bytes
@@ -629,6 +657,7 @@ async function ident(
     }
   }
 
+  if (otherFamily) throw otherFamily;
   if (!profile || !identPayload) {
     const keyHint = detectedKey ? ` (got dispatch-key "${detectedKey}")` : '';
     throw new DirectModeError(

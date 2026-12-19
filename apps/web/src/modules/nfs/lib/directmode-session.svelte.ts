@@ -250,6 +250,23 @@ async function run<T>(op: (t: Ds2DirectModeTransport) => Promise<T>): Promise<T 
   }
 }
 
+/**
+ * Run `op` on the borrowed DS2 line for another direct-DS2 tool (the MSS5x view). Shares the lease, busy flag and
+ * release-on-leave with this view; errors are thrown to the caller instead of landing in `dm.lastError`.
+ */
+export async function withDirectLine<T>(op: (t: DirectModeTransport) => Promise<T>): Promise<T> {
+  dm.busy = true;
+  try {
+    const t = await ensureLine();
+    setLineActivity(true);
+    return await op(t);
+  } finally {
+    dm.busy = false;
+    setLineActivity(false);
+    if (releaseWhenIdle) void dropLine();
+  }
+}
+
 function onProgress(p: DirectModeProgress): void {
   dm.progress = { ...p };
 }

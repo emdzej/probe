@@ -74,6 +74,7 @@
     "@emdzej/probe-nfs-bootmode": "workspace:*",
     "@emdzej/probe-nfs-data-files": "workspace:*",
     "@emdzej/probe-nfs-directmode": "workspace:*",
+    "@emdzej/probe-nfs-mss5x": "workspace:*",
     "@emdzej/probe-nfs-flash": "workspace:*",
     "@emdzej/probe-nfs-flash-data": "workspace:*",
     "@emdzej/probe-nfs-fsc": "workspace:*",

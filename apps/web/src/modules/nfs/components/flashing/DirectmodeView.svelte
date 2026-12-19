@@ -19,17 +19,30 @@
   import { ALL_VARIANTS, getProfile, type EcuVariant, type FlashMode } from "@emdzej/probe-nfs-directmode";
   import { Button } from "@emdzej/forma-svelte";
   import { handoffFile, openInTune, takeForFlash } from "../../../../shared/image-handoff.svelte";
+  import Mss5xSteps from "./Mss5xSteps.svelte";
+  import { identify as identifyMss5x, mss } from "../../lib/mss5x-session.svelte";
 
   const supported = isWebSerialSupported();
   /* Actions borrow the header cable's line on demand (no Connect button here); it goes back when the page is left. */
   const connected = $derived(lineProblem() === null);
   onDestroy(() => void releaseDirectmode());
 
-  /* "" = auto-detect (0x0D dispatch key). BMS46 has no dispatch key,
-     so it can only be reached by picking it here. */
-  let variant: EcuVariant | "" = $state("");
-  const forceVariant = $derived(variant === "" ? undefined : variant);
-  const profile = $derived(forceVariant ? getProfile(forceVariant) : null);
+  /* "" = auto-detect: the IDENT hardware number (BMW's D_0012 rule: BMS46, MSS5x), the 0x0D dispatch key (MS42,
+     MS43, GS20), then the MSS5x ZIF. Anything else = manual override. "mss5x" = the MSS52 / MSS54 / MSS54HP flow. */
+  let variant = $state<EcuVariant | "" | "mss5x">("");
+  const forceVariant = $derived(variant === "" || variant === "mss5x" ? undefined : variant);
+  /* MS4x steps, or the MSS5x steps when one was picked or auto-detect found one. */
+  const family = $derived(
+    variant === "mss5x" || (variant === "" && mss.ecu !== null && dm.probeResult === null) ? "mss5x" : "ms4x",
+  );
+  /* The picked variant, else what auto-detect found (so a detected BMS46 is read-only too). */
+  const profile = $derived(
+    forceVariant
+      ? getProfile(forceVariant)
+      : dm.probeResult && (ALL_VARIANTS as readonly string[]).includes(dm.probeResult.variant)
+        ? getProfile(dm.probeResult.variant as EcuVariant)
+        : null,
+  );
   const readOnly = $derived(profile?.readOnly === true);
   const fixedBaud = $derived(profile?.baudSwitchSupported === false);
   const calAvailable = $derived(
@@ -55,7 +68,14 @@
   let lastRead: { bytes: Uint8Array; name: string } | null = $state(null);
 
   async function handleProbe() {
-    await probeEcu(forceVariant);
+    mss.ecu = null;
+    const found = await probeEcu(forceVariant);
+    if (found || variant !== "") return;
+    /* No MS4x profile matched: an MSS52 / MSS54 / MSS54HP answers the same address. Both checks only read. */
+    const ms4xError = dm.lastError;
+    if (await identifyMss5x()) dm.lastError = null;
+    else if (ms4xError?.includes("MSS5x flow")) dm.lastError = `Found an MSS52 / MSS54 / MSS54HP, but reading its identification failed: ${mss.error}`;
+    else dm.lastError = ms4xError;
   }
 
   async function handleRead() {
@@ -107,16 +127,22 @@
 <ToolPage
   eyebrow="Flash · K-line"
   title="Direct DS2"
-  description="Raw DS2 over the K-line: IDENT, seed/key, erase, write, verify. MS42, MS43 and GS20 are detected automatically; BMS46 is read-only and has to be picked."
+  description="Raw DS2 over the K-line: IDENT, seed/key, erase, write, verify. MS42, MS43, GS20, BMS46 (read-only) and the M engines' MSS52, MSS54 and MSS54HP (CSL included) are detected automatically; pick one to override."
 >
   {#snippet aside()}
     <label class="flex items-center gap-2 text-[13px] text-muted">
       ECU
-      <select bind:value={variant} disabled={dm.busy} class="{SELECT} min-w-[10rem]">
+      <select
+        bind:value={variant}
+        disabled={dm.busy || mss.busy}
+        onchange={() => variant !== "mss5x" && (mss.ecu = null)}
+        class="{SELECT} min-w-[10rem]"
+      >
         <option value="">Auto-detect</option>
         {#each ALL_VARIANTS as v (v)}
           <option value={v}>{v}{getProfile(v).readOnly ? " (read-only)" : ""}</option>
         {/each}
+        <option value="mss5x">MSS52 / MSS54 / MSS54HP</option>
       </select>
     </label>
   {/snippet}
@@ -127,9 +153,12 @@
     </Notice>
   {:else}
     <LineStatus tool="Direct DS2" />
+    {#if family === "mss5x"}
+      <Mss5xSteps />
+    {:else}
     {#if readOnly}
       <Notice tone="warn">
-        <span class="font-medium">{variant} is read-only:</span> a full 256 KB dump at 9600 baud (about 6 min). Writing is off because
+        <span class="font-medium">{profile?.variant} is read-only:</span> a full 256 KB dump at 9600 baud (about 6 min). Writing is off because
         there is no verified erase/program sequence for this ECU.
       </Notice>
     {/if}
@@ -226,5 +255,6 @@
         {/snippet}
       </Step>
     </div>
+    {/if}
   {/if}
 </ToolPage>

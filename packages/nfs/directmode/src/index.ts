@@ -65,6 +65,8 @@ export {
   ALL_PROFILES,
   ALL_VARIANTS,
   swapBytes16,
+  familyFromIdent,
+  type IdentFamily,
   type EcuVariant,
   type FlashMode,
   type FlashRegion,
