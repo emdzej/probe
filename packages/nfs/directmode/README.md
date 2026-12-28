@@ -37,10 +37,11 @@ verify, all from the host.
 
 ## BMS46
 
-`BMS46` (M43TU DME, MC68336) reads and writes, full and calibration, at 9600 baud. It is recognised by its IDENT
+`BMS46` (M43TU DME, MC68336) reads and writes, full and calibration. It is recognised by its IDENT
 hardware number (`61`). Layout, maps and XDFs: <https://bms46-wiki.bimmerz.app>.
 
-**Not yet done on a real ECU.** The sequence comes from the ECU's own code, and `writeFlash` was run against that code
+**On a real ECU so far:** calibration read and write at 9600 (`01119700F000Q28G`). A full write and the faster speeds have
+only run in the emulator. The sequence comes from the ECU's own code, and `writeFlash` was run against that code
 (program `01119700F000` and its boot loader) in an emulator: both modes, interrupted writes, and refused images.
 
 | Mode | Erases | Writes | Time at 9600 |
@@ -48,6 +49,10 @@ hardware number (`61`). Layout, maps and XDFs: <https://bms46-wiki.bimmerz.app>.
 | calibration | `0x8000` | `0x8010-0xFFFF` | about 1.5 min with verify |
 | full | `0x4000-0x3FFFF` | the program, then the calibration | about 11 min with verify |
 
+- **Speed.** `0x91` (19200, 38400, 50000, 100000, 125000) exists only in the boot loader; the running program refuses it,
+  so a normal read stays at 9600. `writeBaud` is asked for after the first erase, which starts the boot loader. The
+  default is 9600 for both; when a speed is refused or doesn't work, the session continues at 9600. `testReadBauds`
+  tries them all, reading only.
 - Ignition on, engine off. The ECU refuses SEED/KEY for about 10 s after ignition on; the session waits for it.
 - **A full write also clears `0x4000-0x7FFF`** (adaptations, fault memory, the stored EWS code). The boot loader does
   that by itself. An EWS alignment may be needed afterwards.

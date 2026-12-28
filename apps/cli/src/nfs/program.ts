@@ -407,7 +407,7 @@ directmode
 
 directmode
   .command('read')
-  .description('Dump flash regions to a file. Choose FULL (everything BMW writes) or CALIBRATION (data block only). BMS46 stays at 9600 baud (full: about 6 min).')
+  .description('Dump flash regions to a file. Choose FULL (everything BMW writes) or CALIBRATION (data block only). A running BMS46 only reads at 9600 baud (full: about 8 min).')
   .requiredOption('-o, --output <path>', 'destination .bin path')
   .requiredOption('-m, --mode <mode>', 'flash mode: full | calibration', parseFlashMode)
   .option('--ediabas-config <path>', 'EDIABAS-X config file (default: ~/.config/ediabasx/config.json)')
@@ -416,7 +416,8 @@ directmode
   .option('--serial-baud <rate>', 'override serial baud rate', parseBaud)
   .option('--gateway <host:port>', 'shortcut: gateway interface')
   .option('--variant <name>', 'force ECU variant (MS42 | MS43 | GS20 | BMS46)', parseVariant)
-  .option('--swap-bytes', 'swap bytes in every 16-bit word of the dump (layout some BMS46 tools expect)', false)
+  .option('--read-baud <rate>', 'K-line baud during read (default 38400, BMS46 9600; BMS46 falls back to 9600 when refused)', parseBaud)
+  .option('--swap-bytes', 'swap bytes in every 16-bit word of the dump, for other BMS46 tools (PROBE needs it off)', false)
   .option('--json', 'machine-readable output', false)
   .action(async (opts: DirectmodeReadOpts) => {
     const code = await runDirectmodeRead({
@@ -429,6 +430,7 @@ directmode
       output: opts.output,
       mode: opts.mode,
       swapBytes: opts.swapBytes,
+      readBaud: opts.readBaud,
       json: opts.json,
     });
     if (code !== 0) process.exit(code);
@@ -446,7 +448,7 @@ directmode
   .option('--gateway <host:port>', 'shortcut: gateway interface')
   .option('--variant <name>', 'force ECU variant (MS42 | MS43 | GS20 | BMS46)', parseVariant)
   .option('--nonce <n>', 'SEED/KEY nonce (1..23, default 7)', (v) => Number.parseInt(v, 10), 7)
-  .option('--write-baud <rate>', 'K-line baud during write (9600 | 19200 | 38400 | 62500 | 125000; default 38400)', parseBaud, 38400)
+  .option('--write-baud <rate>', 'K-line baud during write (9600 | 19200 | 38400 | 62500 | 125000, default 38400; BMS46: 9600 | 19200 | 38400 | 50000 | 100000 | 125000, default 9600)', parseBaud)
   .option('--skip-verify', 'skip post-write readback verification', false)
   .option('--calculate-checksum', 'recompute and re-verify the MS42/MS43/BMS46 checksums before flashing (aborts if they cannot be made valid)', false)
   .option('--json', 'machine-readable output', false)
@@ -849,6 +851,7 @@ interface DirectmodeReadOpts extends DirectmodeProbeOpts {
   output: string;
   mode: 'full' | 'calibration';
   swapBytes: boolean;
+  readBaud?: number;
 }
 
 interface DirectmodeWriteOpts extends DirectmodeProbeOpts {
@@ -857,7 +860,7 @@ interface DirectmodeWriteOpts extends DirectmodeProbeOpts {
   skipVerify: boolean;
   calculateChecksum: boolean;
   nonce: number;
-  writeBaud: number;
+  writeBaud?: number;
 }
 
 interface Ms45BaseOpts {

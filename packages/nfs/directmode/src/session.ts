@@ -56,6 +56,7 @@ import {
   totalBytesForMode,
   swapBytes16,
   type EcuProfile,
+  supportedBauds,
   type EcuVariant,
   type FlashMode,
   type FlashRegion,
@@ -285,6 +286,8 @@ const BAUD_SWITCH_PAYLOADS: Record<number, Uint8Array> = {
   9600:   new Uint8Array([0x91, 0x00, 0x25, 0x80, 0x01]),
   19200:  new Uint8Array([0x91, 0x00, 0x4b, 0x00, 0x01]),
   38400:  new Uint8Array([0x91, 0x00, 0x96, 0x00, 0x01]),
+  50000:  new Uint8Array([0x91, 0x00, 0xc3, 0x50, 0x01]), // BMS46 only
+  100000: new Uint8Array([0x91, 0x01, 0x86, 0xa0, 0x01]), // BMS46 only
   62500:  new Uint8Array([0x91, 0x00, 0xf4, 0x24, 0x01]),
   125000: new Uint8Array([0x91, 0x01, 0xe8, 0x48, 0x01]),
 };
@@ -310,6 +313,71 @@ export async function switchBaud(
   // Give the ECU a moment to settle on the new rate before we follow.
   await new Promise((r) => setTimeout(r, 50));
   await iface.reconfigureBaud(newBaud);
+}
+
+const DEFAULT_TIMEOUT_MS = 5000;
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** Whether the ECU answers IDENT at the current speed. */
+async function answers(iface: DirectModeTransport, addr: number): Promise<boolean> {
+  await iface.setSessionTimeout(1500);
+  try {
+    const frame = await sendAndReceiveRaw(iface, addr, new Uint8Array([DS2_CMD_IDENT]), { maxAttempts: 3 });
+    return frame[2] === DS2_STATUS_OK;
+  } catch {
+    return false;
+  } finally {
+    await iface.setSessionTimeout(DEFAULT_TIMEOUT_MS);
+  }
+}
+
+/** Go back to 9600 from `baud`. The local side always ends at 9600, also when the ECU has restarted or is silent. */
+async function backTo9600(iface: DirectModeTransport, addr: number): Promise<void> {
+  await iface.setSessionTimeout(1500);
+  try {
+    await sendAndReceiveRaw(iface, addr, BAUD_SWITCH_PAYLOADS[9600], { maxAttempts: 3 });
+  } catch {
+    /* restarted (then it's at 9600 already), or silent */
+  }
+  await sleep(50);
+  await iface.reconfigureBaud(9600);
+  await iface.setSessionTimeout(DEFAULT_TIMEOUT_MS);
+}
+
+/**
+ * Ask for `baud` from 9600 and check that the line works there. `'refused'` and `'failed'` (accepted, but no clean
+ * answer at that speed) leave both sides at 9600. Throws when the ECU can't be reached at 9600 any more.
+ */
+async function tryBaud(
+  iface: DirectModeTransport,
+  addr: number,
+  baud: number,
+): Promise<'ok' | 'refused' | 'failed'> {
+  let status: number = DS2_STATUS_OK;
+  try {
+    status = (await sendAndReceiveRaw(iface, addr, BAUD_SWITCH_PAYLOADS[baud], { maxAttempts: 1 }))[2];
+  } catch {
+    /* The answer got lost: the ECU may have switched, so look for it at the new speed. */
+  }
+  if (status !== DS2_STATUS_OK) return 'refused';
+  await sleep(50);
+  await iface.reconfigureBaud(baud);
+  if (await answers(iface, addr)) return 'ok';
+  await backTo9600(iface, addr);
+  if (await answers(iface, addr)) return 'failed';
+  throw new DirectModeError(
+    `the ECU switched to ${baud} baud but can't be reached there. Ignition off for 10 seconds, then use 9600`,
+    'baud-switch',
+  );
+}
+
+function checkBaud(profile: EcuProfile, baud: number | undefined): void {
+  if (baud !== undefined && !supportedBauds(profile).includes(baud)) {
+    throw new DirectModeError(
+      `${profile.variant} doesn't have ${baud} baud (it has ${supportedBauds(profile).join(', ')})`,
+      'precheck',
+    );
+  }
 }
 
 // ── AUTH ────────────────────────────────────────────────────────────
@@ -729,6 +797,8 @@ export interface DirectModeWriteOptions {
    * retry-on-transient logic) is the basis for using it here too. If
    * you observe `0xB0` rejections that don't reproduce at 9600, that
    * suggests the write path is more baud-sensitive than read.
+   *
+   * BMS46: defaults to 9600, switches after the erase, and stays at 9600 when that fails.
    */
   writeBaud?: number;
 }
@@ -739,6 +809,8 @@ export interface DirectModeWriteResult {
   bytesWritten: number;
   bytesSkipped: number;
   verified: boolean;
+  /** The speed the data was written at. */
+  baud: number;
 }
 
 /**
@@ -852,6 +924,7 @@ export async function writeFlash(
     });
   }
 
+  checkBaud(profile, opts.writeBaud);
   if (profile.variant === 'BMS46') await checkBms46(iface, profile, image, opts.mode, onProgress);
 
   onProgress?.({ stage: 'auth', message: 'SEED/KEY' });
@@ -861,7 +934,10 @@ export async function writeFlash(
   // Same mechanism as readFlash — sends the DS2 baud-switch command,
   // waits for 0xA0, then reconfigures our UART. Restored to 9600 in
   // the `finally` after writeFlash returns (success or failure).
-  const targetBaud = resolveBaud(profile, opts.writeBaud, onProgress, 'auth');
+  // A boot-loader-only switch waits for the first erase instead.
+  const bootBaud = profile.baudSwitch === 'bootloader' ? (opts.writeBaud ?? 9600) : 9600;
+  let atBootBaud = false;
+  const targetBaud = profile.baudSwitch === 'bootloader' ? 9600 : (opts.writeBaud ?? 38400);
   if (targetBaud !== 9600) {
     onProgress?.({
       stage: 'auth',
@@ -876,6 +952,7 @@ export async function writeFlash(
   let totalWritten = 0;
   let totalSkipped = 0;
   let verified = false;
+  let baud = targetBaud;
   try {
   // Sequence per region:
   //   pollLoose(start) → erase(start) → write region → poll (strict on last)
@@ -953,6 +1030,27 @@ export async function writeFlash(
         );
       }
       checkOpResult(eFrame, 'erase');
+    }
+
+    // The first erase restarts the ECU into its boot loader, which has the baud switch.
+    if (gIdx === 0 && bootBaud !== 9600) {
+      onProgress?.({ stage: 'erase', message: `switching baud to ${bootBaud}` });
+      let result: Awaited<ReturnType<typeof tryBaud>>;
+      try {
+        result = await tryBaud(iface, profile.ds2Addr, bootBaud);
+      } catch (err) {
+        throw new DirectModeError(
+          `${(err as Error).message}. The ECU is erased and waits in its boot loader: write the same image again at 9600`,
+          'baud-switch',
+        );
+      }
+      atBootBaud = result === 'ok';
+      baud = atBootBaud ? bootBaud : 9600;
+      onProgress?.({
+        stage: 'write',
+        message: atBootBaud ? `writing at ${bootBaud} baud` : `${bootBaud} baud ${result}, writing at 9600`,
+        fraction: 0,
+      });
     }
 
     // NO post-erase poll. Inserting one transitions the state machine
@@ -1043,6 +1141,7 @@ export async function writeFlash(
     // Restore baud to 9600 so the next session can IDENT. Best-effort
     // — if this fails (e.g. ECU power-cycled mid-write), a fresh
     // power-cycle on the ECU side resets it to 9600 anyway.
+    if (atBootBaud) await backTo9600(iface, profile.ds2Addr).catch(() => undefined);
     if (targetBaud !== 9600) {
       try {
         await switchBaud(iface, profile, 9600);
@@ -1059,6 +1158,7 @@ export async function writeFlash(
     bytesWritten: totalWritten,
     bytesSkipped: totalSkipped,
     verified,
+    baud,
   };
 }
 
@@ -1069,6 +1169,7 @@ export interface DirectModeReadOptions {
    * dump. Must be one of: 9600, 19200, 38400, 62500, 125000.
    * Defaults to 38400 — a ~4× speedup over 9600 and rock-solid on K-line
    * with the FTDI cable. Pass `9600` to skip the switch.
+   * BMS46: defaults to 9600, and stays there when the ECU refuses the switch (its running program does).
    */
   readBaud?: number;
   /**
@@ -1079,34 +1180,11 @@ export interface DirectModeReadOptions {
   swapBytes?: boolean;
 }
 
-/**
- * Pick the effective K-line baud for a bulk transfer. Profiles that
- * don't support the `0x91` baud switch are pinned to 9600 (with a
- * progress note if the caller asked for something faster).
- */
-function resolveBaud(
-  profile: EcuProfile,
-  requested: number | undefined,
-  onProgress: DirectModeProgressFn | undefined,
-  stage: DirectModeProgress['stage'],
-): number {
-  if (profile.baudSwitchSupported === false) {
-    if (requested !== undefined && requested !== 9600) {
-      onProgress?.({
-        stage,
-        message: `${profile.variant}: baud switch unsupported — staying at 9600 (requested ${requested})`,
-      });
-    }
-    return 9600;
-  }
-  return requested ?? 38400;
-}
-
 export async function readFlash(
   cfg: DirectModeSessionConfig,
   opts: DirectModeReadOptions,
   onProgress?: DirectModeProgressFn,
-): Promise<{ variant: string; image: Uint8Array }> {
+): Promise<{ variant: string; image: Uint8Array; baud: number }> {
   const { iface, profile } = await ident(cfg, onProgress);
   const regions = pickRegions(profile, opts.mode, 'read');
   if (regions.length === 0) {
@@ -1116,10 +1194,19 @@ export async function readFlash(
       'precheck',
     );
   }
-  const targetBaud = resolveBaud(profile, opts.readBaud, onProgress, 'precheck');
-  if (targetBaud !== 9600) {
-    onProgress?.({ stage: 'precheck', message: `switching baud to ${targetBaud}` });
-    await switchBaud(iface, profile, targetBaud);
+  checkBaud(profile, opts.readBaud);
+  let baud = opts.readBaud ?? (profile.baudSwitch === 'bootloader' ? 9600 : 38400);
+  if (baud !== 9600) {
+    onProgress?.({ stage: 'precheck', message: `switching baud to ${baud}` });
+    if (profile.baudSwitch === 'bootloader') {
+      const result = await tryBaud(iface, profile.ds2Addr, baud);
+      if (result !== 'ok') {
+        onProgress?.({ stage: 'precheck', message: `${baud} baud ${result}, reading at 9600` });
+        baud = 9600;
+      }
+    } else {
+      await switchBaud(iface, profile, baud);
+    }
   }
   const total = totalBytesForMode(profile, opts.mode, 'read');
   // For FULL mode we lay regions out in a binSize buffer (preserves
@@ -1132,6 +1219,7 @@ export async function readFlash(
   let done = 0;
   let tightCursor = 0;
   onProgress?.({ stage: 'read', message: 'reading', fraction: 0 });
+  try {
   for (const r of regions) {
     const data = await readRegion(iface, profile, r, (read) => {
       onProgress?.({
@@ -1148,16 +1236,76 @@ export async function readFlash(
     }
     done += data.length;
   }
-  // Restore 9600 so the ECU is in a known state for the next session.
-  // Without this, the ECU stays at the elevated rate until power-cycle,
-  // and a follow-up IDENT at 9600 times out.
-  if (targetBaud !== 9600) {
+  } finally {
+    // Restore 9600 so the ECU is in a known state for the next session, also after a failed read. Without this, the
+    // ECU stays at the elevated rate until power-cycle, and a follow-up IDENT at 9600 times out.
+    if (baud !== 9600) await backTo9600(iface, profile.ds2Addr).catch(() => undefined);
+  }
+  onProgress?.({ stage: 'done', message: `complete, read at ${baud} baud` });
+  return { variant: profile.variant, image: opts.swapBytes ? swapBytes16(out) : out, baud };
+}
+
+export interface BaudTestResult {
+  baud: number;
+  /** `refused`: the ECU said no. `failed`: it switched, but the line or the data wasn't right at that speed. */
+  result: 'ok' | 'refused' | 'failed';
+  /** Measured data rate, for `ok`. */
+  bytesPerSecond?: number;
+}
+
+/**
+ * Try every speed the ECU has: ask for it, read a few blocks and compare them with the same blocks read at 9600, go
+ * back to 9600. Only reads. `error` is set when the ECU was lost along the way (the results so far are kept).
+ */
+export async function testReadBauds(
+  cfg: DirectModeSessionConfig,
+  onProgress?: DirectModeProgressFn,
+): Promise<{ variant: string; fullBytes: number; results: BaudTestResult[]; error?: string }> {
+  const { iface, profile } = await ident(cfg, onProgress);
+  const addr = profile.ds2Addr;
+  const from = (pickRegions(profile, 'calibration', 'read')[0] ?? pickRegions(profile, 'full', 'read')[0]).start;
+  const length = profile.readBlockSize * 8;
+  const sample = async () => {
+    const t0 = performance.now();
+    const data = await readRegion(iface, profile, { start: from, end: from + length - 1, binOffset: 0 });
+    return { data, bytesPerSecond: (length * 1000) / Math.max(1, performance.now() - t0) };
+  };
+  const bauds = supportedBauds(profile);
+  const results: BaudTestResult[] = [];
+  let error: string | undefined;
+  onProgress?.({ stage: 'read', message: 'testing 9600 baud', fraction: 0 });
+  const reference = await sample();
+  results.push({ baud: 9600, result: 'ok', bytesPerSecond: reference.bytesPerSecond });
+  for (const baud of bauds.filter((b) => b !== 9600)) {
+    onProgress?.({ stage: 'read', message: `testing ${baud} baud`, fraction: results.length / bauds.length });
     try {
-      await switchBaud(iface, profile, 9600);
-    } catch {
-      /* best-effort: a power cycle resets it anyway */
+      const switched = await tryBaud(iface, addr, baud);
+      if (switched !== 'ok') {
+        results.push({ baud, result: switched });
+        continue;
+      }
+      let got: Awaited<ReturnType<typeof sample>> | null = null;
+      await iface.setSessionTimeout(1000);
+      try {
+        got = await sample();
+      } catch {
+        /* reported as failed */
+      }
+      await backTo9600(iface, addr);
+      const good = got !== null && got.data.every((b, i) => b === reference.data[i]);
+      results.push(good ? { baud, result: 'ok', bytesPerSecond: got!.bytesPerSecond } : { baud, result: 'failed' });
+      if (!(await answers(iface, addr))) {
+        throw new DirectModeError(
+          `the ECU doesn't answer at 9600 after the ${baud} baud test. Ignition off for 10 seconds, then try again`,
+          'baud-switch',
+        );
+      }
+    } catch (err) {
+      if (!results.some((r) => r.baud === baud)) results.push({ baud, result: 'failed' });
+      error = (err as Error).message;
+      break;
     }
   }
-  onProgress?.({ stage: 'done', message: 'complete' });
-  return { variant: profile.variant, image: opts.swapBytes ? swapBytes16(out) : out };
+  onProgress?.({ stage: 'done', message: 'speed test complete' });
+  return { variant: profile.variant, fullBytes: totalBytesForMode(profile, 'full', 'read'), results, error };
 }

@@ -10,6 +10,7 @@ import {
   probe,
   readFlash,
   writeFlash,
+  testReadBauds,
   type DirectModeTransport,
   type DirectModeProgress,
   type DirectModeProbeResult,
@@ -282,15 +283,19 @@ export async function readEcuFlash(
   mode: FlashMode,
   readBaud?: number,
   opts?: { forceVariant?: EcuVariant; swapBytes?: boolean },
-): Promise<Uint8Array | null> {
-  return run(async (iface) => {
-    const { image } = await readFlash(
+): Promise<{ image: Uint8Array; baud: number } | null> {
+  return run((iface) =>
+    readFlash(
       { iface, forceVariant: opts?.forceVariant },
       { mode, readBaud, swapBytes: opts?.swapBytes },
       onProgress,
-    );
-    return image;
-  });
+    ),
+  );
+}
+
+/** Try every speed the ECU has. Only reads. */
+export async function testEcuBauds(forceVariant?: EcuVariant) {
+  return run((iface) => testReadBauds({ iface, forceVariant }, onProgress));
 }
 
 export async function writeEcuFlash(

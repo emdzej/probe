@@ -12,6 +12,7 @@ export {
   probe,
   writeFlash,
   readFlash,
+  testReadBauds,
   runIdent,
   runDispatchIdent,
   switchBaud,
@@ -23,6 +24,7 @@ export {
   type DirectModeWriteOptions,
   type DirectModeWriteResult,
   type DirectModeReadOptions,
+  type BaudTestResult,
 } from './session.js';
 
 export { decodeIdent, type IdentFields } from './identity.js';
@@ -65,6 +67,7 @@ export {
   ALL_PROFILES,
   ALL_VARIANTS,
   swapBytes16,
+  supportedBauds,
   familyFromIdent,
   type IdentFamily,
   type EcuVariant,

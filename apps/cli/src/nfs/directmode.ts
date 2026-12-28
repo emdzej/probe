@@ -48,6 +48,7 @@ export interface DirectModeReadOpts extends DirectModeBaseOptions {
   output: string;
   mode: FlashMode;
   swapBytes?: boolean;
+  readBaud?: number;
 }
 
 export interface DirectModeWriteOpts extends DirectModeBaseOptions {
@@ -145,20 +146,20 @@ export async function runDirectmodeRead(opts: DirectModeReadOpts): Promise<numbe
     const opened = await openDs2Transport(opts);
     iface = opened.iface;
     if (!opts.json) process.stderr.write(chalk.dim(`EDIABAS-X: ${opened.summary}\n`));
-    const { variant, image } = await readFlash(
+    const { variant, image, baud } = await readFlash(
       { iface, forceVariant: opts.forceVariant },
-      { mode: opts.mode, swapBytes: opts.swapBytes },
+      { mode: opts.mode, swapBytes: opts.swapBytes, readBaud: opts.readBaud },
       onProgress,
     );
     writeFileSync(resolve(opts.output), image);
     if (opts.json) {
       process.stdout.write(
-        JSON.stringify({ variant, mode: opts.mode, bytes: image.length, written: opts.output }) + '\n',
+        JSON.stringify({ variant, mode: opts.mode, bytes: image.length, baud, written: opts.output }) + '\n',
       );
     } else {
       process.stdout.write(
         chalk.green('OK ') +
-          `${variant} ${opts.mode}-mode read: ${image.length} bytes → ${opts.output}\n`,
+          `${variant} ${opts.mode}-mode read: ${image.length} bytes at ${baud} baud → ${opts.output}\n`,
       );
     }
     return 0;
@@ -205,7 +206,7 @@ export async function runDirectmodeWrite(opts: DirectModeWriteOpts): Promise<num
       process.stdout.write(
         chalk.green('OK ') +
           `${result.variant} ${result.mode}-mode write: ${result.bytesWritten} bytes ` +
-          `(${result.bytesSkipped} 0xFF-skipped) — ${v}\n`,
+          `(${result.bytesSkipped} 0xFF-skipped) at ${result.baud} baud — ${v}\n`,
       );
     }
     return 0;

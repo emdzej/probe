@@ -7,6 +7,7 @@ import {
   ALL_PROFILES,
   ALL_VARIANTS,
   swapBytes16,
+  supportedBauds,
 } from './ecu-tables.js';
 
 describe('ECU tables', () => {
@@ -114,7 +115,7 @@ describe('ECU tables', () => {
       expect(totalBytesForMode(p, 'calibration', 'read')).toBe(0x8000);
       expect(p.readBlockSize).toBe(96);
       expect(p.readSegment).toBe(0x0f);
-      expect(p.baudSwitchSupported).toBe(false);
+      expect(supportedBauds(p)).not.toContain(62500);
     });
   });
 

@@ -14,9 +14,10 @@
     probeEcu,
     readEcuFlash,
     writeEcuFlash,
+    testEcuBauds,
     isWebSerialSupported,
   } from "../../lib/directmode-session.svelte";
-  import { ALL_VARIANTS, getProfile, type EcuVariant, type FlashMode } from "@emdzej/probe-nfs-directmode";
+  import { ALL_VARIANTS, getProfile, supportedBauds, type EcuVariant, type FlashMode } from "@emdzej/probe-nfs-directmode";
   import { BMS46_FULL_LENGTH, BMS46_PARTIAL_LENGTH, isBms46Image } from "@emdzej/probe-nfs-flash-data";
   import { Button } from "@emdzej/forma-svelte";
   import { handoffFile, openInTune, takeForFlash } from "../../../../shared/image-handoff.svelte";
@@ -65,7 +66,12 @@
     }
   });
   const bms46 = $derived(profile ? profile.variant === "BMS46" : bms46File);
-  const fixedBaud = $derived((profile ?? (bms46 ? getProfile("BMS46") : null))?.baudSwitchSupported === false);
+  const bauds = $derived(supportedBauds(profile ?? getProfile(bms46 ? "BMS46" : "MS42")));
+  /* BMS46 speeds are opt-in: its running program refuses them, and no real one has been written faster yet. */
+  $effect(() => {
+    readBaud = writeBaud = bms46 ? 9600 : 38400;
+  });
+  let baudTest: Awaited<ReturnType<typeof testEcuBauds>> = $state(null);
   /* A full BMS46 write also clears its adaptations and EWS code, so a calibration write is the default there. */
   $effect(() => {
     if (bms46) writeMode = "calibration";
@@ -80,7 +86,7 @@
   if (fromTune) writeFile = handoffFile(fromTune);
   let writeFromTune = $state(fromTune !== null);
   /* The last read, kept so it can go to Tune without a round trip through the file system. */
-  let lastRead: { bytes: Uint8Array; name: string } | null = $state(null);
+  let lastRead: { bytes: Uint8Array; name: string; baud: number; asked: number } | null = $state(null);
 
   async function handleProbe() {
     mss.ecu = null;
@@ -94,12 +100,14 @@
   }
 
   async function handleRead() {
-    const image = await readEcuFlash(
+    const asked = readBaud;
+    const read = await readEcuFlash(
       calAvailable ? readMode : "full",
-      fixedBaud ? 9600 : readBaud,
+      readBaud,
       { forceVariant, swapBytes },
     );
-    if (!image) return;
+    if (!read) return;
+    const { image } = read;
     /* TS 5.7 tightened the BlobPart shape — `Uint8Array<ArrayBufferLike>`
        (the modern Uint8Array return type) no longer assigns to the
        narrower ArrayBufferView<ArrayBuffer>. Copy the underlying
@@ -114,7 +122,7 @@
     a.download = `${name}_${calAvailable ? readMode : "full"}${swapBytes ? "_swapped" : ""}.bin`;
     a.click();
     URL.revokeObjectURL(url);
-    lastRead = { bytes: image, name: a.download };
+    lastRead = { bytes: image, name: a.download, baud: read.baud, asked };
   }
 
   async function handleWrite() {
@@ -132,7 +140,13 @@
     await writeEcuFlash(buf, writeMode, { skipVerify, writeBaud, forceVariant });
   }
 
-  const BAUDS = [9600, 19200, 38400, 62500, 125000];
+  async function handleBaudTest() {
+    baudTest = null;
+    baudTest = await testEcuBauds(forceVariant);
+  }
+  const BAUD_RESULT = { ok: "Works", refused: "Refused by the ECU", failed: "Not reliable" };
+  const minutes = (s: number) => (s < 90 ? `${Math.round(s)} s` : `${(s / 60).toFixed(1)} min`);
+
   const modes = $derived<Array<{ value: FlashMode; label: string; disabled?: boolean; title?: string }>>([
     { value: "full", label: "Full flash" },
     { value: "calibration", label: "Calibration", disabled: !calAvailable, title: calAvailable ? undefined : "No calibration regions for this ECU" },
@@ -176,14 +190,6 @@
         <span class="font-medium">{profile?.variant} is read-only:</span> there is no verified erase/program sequence for this ECU.
       </Notice>
     {/if}
-    {#if bms46}
-      <Notice tone="warn" title="BMS46: ignition on, engine off">
-        Writing is new and hasn't been tried on a real car yet: read a full backup first. A calibration write takes about 2 minutes, a full
-        one about 11, and the ECU can take up to 10 seconds after ignition on to unlock. A full write also clears the adaptations, the fault
-        memory and the stored EWS code, so the engine may need an EWS alignment before it starts. If a write is interrupted, write the same
-        image again: the ECU waits for it.
-      </Notice>
-    {/if}
     <RunStatus progress={dm.progress} error={dm.lastError} busy={dm.busy} />
 
     <div class="divide-y divide-line rounded-xl border border-line bg-surface shadow-card">
@@ -212,26 +218,55 @@
             <Segmented label="Read range" bind:value={readMode} items={modes} />
             <label class="flex items-center gap-2">
               Baud
-              {#if fixedBaud}<span class="font-mono text-[13px] text-ink">9600</span>{:else}<select bind:value={readBaud} class={SELECT}>
-                {#each BAUDS as b (b)}<option value={b}>{b}</option>{/each}
-              </select>{/if}
+              <select bind:value={readBaud} disabled={dm.busy} class={SELECT}>
+                {#each bauds as b (b)}<option value={b}>{b}</option>{/each}
+              </select>
             </label>
-            <label class="flex items-center gap-1.5" title="Swap bytes in every 16-bit word (the layout some BMS46 tools expect)">
+            <Button size="sm" disabled={!connected || dm.busy} onclick={handleBaudTest}>Test all speeds</Button>
+            <label class="flex items-center gap-1.5">
               <input type="checkbox" bind:checked={swapBytes} class="accent-primary" />
-              Swap bytes
+              Swap bytes in the saved file
             </label>
           </div>
+          <p class="text-[12px] leading-snug text-faint">
+            Leave "Swap bytes" off unless another program needs it: it turns AB CD into BA DC, the order some BMS46 tools use. Tune and
+            writing in PROBE need it off.
+            {#if bms46}
+              A running BMS46 is expected to refuse anything above 9600. PROBE asks for the speed you pick and reads at 9600 if it's
+              refused. "Test all speeds" only reads.
+            {/if}
+          </p>
         {/snippet}
         {#snippet action()}
           <button class={BTN} disabled={!connected || dm.busy} onclick={handleRead}>Read flash</button>
         {/snippet}
         {#snippet result()}
+          {#if baudTest}
+            {@const t = baudTest}
+            <table class="mb-3 text-left text-[12px] text-muted">
+              <thead class="text-faint">
+                <tr><th class="pr-6 font-medium">Baud</th><th class="pr-6 font-medium">{t.variant}</th><th class="font-medium">Full read</th></tr>
+              </thead>
+              <tbody>
+                {#each t.results as r (r.baud)}
+                  <tr>
+                    <td class="pr-6 font-mono text-ink">{r.baud}</td>
+                    <td class="pr-6">{BAUD_RESULT[r.result]}</td>
+                    <td>{r.bytesPerSecond ? `about ${minutes(t.fullBytes / r.bytesPerSecond)}` : "—"}</td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+            {#if t.error}<p class="mb-3 text-[12px] text-muted">Stopped early: {t.error}</p>{/if}
+          {/if}
           {#if lastRead}
             <div class="flex flex-wrap items-center gap-3">
               <p class="text-[12px] text-muted">
-                Saved <span class="font-hex text-ink">{lastRead.name}</span> ({lastRead.bytes.length.toLocaleString()} bytes)
+                Saved <span class="font-hex text-ink">{lastRead.name}</span> ({lastRead.bytes.length.toLocaleString()} bytes), read at {lastRead.baud} baud{lastRead.baud === lastRead.asked
+                  ? ""
+                  : `: ${lastRead.asked} didn't work`}
               </p>
-              <Button size="sm" onclick={() => lastRead && openInTune({ ...lastRead, origin: "Direct DS2 read" })}>Open in Tune</Button>
+              <Button size="sm" onclick={() => lastRead && openInTune({ bytes: lastRead.bytes, name: lastRead.name, origin: "Direct DS2 read" })}>Open in Tune</Button>
             </div>
           {/if}
         {/snippet}
@@ -257,15 +292,21 @@
             <Segmented label="Write range" bind:value={writeMode} items={modes} disabled={readOnly} />
             <label class="flex items-center gap-2">
               Baud
-              {#if fixedBaud}<span class="font-mono text-[13px] text-ink">9600</span>{:else}<select bind:value={writeBaud} disabled={readOnly} class={SELECT}>
-                {#each BAUDS as b (b)}<option value={b}>{b}</option>{/each}
-              </select>{/if}
+              <select bind:value={writeBaud} disabled={readOnly || dm.busy} class={SELECT}>
+                {#each bauds as b (b)}<option value={b}>{b}</option>{/each}
+              </select>
             </label>
             <label class="flex items-center gap-1.5">
               <input type="checkbox" bind:checked={skipVerify} disabled={readOnly} class="accent-primary" />
               Skip verify
             </label>
           </div>
+          {#if bms46}
+            <p class="text-[12px] leading-snug text-faint">
+              Use 9600 for the first write. A higher speed starts after the erase; if it doesn't work, PROBE writes at 9600.
+              {#if writeMode === "full"}A full write also clears the adaptations, the fault memory and the stored EWS code, so the engine may need an EWS alignment before it starts.{/if}
+            </p>
+          {/if}
         {/snippet}
         {#snippet action()}
           <button class={BTN_DANGER} disabled={!connected || dm.busy || !writeFile || readOnly} onclick={handleWrite}>

@@ -111,11 +111,20 @@ export interface EcuProfile {
    */
   readOnly?: boolean;
   /**
-   * Whether the ECU is known to accept the DS2 `0x91` baud-switch
-   * command. When false the session stays at 9600 regardless of the
-   * requested read/write baud. Defaults to true.
+   * `'bootloader'`: only the boot loader is known to take the `0x91` baud switch, not the running program. A read then
+   * asks and stays at 9600 when refused; a write switches after the first erase, which starts the boot loader. Both
+   * default to 9600. Unset: `0x91` works in the normal session, and transfers default to 38400.
    */
-  baudSwitchSupported?: boolean;
+  baudSwitch?: 'bootloader';
+  /** The rates the ECU's `0x91` table holds. Defaults to {@link DEFAULT_BAUDS}. */
+  bauds?: readonly number[];
+}
+
+/** Rates of the MS4x / GS20 `0x91` command. */
+export const DEFAULT_BAUDS: readonly number[] = [9600, 19200, 38400, 62500, 125000];
+
+export function supportedBauds(profile: EcuProfile): readonly number[] {
+  return profile.bauds ?? DEFAULT_BAUDS;
 }
 
 /**
@@ -259,13 +268,13 @@ const GS20_PROFILE: EcuProfile = {
  * its DS2 programming telegrams are the same family. Layout, checksums and maps: https://bms46-wiki.bimmerz.app.
  *
  * Worked out from the ECU's own code and checked by running that code (program 01119700F000, boot loader) in an
- * emulator. Not yet done on a real ECU.
+ * emulator. On a real ECU (Q28G): calibration read and write at 9600. Not yet: a full write, or any faster speed.
  *
  * - The running program answers a read with at most 96 bytes, and refuses 0x4000-0x7FFF unless the segment byte is 0x0F.
  * - It refuses SEED/KEY for about 10 s after ignition on, and while the engine turns.
  * - Erase: the program erases the sector, resets into the boot loader, and the boot loader answers. An interrupted
  *   flash stays in the boot loader, which takes the same telegrams, so it can simply be flashed again.
- * - `0x91` (baud) exists only in the boot loader, so the session stays at 9600.
+ * - `0x91` (baud) exists only in the boot loader; the running program answers 0xFF. So a read normally stays at 9600.
  * - Erasing the program (any address from 0x10000) also erases 0x4000-0x7FFF: adaptations, fault memory and the stored
  *   EWS code. The boot loader keeps and rewrites 0x3FD20-0x3FFF3 (production data, AIF) and 0x144B0 itself, so those are
  *   left out of the write; another ECU's image could not be programmed over them.
@@ -293,7 +302,8 @@ const BMS46_PROFILE: EcuProfile = {
   identSignatures: [],
   calibrationVerified: true,
   authWaitMs: 15_000,
-  baudSwitchSupported: false,
+  baudSwitch: 'bootloader',
+  bauds: [9600, 19200, 38400, 50000, 100000, 125000],
 };
 
 export const ALL_PROFILES: ReadonlyArray<EcuProfile> = [
