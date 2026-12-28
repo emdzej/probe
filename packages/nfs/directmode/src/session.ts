@@ -1151,7 +1151,7 @@ export async function writeFlash(
     }
   }
 
-  onProgress?.({ stage: 'done', message: 'complete' });
+  onProgress?.({ stage: 'done', message: `complete, ${verified ? 'verified, ' : ''}written at ${baud} baud` });
   return {
     variant: profile.variant,
     mode: opts.mode,

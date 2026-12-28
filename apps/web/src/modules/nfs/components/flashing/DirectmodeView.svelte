@@ -215,13 +215,9 @@
             </label>
             <label class="flex items-center gap-1.5">
               <input type="checkbox" bind:checked={swapBytes} class="accent-primary" />
-              Swap bytes in the saved file
+              Swap bytes
             </label>
           </div>
-          <p class="text-[12px] leading-snug text-faint">
-            Leave "Swap bytes" off unless another program needs it: it turns AB CD into BA DC, the order some BMS46 tools use. Tune and
-            writing in PROBE need it off.
-          </p>
         {/snippet}
         {#snippet action()}
           <button class={BTN} disabled={!connected || dm.busy} onclick={handleRead}>Read flash</button>
@@ -269,12 +265,6 @@
               Skip verify
             </label>
           </div>
-          {#if bms46}
-            <p class="text-[12px] leading-snug text-faint">
-              Use 9600 for the first write. A higher speed starts after the erase; if it doesn't work, PROBE writes at 9600.
-              {#if writeMode === "full"}A full write also clears the adaptations, the fault memory and the stored EWS code, so the engine may need an EWS alignment before it starts.{/if}
-            </p>
-          {/if}
         {/snippet}
         {#snippet action()}
           <button class={BTN_DANGER} disabled={!connected || dm.busy || !writeFile || readOnly} onclick={handleWrite}>
