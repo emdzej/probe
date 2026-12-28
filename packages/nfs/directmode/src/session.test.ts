@@ -1,91 +1,144 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { fakeBms46 } from '../../flash-data/src/bms46-image.test-util.js';
 import { readFlash, writeFlash, probe } from './session.js';
-import { encodeFrame, calcXor } from './ds2.js';
+import { encodeFrame } from './ds2.js';
+import { deriveKey } from './seed-key.js';
 import type { DirectModeTransport } from './transport-interface.js';
 
 /**
- * Fake BMS46: answers IDENT (0x00) and memory reads (0x06) with a
- * deterministic ROM pattern. Records every request (sans XOR, as the
- * session hands it to the transport) so tests can check the wire.
+ * A BMS46 as its own code behaves: 96-byte reads, 0x4000-0x7FFF only with segment 0x0F, SEED/KEY refused at first,
+ * erase and write only once unlocked, flash that can only clear bits, 0x91 refused.
  */
 class FakeBms46 implements DirectModeTransport {
   readonly requests: Uint8Array[] = [];
-  readonly bauds: number[] = [];
-  readonly rom = new Uint8Array(0x40000).map((_, i) => (i * 7 + (i >> 8)) & 0xff);
+  refuseSeeds = 0;
+  private unlocked = false;
+  private seedFrame: Uint8Array | null = null;
+  constructor(
+    readonly rom = fakeBms46(),
+    private readonly hw = '61',
+  ) {}
 
-  async transact(request: Uint8Array): Promise<Uint8Array> {
-    this.requests.push(request.slice());
-    const [addr, , cmd] = request;
-    if (cmd === 0x00) {
-      const ident = new TextEncoder().encode('1234567A12345678'.padEnd(42, '0'));
-      return encodeFrame(addr, new Uint8Array([0xa0, ...ident]));
+  async transact(r: Uint8Array): Promise<Uint8Array> {
+    this.requests.push(r.slice());
+    const reply = (...b: number[]) => encodeFrame(r[0], new Uint8Array(b));
+    const at = (r[4] << 16) | (r[5] << 8) | r[6];
+    const op = (result: number) => reply(0xa0, r[3], r[4], r[5], r[6], r[7], result);
+    const ident = new TextEncoder().encode(`1234567${this.hw}A345678`.padEnd(42, '0'));
+    switch (r[2]) {
+      case 0x00:
+        return reply(0xa0, ...ident);
+      case 0x06:
+        if (r[3] === 0 && at >= 0x4000 && at < 0x8000) return reply(0xb0);
+        return reply(0xa0, ...this.rom.subarray(at, at + Math.min(r[7], 96)));
+      case 0x90:
+        if (this.seedFrame) {
+          this.unlocked = deriveKey(this.seedFrame, 7).every((k, i) => k === r[3 + i]);
+          return this.unlocked ? reply(0xa0, 0) : reply(0xa2);
+        }
+        if (this.refuseSeeds-- > 0) return reply(0xa2);
+        return (this.seedFrame = reply(0xa0, ...ident));
+      case 0x07:
+        if (!this.unlocked) return reply(0xa2);
+        if (r[3] === 0x06) {
+          if (at >= 0x10000) {
+            this.rom.fill(0xff, 0x4000, 0x8000);
+            this.rom.fill(0xff, 0x10000, 0x3fd20);
+            this.rom.fill(0xff, 0x3fff4);
+          } else this.rom.fill(0xff, 0x8000, 0x10000);
+        } else if (r[3] === 0x02) {
+          for (let i = 0; i < r[7]; i++) {
+            this.rom[at + i] &= r[8 + i];
+            if (this.rom[at + i] !== r[8 + i]) return op(2);
+          }
+        }
+        return op(1);
+      default:
+        return reply(0xff);
     }
-    if (cmd === 0x06) {
-      const a = (request[4] << 16) | (request[5] << 8) | request[6];
-      const n = request[7];
-      return encodeFrame(addr, new Uint8Array([0xa0, ...this.rom.subarray(a, a + n)]));
-    }
-    // Anything else (0x0D, 0x90, 0x91, 0x07 …) — reject like an ECU would.
-    return encodeFrame(addr, new Uint8Array([0xb0]));
   }
-  async reconfigureBaud(b: number) {
-    this.bauds.push(b);
+  async reconfigureBaud() {
+    throw new Error('the BMS46 program has no baud switch');
   }
   async setSessionTimeout() {}
+  get programming() {
+    return this.requests.filter((r) => r[2] === 0x90 || r[2] === 0x07);
+  }
 }
 
 describe('BMS46 session', () => {
-  it('dumps 256 KB with the same wire frames as the reference dumper', async () => {
+  it('is recognised by its IDENT and read in full', async () => {
     const t = new FakeBms46();
-    const { variant, image } = await readFlash(
-      { iface: t, forceVariant: 'BMS46' },
-      { mode: 'full', readBaud: 38400 }, // must be ignored — no baud switch
-    );
-    expect(variant).toBe('BMS46');
+    expect((await probe({ iface: t })).variant).toBe('BMS46');
+    const { image } = await readFlash({ iface: t }, { mode: 'full', readBaud: 38400 });
     expect(image).toEqual(t.rom);
-
-    const reads = t.requests.filter((r) => r[2] === 0x06);
-    // 2621 × 100 B + 1 × 44 B
-    expect(reads).toHaveLength(2622);
-    // Reference example frame: 12 09 06 00 00 00 00 64 79
-    const first = [...reads[0], calcXor(reads[0])];
-    expect(first).toEqual([0x12, 0x09, 0x06, 0x00, 0x00, 0x00, 0x00, 0x64, 0x79]);
-    expect(reads.at(-1)![7]).toBe(44);
-
-    // No baud switch, no auth, no programming telegrams.
-    expect(t.bauds).toHaveLength(0);
-    expect(t.requests.some((r) => [0x91, 0x90, 0x07].includes(r[2]))).toBe(false);
+    expect(t.programming).toHaveLength(0);
   });
 
-  it('swapBytes returns the 16-bit byte-swapped image', async () => {
+  it('reads the calibration as the usual 32 KB partial, and swaps bytes on request', async () => {
     const t = new FakeBms46();
-    const { image } = await readFlash(
-      { iface: t, forceVariant: 'BMS46' },
-      { mode: 'full', swapBytes: true },
-    );
-    expect(image[0]).toBe(t.rom[1]);
-    expect(image[1]).toBe(t.rom[0]);
+    const { image } = await readFlash({ iface: t }, { mode: 'calibration' });
+    expect(image).toEqual(t.rom.slice(0x8010, 0x10010));
+    const swapped = await readFlash({ iface: t }, { mode: 'calibration', swapBytes: true });
+    expect([swapped.image[0], swapped.image[1]]).toEqual([image[1], image[0]]);
   });
 
-  it('rejects calibration mode (no calibration region known)', async () => {
+  it.each(['full', 'partial'])('writes only the calibration from a %s file', async (kind) => {
     const t = new FakeBms46();
+    const before = t.rom.slice();
+    const next = fakeBms46('F000T01X');
+    const file = kind === 'full' ? next : next.slice(0x8010, 0x10010);
+    const r = await writeFlash(file, { iface: t }, { mode: 'calibration' });
+    expect(r.verified).toBe(true);
+    expect(t.rom.slice(0x8010, 0x10000)).toEqual(next.slice(0x8010, 0x10000));
+    expect(t.rom.slice(0, 0x8000)).toEqual(before.slice(0, 0x8000));
+    expect(t.rom.slice(0x10000)).toEqual(before.slice(0x10000));
+  });
+
+  it('writes a full image and leaves the ECU its own production data', async () => {
+    const t = new FakeBms46();
+    const before = t.rom.slice();
+    const next = fakeBms46('F000T01X').fill(0x11, 0x3fd20, 0x3fff4);
+    const r = await writeFlash(next, { iface: t }, { mode: 'full' });
+    expect(r.verified).toBe(true);
+    expect(t.rom.slice(0x144d0, 0x3fd20)).toEqual(next.slice(0x144d0, 0x3fd20));
+    expect(t.rom.slice(0x3fd20, 0x3fff4)).toEqual(before.slice(0x3fd20, 0x3fff4));
+    expect(t.rom.slice(0, 0x4000)).toEqual(before.slice(0, 0x4000));
+  });
+
+  it('waits while the ECU refuses SEED/KEY after ignition on', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 500 });
+    try {
+      const t = new FakeBms46();
+      t.refuseSeeds = 3;
+      const r = await writeFlash(fakeBms46(), { iface: t }, { mode: 'calibration', skipVerify: true });
+      expect(r.bytesWritten).toBeGreaterThan(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('refuses to write another ECU, even when BMS46 is forced', async () => {
+    const t = new FakeBms46(fakeBms46(), '19'); // an MS43
     await expect(
-      readFlash({ iface: t, forceVariant: 'BMS46' }, { mode: 'calibration' }),
-    ).rejects.toThrow(/use full mode/);
-    expect(t.requests.some((r) => r[2] === 0x06)).toBe(false);
+      writeFlash(fakeBms46(), { iface: t, forceVariant: 'BMS46' }, { mode: 'full' }),
+    ).rejects.toThrow(/not a BMS46/);
+    expect(t.programming).toHaveLength(0);
   });
 
-  it('refuses to write without touching the bus', async () => {
-    const t = new FakeBms46();
-    await expect(
-      writeFlash(new Uint8Array(0x40000), { iface: t, forceVariant: 'BMS46' }, { mode: 'full' }),
-    ).rejects.toThrow(/read-only/);
-    expect(t.requests).toHaveLength(0);
-  });
-
-  it('probe with forced variant reports BMS46', async () => {
-    const r = await probe({ iface: new FakeBms46(), forceVariant: 'BMS46' });
-    expect(r.variant).toBe('BMS46');
-    expect(r.ident.hwNumber).toBe('1234567');
+  it('refuses an image the ECU would not start with, before unlocking or erasing', async () => {
+    const edited = fakeBms46();
+    edited[0x9000] ^= 1;
+    const cases: Array<[Uint8Array, 'full' | 'calibration', RegExp]> = [
+      [edited, 'calibration', /checksum is wrong/],
+      [edited, 'full', /checksum is wrong/],
+      [fakeBms46('EF00T00X', 'EF00'), 'calibration', /different software versions/],
+      [new Uint8Array(0x40000), 'full', /not a BMS46 image/],
+    ];
+    for (const [image, mode, why] of cases) {
+      const t = new FakeBms46();
+      await expect(writeFlash(image, { iface: t }, { mode })).rejects.toThrow(why);
+      expect(t.programming).toHaveLength(0);
+    }
   });
 });

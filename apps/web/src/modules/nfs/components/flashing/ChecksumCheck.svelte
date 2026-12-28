@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
-   * Write-step checksum panel: checks the chosen MS42/MS43 image as soon as it is picked and, when the checksums don't
-   * match, offers to correct them before writing (on by default). Hidden for images that aren't MS42/MS43.
+   * Write-step checksum panel: checks the chosen MS42/MS43 or BMS46 image as soon as it is picked and, when the checksums don't
+   * match, offers to correct them before writing (on by default). Hidden for other images.
    * The view does the correction at write time with `correctChecksumsForWrite`.
    */
   import { Checkbox, Notice } from "@emdzej/forma-svelte";

@@ -1,16 +1,19 @@
 <script lang="ts">
   /**
-   * Tune → Flash: pick the Flash tool that will write this image, check the MS42/MS43 checksums, and open Flash with
+   * Tune → Flash: pick the Flash tool that will write this image, check the MS42/MS43/BMS46 checksums, and open Flash with
    * the image in that tool's write step. Nothing is written here: Flash's own write button (and its confirmation)
    * stays the only way to the car.
    */
   import { Button, Checkbox, Dialog, Notice, Segmented } from "@emdzej/forma-svelte";
   import {
     detectVariant,
+    isBms46Image,
+    isSwappedBms46Image,
+    prepareBms46,
     prepareMs4xChecksums,
+    verifyBms46,
     verifyMs4xChecksums,
     MS4X_EXPECTED_FILE_LENGTH,
-    type Ms4xChecksumReport,
   } from "@emdzej/probe-nfs-flash-data";
   import { openInFlash, type FlashTarget } from "../../../shared/image-handoff.svelte";
   import { app, writeBytes } from "../lib/state.svelte";
@@ -21,11 +24,23 @@
 
   const size = $derived(app.binary?.length ?? 0);
   const isMs4xSize = $derived(size === MS4X_EXPECTED_FILE_LENGTH);
-  const isTvSize = $derived(size === TV_SIZE);
-
-  /** MS42/MS43 detection and checksum state; recomputed whenever the image changes. */
-  const ms4x = $derived.by((): { variant: string; report: Ms4xChecksumReport } | { error: string } | null => {
+  /* A full BMS46 image is as long as a TV module's: never offer the TV module's tool for it. */
+  const isBms46 = $derived.by(() => {
     void app.binaryRev;
+    return app.binary !== null && (isBms46Image(app.binary) || isSwappedBms46Image(app.binary));
+  });
+  const isTvSize = $derived(size === TV_SIZE && !isBms46);
+
+  /** MS42/MS43/BMS46 detection and checksum state; recomputed whenever the image changes. */
+  const ms4x = $derived.by((): { variant: string; report: { allValid: boolean } } | { error: string } | null => {
+    void app.binaryRev;
+    if (app.binary && isBms46) {
+      try {
+        return { variant: "BMS46", report: verifyBms46(app.binary) };
+      } catch (err) {
+        return { error: err instanceof Error ? err.message : String(err) };
+      }
+    }
     if (!app.binary || !isMs4xSize) return null;
     const variant = detectVariant(app.binary);
     if (!variant) return null;
@@ -49,7 +64,7 @@
       value: "bootmode-tv",
       label: "Bootmode TV module",
       disabled: !isTvSize,
-      title: isTvSize ? "On the bench, boot pad shorted" : "Needs a 256 KB image",
+      title: isTvSize ? "On the bench, boot pad shorted" : isBms46 ? "This is a BMS46 image" : "Needs a TV module's 256 KB image",
     },
   ]);
 
@@ -66,7 +81,7 @@
   });
 
   const DESCRIBE: Record<FlashTarget, string> = {
-    directmode: "Writes the ECU in the car over the K-line cable (MS42, MS43, GS20).",
+    directmode: "Writes the ECU in the car over the K-line cable (MS42, MS43, GS20, BMS46).",
     "bootmode-ms4x": "Writes an MS42/MS43 on the bench through the C167 boot loader, with the BOOT pin grounded.",
     "bootmode-tv": "Writes the TV tuner module on the bench through the C165 boot loader, with the boot pad shorted.",
   };
@@ -77,7 +92,9 @@
       // Correct them in Tune's own copy, so what you flash is what you see (and can save).
       const fixed = app.binary.slice();
       try {
-        prepareMs4xChecksums(fixed); // rewrites, re-verifies, throws if still wrong
+        // Both rewrite, re-verify and throw if still wrong.
+        if (isBms46) prepareBms46(fixed);
+        else prepareMs4xChecksums(fixed);
       } catch (err) {
         fixError = err instanceof Error ? err.message : String(err);
         return;

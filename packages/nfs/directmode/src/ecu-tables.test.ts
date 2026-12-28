@@ -89,27 +89,32 @@ describe('ECU tables', () => {
   describe('BMS46', () => {
     const p = getProfile('BMS46');
 
-    it('is read-only with no write regions in either mode', () => {
-      expect(p.readOnly).toBe(true);
-      expect(pickRegions(p, 'full', 'write')).toHaveLength(0);
-      expect(pickRegions(p, 'calibration', 'write')).toHaveLength(0);
+    it('never writes the boot sector, the 0x4000-0x7FFF data or what the boot loader restores itself', () => {
+      for (const mode of ['full', 'calibration'] as const) {
+        for (const r of pickRegions(p, mode)) {
+          expect(r.start).toBeGreaterThanOrEqual(0x8010);
+          expect(r.binOffset).toBe(r.start);
+          expect((r.end - r.start + 1) % 2).toBe(0);
+          for (const [from, to] of [[0x14454, 0x144cf], [0x3fd20, 0x3fff3]]) {
+            expect(r.end < from || r.start > to).toBe(true);
+          }
+        }
+      }
     });
 
-    it('reads the full 256 KB from 0x000000 at DME address 0x12', () => {
-      expect(p.ds2Addr).toBe(0x12);
-      expect(p.binSize).toBe(0x40000);
+    it('writes the program under one erase, its valid marker last, then the calibration', () => {
+      const r = pickRegions(p, 'full');
+      expect(r.map((x) => x.eraseAddr ?? x.start)).toEqual([0x10000, 0x10000, 0x10000, 0x8010]);
+      expect(r[2].end).toBe(0x3ffff);
+      expect(r[3]).toEqual(pickRegions(p, 'calibration')[0]);
+    });
+
+    it('reads 256 KB, or the 32 KB partial, in the 96-byte blocks the ECU allows', () => {
       expect(totalBytesForMode(p, 'full', 'read')).toBe(0x40000);
-      expect(pickRegions(p, 'full', 'read')[0]).toMatchObject({ start: 0, binOffset: 0 });
-    });
-
-    it('uses the reference tool\'s 100-byte read chunk and stays at 9600', () => {
-      expect(p.readBlockSize).toBe(100);
+      expect(totalBytesForMode(p, 'calibration', 'read')).toBe(0x8000);
+      expect(p.readBlockSize).toBe(96);
+      expect(p.readSegment).toBe(0x0f);
       expect(p.baudSwitchSupported).toBe(false);
-    });
-
-    it('has no dispatch key, so it is never auto-detected', () => {
-      expect(p.identKey).toBeNull();
-      expect(ALL_VARIANTS).toContain('BMS46');
     });
   });
 

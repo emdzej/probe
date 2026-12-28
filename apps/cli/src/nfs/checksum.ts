@@ -1,5 +1,5 @@
 /**
- * `nfsx checksum` — verify or recompute MS42/MS43 firmware checksums.
+ * `nfsx checksum` — verify or recompute MS42/MS43 (and BMS46) firmware checksums.
  *
  * Hardware-independent. Operates on a local 512 KB BIN file. Auto-detects
  * MS42 vs MS43 by reading the program-checksum header pointer. Computes
@@ -16,6 +16,9 @@ import chalk from 'chalk';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
+  isBms46Image,
+  prepareBms46,
+  verifyBms46,
   verifyMs4xChecksums,
   rewriteMs4xChecksums,
   type Ms4xEcuVariant,
@@ -37,6 +40,32 @@ function resolveVariantOverride(v?: ChecksumVariantArg): Ms4xEcuVariant | undefi
   return v;
 }
 
+function runBms46(buf: Buffer, opts: ChecksumOptions): number {
+  try {
+    if (opts.rewrite) {
+      prepareBms46(buf);
+      writeFileSync(resolve(opts.output ?? opts.file), buf);
+    }
+    const report = verifyBms46(buf);
+    if (opts.json) {
+      process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+    } else {
+      process.stdout.write(chalk.bold(`File:    ${opts.file}\nVariant: BMS46 ${report.calIdent} (${report.layout})\n\n`));
+      for (const r of report.results) {
+        const hex = (n: number, w: number) => `0x${n.toString(16).toUpperCase().padStart(w, '0')}`;
+        const status = r.match ? chalk.green('MATCH') : chalk.red('MISMATCH');
+        process.stdout.write(
+          `${chalk.cyan(r.name.padEnd(12))} ${status} stored=${hex(r.stored, 4)} computed=${hex(r.computed, 4)} @ ${hex(r.resultOffset, 5)}\n`,
+        );
+      }
+    }
+    return report.allValid ? 0 : 1;
+  } catch (err) {
+    process.stderr.write(chalk.red(`error: ${(err as Error).message}\n`));
+    return 2;
+  }
+}
+
 export function runChecksumCmd(opts: ChecksumOptions): number {
   let buf: Buffer;
   try {
@@ -45,6 +74,8 @@ export function runChecksumCmd(opts: ChecksumOptions): number {
     process.stderr.write(chalk.red(`error: ${(err as Error).message}\n`));
     return 2;
   }
+
+  if (isBms46Image(buf)) return runBms46(buf, opts);
 
   const variantOverride = resolveVariantOverride(opts.variant);
 

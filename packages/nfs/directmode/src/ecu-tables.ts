@@ -54,6 +54,10 @@ export interface EcuProfile {
    * cap returns DS2 status 0xB0.
    */
   readBlockSize: number;
+  /** Segment byte of cmd 0x06 (the byte before the 24-bit address). Defaults to 0. */
+  readSegment?: number;
+  /** How long to keep asking for a seed while the ECU refuses it (0xA2) after ignition on. Defaults to 0. */
+  authWaitMs?: number;
   /** Expected total BIN size (the source file the host loads). */
   binSize: number;
   /**
@@ -251,45 +255,44 @@ const GS20_PROFILE: EcuProfile = {
 };
 
 /**
- * BMS46 — DME for the BMW M43TU (e.g. E46 316i/318i). Motorola MC68336
- * (CPU32, big-endian) — NOT a C167 like MS4x. Layout, checksums and map
- * definitions: https://bms46-wiki.bimmerz.app.
+ * BMS46 — DME for the BMW M43TU (e.g. E46 316i/318i). Motorola MC68336 (CPU32, big-endian), NOT a C167 like MS4x, but
+ * its DS2 programming telegrams are the same family. Layout, checksums and maps: https://bms46-wiki.bimmerz.app.
  *
- * **READ-ONLY.** The read protocol comes from the community ROM dumper
- * XeTK/BMW-BMS46-Flasher (https://github.com/XeTK/BMW-BMS46-Flasher),
- * which issues plain DS2 `0x06`
- * memory reads at 9600 8E1:
+ * Worked out from the ECU's own code and checked by running that code (program 01119700F000, boot loader) in an
+ * emulator. Not yet done on a real ECU.
  *
- *   12 09 06 00 00 00 00 64 79   → read 0x64 bytes @ 0x000000
- *
- * walking 0x000000-0x03FFFF (256 KB) in 100-byte chunks. That tool has
- * no erase / program / auth path, so nothing here describes how to
- * write a BMS46 — `writeFlash` refuses this profile. Do not add write
- * regions without a verified memory map + erase-sector layout.
- *
- * - No known `0x0D` dispatch key → must be selected explicitly
- *   (`--variant BMS46`); auto-detect can't distinguish it from other
- *   0x12 DMEs.
- * - 100-byte read chunks (what the reference tool uses; the 123-byte
- *   MS4x cap is unverified here).
- * - Baud switch (`0x91`) is unverified → reads stay at 9600 (~6 min
- *   for the full 256 KB).
- * - Some BMS46 images are distributed 16-bit byte-swapped; use the
- *   `swapBytes` read option to produce that layout.
+ * - The running program answers a read with at most 96 bytes, and refuses 0x4000-0x7FFF unless the segment byte is 0x0F.
+ * - It refuses SEED/KEY for about 10 s after ignition on, and while the engine turns.
+ * - Erase: the program erases the sector, resets into the boot loader, and the boot loader answers. An interrupted
+ *   flash stays in the boot loader, which takes the same telegrams, so it can simply be flashed again.
+ * - `0x91` (baud) exists only in the boot loader, so the session stays at 9600.
+ * - Erasing the program (any address from 0x10000) also erases 0x4000-0x7FFF: adaptations, fault memory and the stored
+ *   EWS code. The boot loader keeps and rewrites 0x3FD20-0x3FFF3 (production data, AIF) and 0x144B0 itself, so those are
+ *   left out of the write; another ECU's image could not be programmed over them.
+ * - The boot sector 0x0000-0x3FFF is never erased or written.
  */
 const BMS46_PROFILE: EcuProfile = {
   variant: 'BMS46',
   ds2Addr: 0x12,
-  blockSize: 0, // no write path
-  readBlockSize: 100,
+  blockSize: 118,
+  readBlockSize: 96,
+  readSegment: 0x0f,
   binSize: 0x40000,
-  fullRegions: [],
-  calibrationRegions: [],
+  fullRegions: [
+    { start: 0x10000, end: 0x14453, binOffset: 0x10000, eraseAddr: 0x10000 },
+    { start: 0x144d0, end: 0x3fd1f, binOffset: 0x144d0, eraseAddr: 0x10000 },
+    { start: 0x3fff4, end: 0x3ffff, binOffset: 0x3fff4, eraseAddr: 0x10000 }, // "program valid" marker, last
+    { start: 0x08010, end: 0x0ffff, binOffset: 0x08010 },
+  ],
   readFullRegions: [{ start: 0x00000, end: 0x3ffff, binOffset: 0x00000 }],
+  // Ends with the CRC and the "calibration valid" marker, so an interrupted write never looks complete.
+  calibrationRegions: [{ start: 0x08010, end: 0x0ffff, binOffset: 0x08010 }],
+  // 32 KB, the layout partial files are shared in (the last 16 bytes are the start of the program).
+  readCalibrationRegions: [{ start: 0x08010, end: 0x1000f, binOffset: 0x08010 }],
   identKey: null,
   identSignatures: [],
-  calibrationVerified: false,
-  readOnly: true,
+  calibrationVerified: true,
+  authWaitMs: 15_000,
   baudSwitchSupported: false,
 };
 

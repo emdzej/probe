@@ -17,6 +17,7 @@
     isWebSerialSupported,
   } from "../../lib/directmode-session.svelte";
   import { ALL_VARIANTS, getProfile, type EcuVariant, type FlashMode } from "@emdzej/probe-nfs-directmode";
+  import { BMS46_FULL_LENGTH, BMS46_PARTIAL_LENGTH, isBms46Image } from "@emdzej/probe-nfs-flash-data";
   import { Button } from "@emdzej/forma-svelte";
   import { handoffFile, openInTune, takeForFlash } from "../../../../shared/image-handoff.svelte";
   import Mss5xSteps from "./Mss5xSteps.svelte";
@@ -35,7 +36,7 @@
   const family = $derived(
     variant === "mss5x" || (variant === "" && mss.ecu !== null && dm.probeResult === null) ? "mss5x" : "ms4x",
   );
-  /* The picked variant, else what auto-detect found (so a detected BMS46 is read-only too). */
+  /* The picked variant, else what auto-detect found (so a detected BMS46 gets its limits too). */
   const profile = $derived(
     forceVariant
       ? getProfile(forceVariant)
@@ -44,7 +45,6 @@
         : null,
   );
   const readOnly = $derived(profile?.readOnly === true);
-  const fixedBaud = $derived(profile?.baudSwitchSupported === false);
   const calAvailable = $derived(
     !profile || (profile.readCalibrationRegions ?? profile.calibrationRegions).length > 0,
   );
@@ -55,6 +55,21 @@
   let writeMode: FlashMode = $state("full");
   let writeBaud: number = $state(38400);
   let skipVerify = $state(false);
+  /* The picked image can tell before the ECU has been probed. */
+  let bms46File = $state(false);
+  $effect(() => {
+    const f = writeFile;
+    bms46File = false;
+    if (f && (f.size === BMS46_FULL_LENGTH || f.size === BMS46_PARTIAL_LENGTH)) {
+      void f.arrayBuffer().then((ab) => writeFile === f && (bms46File = isBms46Image(new Uint8Array(ab))));
+    }
+  });
+  const bms46 = $derived(profile ? profile.variant === "BMS46" : bms46File);
+  const fixedBaud = $derived((profile ?? (bms46 ? getProfile("BMS46") : null))?.baudSwitchSupported === false);
+  /* A full BMS46 write also clears its adaptations and EWS code, so a calibration write is the default there. */
+  $effect(() => {
+    if (bms46) writeMode = "calibration";
+  });
   let writeFile: File | null = $state(null);
   /* MS42/MS43 checksums: corrected before writing when they don't match (ChecksumCheck shows the state). */
   let fixChecksums = $state(true);
@@ -127,7 +142,7 @@
 <ToolPage
   eyebrow="Flash · K-line"
   title="Direct DS2"
-  description="Raw DS2 over the K-line: IDENT, seed/key, erase, write, verify. MS42, MS43, GS20, BMS46 (read-only) and the M engines' MSS52, MSS54 and MSS54HP (CSL included) are detected automatically; pick one to override."
+  description="Raw DS2 over the K-line: IDENT, seed/key, erase, write, verify. MS42, MS43, GS20, BMS46 and the M engines' MSS52, MSS54 and MSS54HP (CSL included) are detected automatically; pick one to override."
 >
   {#snippet aside()}
     <label class="flex items-center gap-2 text-[13px] text-muted">
@@ -158,8 +173,15 @@
     {:else}
     {#if readOnly}
       <Notice tone="warn">
-        <span class="font-medium">{profile?.variant} is read-only:</span> a full 256 KB dump at 9600 baud (about 6 min). Writing is off because
-        there is no verified erase/program sequence for this ECU.
+        <span class="font-medium">{profile?.variant} is read-only:</span> there is no verified erase/program sequence for this ECU.
+      </Notice>
+    {/if}
+    {#if bms46}
+      <Notice tone="warn" title="BMS46: ignition on, engine off">
+        Writing is new and hasn't been tried on a real car yet: read a full backup first. A calibration write takes about 2 minutes, a full
+        one about 11, and the ECU can take up to 10 seconds after ignition on to unlock. A full write also clears the adaptations, the fault
+        memory and the stored EWS code, so the engine may need an EWS alignment before it starts. If a write is interrupted, write the same
+        image again: the ECU waits for it.
       </Notice>
     {/if}
     <RunStatus progress={dm.progress} error={dm.lastError} busy={dm.busy} />
@@ -190,9 +212,9 @@
             <Segmented label="Read range" bind:value={readMode} items={modes} />
             <label class="flex items-center gap-2">
               Baud
-              <select bind:value={readBaud} disabled={fixedBaud} class={SELECT}>
+              {#if fixedBaud}<span class="font-mono text-[13px] text-ink">9600</span>{:else}<select bind:value={readBaud} class={SELECT}>
                 {#each BAUDS as b (b)}<option value={b}>{b}</option>{/each}
-              </select>
+              </select>{/if}
             </label>
             <label class="flex items-center gap-1.5" title="Swap bytes in every 16-bit word (the layout some BMS46 tools expect)">
               <input type="checkbox" bind:checked={swapBytes} class="accent-primary" />
@@ -235,9 +257,9 @@
             <Segmented label="Write range" bind:value={writeMode} items={modes} disabled={readOnly} />
             <label class="flex items-center gap-2">
               Baud
-              <select bind:value={writeBaud} disabled={readOnly} class={SELECT}>
+              {#if fixedBaud}<span class="font-mono text-[13px] text-ink">9600</span>{:else}<select bind:value={writeBaud} disabled={readOnly} class={SELECT}>
                 {#each BAUDS as b (b)}<option value={b}>{b}</option>{/each}
-              </select>
+              </select>{/if}
             </label>
             <label class="flex items-center gap-1.5">
               <input type="checkbox" bind:checked={skipVerify} disabled={readOnly} class="accent-primary" />

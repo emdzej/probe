@@ -1,15 +1,33 @@
 // Shared pre-flash checksum step for `nfs directmode write` and `nfs bootmode write`.
 //
-// Recomputes MS42/MS43 checksums in place and re-verifies them. Returns
+// Recomputes MS42/MS43 (or BMS46) checksums in place and re-verifies them. Returns
 // false (and prints why) when the flash must be aborted: the image is not
-// an MS42/MS43 BIN, or a checksum is still invalid after the rewrite.
+// one of those, or a checksum is still invalid after the rewrite.
 
 import chalk from 'chalk';
-import { prepareMs4xChecksums } from '@emdzej/probe-nfs-flash-data';
+import { isBms46Image, prepareBms46, prepareMs4xChecksums } from '@emdzej/probe-nfs-flash-data';
 
 const hex = (v: number, bytes: number) => v.toString(16).toUpperCase().padStart(bytes * 2, '0');
 
 export function recalcChecksumsBeforeFlash(image: Uint8Array, json: boolean): boolean {
+  if (isBms46Image(image)) {
+    try {
+      const b = prepareBms46(image);
+      if (!json) {
+        for (const [i, a] of b.after.results.entries()) {
+          const was = b.before.results[i];
+          const text = was.match ? `ok ${hex(a.stored, 2)}` : `rewritten ${hex(was.stored, 2)} → ${hex(a.stored, 2)}`;
+          process.stderr.write(chalk.dim(`checksum (BMS46) ${a.name}: ${text}\n`));
+        }
+      }
+      return true;
+    } catch (err) {
+      process.stderr.write(
+        chalk.red(`error: --calculate-checksum: ${(err as Error).message}. Nothing was flashed.\n`),
+      );
+      return false;
+    }
+  }
   let r;
   try {
     r = prepareMs4xChecksums(image);

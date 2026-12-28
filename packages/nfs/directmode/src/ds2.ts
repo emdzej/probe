@@ -98,6 +98,8 @@ export class Ds2FrameError extends Error {
 /** Status byte semantics per `docs/raw-ds2-flashing.md` §1.6. */
 export const DS2_STATUS_OK = 0xa0;
 export const DS2_STATUS_PENDING = 0xa1;
+/** The ECU won't do this now (locked, engine running, or not in programming mode). */
+export const DS2_STATUS_REJECTED = 0xa2;
 export const DS2_STATUS_TRANSPORT_ERR = 0xb0;
 export const DS2_STATUS_FRAMING_ERR = 0xc0;
 

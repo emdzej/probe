@@ -29,7 +29,17 @@ import {
   DS2_PROG_VERIFY,
   DS2_STATUS_OK,
   DS2_STATUS_PENDING,
+  DS2_STATUS_REJECTED,
 } from './ds2.js';
+import {
+  BMS46_PARTIAL_BASE,
+  BMS46_PARTIAL_LENGTH,
+  BMS46_PROGRAM_ID,
+  bms46CalibrationProblem,
+  bms46FullImageProblem,
+  bms46Mismatch,
+  verifyBms46,
+} from '@emdzej/probe-nfs-flash-data';
 import { decodeIdent, type IdentFields } from './identity.js';
 import {
   buildSeedRequestPayload,
@@ -316,7 +326,12 @@ async function runAuth(
   //    Full DS2 frame on the wire is
   //    [ADDR] [LEN=8] [0x90, 0x42, 0x4D, 0x57, NONCE] [XOR].
   const seedReq = buildSeedRequestPayload(nonce);
-  const seedFrame = await sendAndReceiveRaw(iface, profile.ds2Addr, seedReq);
+  let seedFrame = await sendAndReceiveRaw(iface, profile.ds2Addr, seedReq);
+  const deadline = Date.now() + (profile.authWaitMs ?? 0);
+  while (seedFrame[2] === DS2_STATUS_REJECTED && Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 1000));
+    seedFrame = await sendAndReceiveRaw(iface, profile.ds2Addr, seedReq);
+  }
 
   // Response shape:
   //   - STATUS (frame[2]) must be 0xA0.
@@ -326,7 +341,10 @@ async function runAuth(
   const lenByte = seedFrame[1];
   if (status !== DS2_STATUS_OK) {
     throw new DirectModeError(
-      `seed request rejected (status 0x${status.toString(16)})`,
+      `seed request rejected (status 0x${status.toString(16)})` +
+        (status === DS2_STATUS_REJECTED
+          ? ': ignition on, engine off, then try again (after three wrong keys, switch the ignition off first)'
+          : ''),
       'auth',
     );
   }
@@ -459,10 +477,10 @@ function buildWriteRequest(addr24: number, data: Uint8Array): Uint8Array {
   return out;
 }
 
-function buildReadRequest(addr: number, size: number): Uint8Array {
+function buildReadRequest(addr: number, size: number, segment = 0): Uint8Array {
   return new Uint8Array([
     DS2_CMD_MEMORY_READ,
-    (addr >> 24) & 0xff,
+    segment,
     (addr >> 16) & 0xff,
     (addr >> 8) & 0xff,
     addr & 0xff,
@@ -568,7 +586,7 @@ async function readRegion(
     const resp = await sendAndAwaitOk(
       iface,
       profile.ds2Addr,
-      buildReadRequest(region.start + pos, chunkSize),
+      buildReadRequest(region.start + pos, chunkSize, profile.readSegment),
       { totalTimeoutMs: 10_000 },
     );
     const data = resp.subarray(1);
@@ -723,6 +741,45 @@ export interface DirectModeWriteResult {
   verified: boolean;
 }
 
+/**
+ * Everything that would leave a BMS46 not starting, checked before the first erase: checksums, end markers, and that
+ * program and calibration belong together (for a calibration write, against the program in the ECU).
+ */
+async function checkBms46(
+  iface: DirectModeTransport,
+  profile: EcuProfile,
+  image: Uint8Array,
+  mode: FlashMode,
+  onProgress?: DirectModeProgressFn,
+): Promise<void> {
+  const refuse = (why: string) => new DirectModeError(`${why}. Nothing was written.`, 'precheck');
+  let problem: string | null;
+  try {
+    const partial = image.subarray(BMS46_PARTIAL_BASE, BMS46_PARTIAL_BASE + BMS46_PARTIAL_LENGTH);
+    const report = verifyBms46(mode === 'full' ? image : partial);
+    const bad = report.results.filter((r) => !r.match).map((r) => r.name.toLowerCase());
+    problem = bad.length > 0 ? `the ${bad.join(' and ')} checksum is wrong, correct it first` : null;
+  } catch (err) {
+    throw refuse((err as Error).message);
+  }
+  problem ??= mode === 'full' ? bms46FullImageProblem(image) : bms46CalibrationProblem(image);
+  if (problem) throw refuse(problem);
+
+  if (mode === 'full') {
+    onProgress?.({
+      stage: 'precheck',
+      message: 'a full BMS46 write also clears the adaptations, the fault memory and the stored EWS code',
+    });
+    return;
+  }
+  const read = ({ at, length }: { at: number; length: number }) =>
+    readRegion(iface, profile, { start: at, end: at + length - 1, binOffset: at });
+  const ident = await read(BMS46_PROGRAM_ID.ident);
+  if (ident.every((b) => b === 0xff)) throw refuse('the ECU has no program, so a calibration alone won\'t start it: write a full image');
+  const mismatch = bms46Mismatch(image, { ident, kennung: await read(BMS46_PROGRAM_ID.kennung) });
+  if (mismatch) throw refuse(mismatch);
+}
+
 export async function writeFlash(
   image: Uint8Array,
   cfg: DirectModeSessionConfig,
@@ -737,7 +794,11 @@ export async function writeFlash(
       'precheck',
     );
   }
-  const { iface, profile } = await ident(cfg, onProgress);
+  const { iface, profile, identPayload } = await ident(cfg, onProgress);
+  // Even when picked by hand: the boot loader keeps this number, so a half-flashed BMS46 passes too.
+  if (profile.variant === 'BMS46' && familyFromIdent(identPayload) !== 'BMS46') {
+    throw new DirectModeError('the ECU that answered is not a BMS46. Nothing was written.', 'precheck');
+  }
   if (profile.readOnly) {
     throw new DirectModeError(
       `${profile.variant} is read-only in nfsx — no verified erase/program sequence`,
@@ -790,6 +851,8 @@ export async function writeFlash(
         `this will rewrite the same regions as --mode full.`,
     });
   }
+
+  if (profile.variant === 'BMS46') await checkBms46(iface, profile, image, opts.mode, onProgress);
 
   onProgress?.({ stage: 'auth', message: 'SEED/KEY' });
   await runAuth(iface, profile, opts.nonce);

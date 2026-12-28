@@ -1,6 +1,6 @@
 # @emdzej/probe-nfs-directmode
 
-Direct DS2 flashing for BMW MS42 / MS43 engine ECUs and the GS20
+Direct DS2 flashing for BMW MS42 / MS43 / BMS46 engine ECUs and the GS20
 transmission control unit over the K-line. Drives the ECU through
 its **normal diagnostic session** (no IPO bytecode, no SGBD dispatch,
 no boot-pin hardware setup): IDENT → SEED/KEY → erase → write →
@@ -35,21 +35,28 @@ verify, all from the host.
   status-byte polling (the `0xA1` pending-retry pattern) and `0xFF`
   skip optimisation in the write loop
 
-## BMS46 (read-only)
+## BMS46
 
-`BMS46` (Siemens DME, M43TU) is supported for **reading only**: a
-256 KB dump of `0x000000-0x03FFFF` via DS2 `0x06` in 100-byte chunks
-at 9600 baud (~6 min), matching the community
-[XeTK/BMW-BMS46-Flasher](https://github.com/XeTK/BMW-BMS46-Flasher)
-dumper frame for frame. Layout, maps and XDFs: <https://bms46-wiki.bimmerz.app>. It has no dispatch key, so pass
-`forceVariant: 'BMS46'` (CLI `--variant BMS46`). `writeFlash` refuses
-it before touching the bus, because no erase/program sequence for this
-ECU has been verified. `swapBytes: true` (CLI `--swap-bytes`) emits
-the 16-bit byte-swapped layout some tools expect.
+`BMS46` (M43TU DME, MC68336) reads and writes, full and calibration, at 9600 baud. It is recognised by its IDENT
+hardware number (`61`). Layout, maps and XDFs: <https://bms46-wiki.bimmerz.app>.
 
-```bash
-nfsx directmode read --variant BMS46 -m full -o bms46.bin
-```
+**Not yet done on a real ECU.** The sequence comes from the ECU's own code, and `writeFlash` was run against that code
+(program `01119700F000` and its boot loader) in an emulator: both modes, interrupted writes, and refused images.
+
+| Mode | Erases | Writes | Time at 9600 |
+|---|---|---|---|
+| calibration | `0x8000` | `0x8010-0xFFFF` | about 1.5 min with verify |
+| full | `0x4000-0x3FFFF` | the program, then the calibration | about 11 min with verify |
+
+- Ignition on, engine off. The ECU refuses SEED/KEY for about 10 s after ignition on; the session waits for it.
+- **A full write also clears `0x4000-0x7FFF`** (adaptations, fault memory, the stored EWS code). The boot loader does
+  that by itself. An EWS alignment may be needed afterwards.
+- The boot sector is never written. The ECU keeps its own production data and AIF (`0x3FD20-0x3FFF3`).
+- Checked before the first erase: checksums, end markers, and that program and calibration belong together.
+- An interrupted write leaves the ECU in its boot loader, which answers on the same line. Write the same image again.
+- A calibration read is the usual 32 KB partial (`0x8010-0x1000F`). Reads of `0x3F64-0x3F6F` don't return the real
+  bytes: the ECU hides that part of its immobiliser data.
+- There is no bootmode for it: the MC68336 has no serial bootstrap, only a BDM port, which needs its own adapter.
 
 ## Install
 

@@ -1,6 +1,6 @@
 /**
  * @emdzej/probe-nfs-directmode — raw DS2 flashing for BMW MS42 / MS43 / GS20
- * (+ read-only BMS46 dumps).
+ * and the BMS46 engine ECU.
  *
  * Direct K-line DS2 protocol via the normal diagnostic session (no
  * IPO, no SGBD). Distinguishes FULL vs CALIBRATION-only flash via
