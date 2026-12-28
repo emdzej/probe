@@ -10,7 +10,6 @@ import {
   probe,
   readFlash,
   writeFlash,
-  testReadBauds,
   type DirectModeTransport,
   type DirectModeProgress,
   type DirectModeProbeResult,
@@ -291,11 +290,6 @@ export async function readEcuFlash(
       onProgress,
     ),
   );
-}
-
-/** Try every speed the ECU has. Only reads. */
-export async function testEcuBauds(forceVariant?: EcuVariant) {
-  return run((iface) => testReadBauds({ iface, forceVariant }, onProgress));
 }
 
 export async function writeEcuFlash(

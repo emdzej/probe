@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fakeBms46 } from '../../flash-data/src/bms46-image.test-util.js';
-import { readFlash, writeFlash, testReadBauds, probe } from './session.js';
+import { readFlash, writeFlash, probe } from './session.js';
 import { encodeFrame } from './ds2.js';
 import { deriveKey } from './seed-key.js';
 import type { DirectModeTransport } from './transport-interface.js';
@@ -106,21 +106,6 @@ describe('BMS46 session', () => {
     expect(image).toEqual(t.rom.slice(0x8010, 0x10010));
     expect([t.ecuBaud, t.hostBaud]).toEqual([9600, 9600]);
     await expect(readFlash({ iface: t }, { mode: 'full', readBaud: 62500 })).rejects.toThrow(/62500/);
-  });
-
-  it('tests every speed without writing', async () => {
-    const t = new FakeBms46();
-    const program = await testReadBauds({ iface: t });
-    expect(program.results.map((r) => r.result)).toEqual(['ok', ...Array(5).fill('refused')]);
-    t.inBoot = true;
-    t.noisy = [100000];
-    const boot = await testReadBauds({ iface: t });
-    expect(boot.results.map((r) => [r.baud, r.result])).toEqual([
-      [9600, 'ok'], [19200, 'ok'], [38400, 'ok'], [50000, 'ok'], [100000, 'failed'], [125000, 'ok'],
-    ]);
-    expect(boot.error).toBeUndefined();
-    expect([t.ecuBaud, t.hostBaud]).toEqual([9600, 9600]);
-    expect(t.programming).toHaveLength(0);
   });
 
   it('writes at 9600 unless told otherwise, and switches only after the erase', async () => {

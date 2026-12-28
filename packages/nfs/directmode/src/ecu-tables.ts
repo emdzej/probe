@@ -274,7 +274,8 @@ const GS20_PROFILE: EcuProfile = {
  * - It refuses SEED/KEY for about 10 s after ignition on, and while the engine turns.
  * - Erase: the program erases the sector, resets into the boot loader, and the boot loader answers. An interrupted
  *   flash stays in the boot loader, which takes the same telegrams, so it can simply be flashed again.
- * - `0x91` (baud) exists only in the boot loader; the running program answers 0xFF. So a read normally stays at 9600.
+ * - `0x91` (baud) exists only in the boot loader; the running program answers 0xFF (seen
+ *   on a real ECU too). So a read normally stays at 9600.
  * - Erasing the program (any address from 0x10000) also erases 0x4000-0x7FFF: adaptations, fault memory and the stored
  *   EWS code. The boot loader keeps and rewrites 0x3FD20-0x3FFF3 (production data, AIF) and 0x144B0 itself, so those are
  *   left out of the write; another ECU's image could not be programmed over them.

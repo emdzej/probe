@@ -14,7 +14,6 @@
     probeEcu,
     readEcuFlash,
     writeEcuFlash,
-    testEcuBauds,
     isWebSerialSupported,
   } from "../../lib/directmode-session.svelte";
   import { ALL_VARIANTS, getProfile, supportedBauds, type EcuVariant, type FlashMode } from "@emdzej/probe-nfs-directmode";
@@ -67,11 +66,10 @@
   });
   const bms46 = $derived(profile ? profile.variant === "BMS46" : bms46File);
   const bauds = $derived(supportedBauds(profile ?? getProfile(bms46 ? "BMS46" : "MS42")));
-  /* BMS46 speeds are opt-in: its running program refuses them, and no real one has been written faster yet. */
+  /* BMS46 speeds are opt-in: only writes have them (its running program refuses 0x91), and no real one has been written faster yet. */
   $effect(() => {
     readBaud = writeBaud = bms46 ? 9600 : 38400;
   });
-  let baudTest: Awaited<ReturnType<typeof testEcuBauds>> = $state(null);
   /* A full BMS46 write also clears its adaptations and EWS code, so a calibration write is the default there. */
   $effect(() => {
     if (bms46) writeMode = "calibration";
@@ -139,13 +137,6 @@
     }
     await writeEcuFlash(buf, writeMode, { skipVerify, writeBaud, forceVariant });
   }
-
-  async function handleBaudTest() {
-    baudTest = null;
-    baudTest = await testEcuBauds(forceVariant);
-  }
-  const BAUD_RESULT = { ok: "Works", refused: "Refused by the ECU", failed: "Not reliable" };
-  const minutes = (s: number) => (s < 90 ? `${Math.round(s)} s` : `${(s / 60).toFixed(1)} min`);
 
   const modes = $derived<Array<{ value: FlashMode; label: string; disabled?: boolean; title?: string }>>([
     { value: "full", label: "Full flash" },
@@ -218,11 +209,10 @@
             <Segmented label="Read range" bind:value={readMode} items={modes} />
             <label class="flex items-center gap-2">
               Baud
-              <select bind:value={readBaud} disabled={dm.busy} class={SELECT}>
+              {#if bms46}<span class="font-mono text-[13px] text-ink">9600</span>{:else}<select bind:value={readBaud} disabled={dm.busy} class={SELECT}>
                 {#each bauds as b (b)}<option value={b}>{b}</option>{/each}
-              </select>
+              </select>{/if}
             </label>
-            <Button size="sm" disabled={!connected || dm.busy} onclick={handleBaudTest}>Test all speeds</Button>
             <label class="flex items-center gap-1.5">
               <input type="checkbox" bind:checked={swapBytes} class="accent-primary" />
               Swap bytes in the saved file
@@ -231,34 +221,12 @@
           <p class="text-[12px] leading-snug text-faint">
             Leave "Swap bytes" off unless another program needs it: it turns AB CD into BA DC, the order some BMS46 tools use. Tune and
             writing in PROBE need it off.
-            {#if bms46}
-              A running BMS46 is expected to refuse anything above 9600. PROBE asks for the speed you pick and reads at 9600 if it's
-              refused. "Test all speeds" only reads.
-            {/if}
           </p>
         {/snippet}
         {#snippet action()}
           <button class={BTN} disabled={!connected || dm.busy} onclick={handleRead}>Read flash</button>
         {/snippet}
         {#snippet result()}
-          {#if baudTest}
-            {@const t = baudTest}
-            <table class="mb-3 text-left text-[12px] text-muted">
-              <thead class="text-faint">
-                <tr><th class="pr-6 font-medium">Baud</th><th class="pr-6 font-medium">{t.variant}</th><th class="font-medium">Full read</th></tr>
-              </thead>
-              <tbody>
-                {#each t.results as r (r.baud)}
-                  <tr>
-                    <td class="pr-6 font-mono text-ink">{r.baud}</td>
-                    <td class="pr-6">{BAUD_RESULT[r.result]}</td>
-                    <td>{r.bytesPerSecond ? `about ${minutes(t.fullBytes / r.bytesPerSecond)}` : "—"}</td>
-                  </tr>
-                {/each}
-              </tbody>
-            </table>
-            {#if t.error}<p class="mb-3 text-[12px] text-muted">Stopped early: {t.error}</p>{/if}
-          {/if}
           {#if lastRead}
             <div class="flex flex-wrap items-center gap-3">
               <p class="text-[12px] text-muted">

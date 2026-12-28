@@ -49,10 +49,10 @@ only run in the emulator. The sequence comes from the ECU's own code, and `write
 | calibration | `0x8000` | `0x8010-0xFFFF` | about 1.5 min with verify |
 | full | `0x4000-0x3FFFF` | the program, then the calibration | about 11 min with verify |
 
-- **Speed.** `0x91` (19200, 38400, 50000, 100000, 125000) exists only in the boot loader; the running program refuses it,
+- **Speed.** `0x91` (19200, 38400, 50000, 100000, 125000) exists only in the boot loader; the running program refuses it
+  (every rate, on a real ECU too),
   so a normal read stays at 9600. `writeBaud` is asked for after the first erase, which starts the boot loader. The
-  default is 9600 for both; when a speed is refused or doesn't work, the session continues at 9600. `testReadBauds`
-  tries them all, reading only.
+  default is 9600 for both; when a speed is refused or doesn't work, the session continues at 9600.
 - Ignition on, engine off. The ECU refuses SEED/KEY for about 10 s after ignition on; the session waits for it.
 - **A full write also clears `0x4000-0x7FFF`** (adaptations, fault memory, the stored EWS code). The boot loader does
   that by itself. An EWS alignment may be needed afterwards.
