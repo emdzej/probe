@@ -13,6 +13,7 @@
    * copy of the file.
    */
   import { FileDrop, Button, Notice } from "@emdzej/forma-svelte";
+  import { Select } from "@emdzej/bimmerz-ui";
   import { field } from "../../../../shared/field";
   import {
     detectVariant,
@@ -26,6 +27,7 @@
     readUif,
     virginize,
     rewriteMs4xChecksums,
+    verifyMs4xChecksums,
     MS4X_EXPECTED_FILE_LENGTH,
     TuneError,
     type Ms4xEcuVariant,
@@ -77,6 +79,10 @@
 
   let s: TuneState = $state({ ...initial });
 
+  /** The ECU the user picked; "" = recognise it from the file. Kept when another file is loaded. */
+  let picked = $state<Ms4xEcuVariant | "">("");
+  const detected = $derived(s.buffer ? detectVariant(s.buffer) : null);
+
   const canApplyVin = $derived(
     s.buffer !== null &&
       s.layout !== null &&
@@ -108,31 +114,39 @@
 
   async function loadFile(file: File): Promise<void> {
     reset();
+    const buf = new Uint8Array(await file.arrayBuffer());
+    s.fileName = file.name;
+    s.fileSize = buf.length;
+    if (buf.length !== MS4X_EXPECTED_FILE_LENGTH) {
+      s.error = `Patches need a full 512 KB image. This file is ${buf.length.toLocaleString("en")} bytes.`;
+      return;
+    }
+    s.buffer = buf;
+    readAs();
+  }
+
+  /** Read the loaded image as the picked ECU, or as the one it's recognised as. */
+  function readAs(): void {
+    if (!s.buffer) return;
+    s.variant = null;
+    s.layout = null;
+    s.error = null;
     try {
-      const buf = new Uint8Array(await file.arrayBuffer());
-
-      s.fileName = file.name;
-      s.fileSize = buf.length;
-
-      if (buf.length !== MS4X_EXPECTED_FILE_LENGTH) {
-        s.error = `Expected ${MS4X_EXPECTED_FILE_LENGTH} bytes (512 KB), got ${buf.length}.`;
-        return;
-      }
-
-      const variant = detectVariant(buf);
+      const variant = picked || detectVariant(s.buffer);
       if (!variant) {
-        s.error =
-          "Could not auto-detect MS42 vs MS43 — header pointer at 0x502CE didn't resolve.";
+        s.error = "PROBE can't tell whether this is an MS42 or an MS43 image. Pick the ECU above.";
         return;
       }
-      const layout = resolveLayout(buf, variant);
-
+      // Every patch ends with a checksum rewrite, so an image whose checksums can't be read isn't patched at all.
+      verifyMs4xChecksums(s.buffer, { variant });
+      s.layout = resolveLayout(s.buffer, variant);
       s.variant = variant;
-      s.layout = layout;
-      s.buffer = buf;
       refreshFieldsFromBuffer();
     } catch (err) {
-      s.error = err instanceof Error ? err.message : String(err);
+      s.layout = null;
+      s.variant = null;
+      const why = err instanceof Error ? err.message : String(err);
+      s.error = picked ? `This file can't be read as ${picked}: ${why}` : why;
     }
   }
 
@@ -189,7 +203,23 @@
 
 <div class="mx-auto max-w-3xl px-8 py-7">
   <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Flash · BIN file</p>
-  <h2 class="mt-1 text-2xl font-semibold tracking-tight text-ink">Patches</h2>
+  <div class="mt-1 flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-2xl font-semibold tracking-tight text-ink">Patches</h2>
+    <label class="flex items-center gap-2 text-[12px] text-muted">
+      ECU
+      <Select
+        size="sm"
+        bind:value={picked}
+        onchange={readAs}
+        disabled={s.dirty}
+        title={s.dirty ? "Download or clear the patched file first" : undefined}
+      >
+        <option value="">Auto-detect</option>
+        <option value="MS42">MS42</option>
+        <option value="MS43">MS43</option>
+      </Select>
+    </label>
+  </div>
   <p class="mt-1.5 text-[13px] leading-relaxed text-muted">
     Read firmware fields (VIN, immobilizer, ISN, ECU #, software version,
     full UIF), rewrite the VIN, or virginize immobilizer data. All offline
@@ -231,6 +261,12 @@
   {#if s.error}
     <Notice tone="danger" class="mt-4">
       {s.error}
+    </Notice>
+  {/if}
+
+  {#if picked && detected && detected !== picked}
+    <Notice tone="warn" title="This file looks like {detected}" class="mt-4">
+      You picked {picked}. Patching it as the wrong ECU would damage the file.
     </Notice>
   {/if}
 

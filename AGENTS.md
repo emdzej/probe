@@ -9,6 +9,10 @@
 - **UI comes from the bimmerz kit** (`@emdzej/bimmerz-theme`, `@emdzej/bimmerz-ui`, in the bimmerz-core repo; its
   `DESIGN.md` has the rules, the `bimmerz-ui-design` skill the workflow). Use its components and tokens; a pattern two
   bimmerz apps need goes into the kit first, not into `apps/web/src/shared`.
+- **ECU support stays in sync across the Flash sections.** When an ECU is added to Flash (Direct DS2, Bootmode) and its
+  checksums are known, the Checksum page gets it in the same change: full image and calibration files, check and
+  correct (`apps/web/src/modules/nfs/lib/checksum-file.ts`). Pages that load a file recognise the ECU and always let
+  the user override it.
 - The C VMs are **not frozen and not in this repo**: ediabasx-embedded and inpax-embedded are their one source,
   checked out as submodules at `native/ediabas` and `native/inpa`. C changes are committed there, then the
   submodule is bumped here.

@@ -1,8 +1,5 @@
 import { type CsDirectory } from "@emdzej/csfs-core";
-import type {
-  Ms4xChecksumReport as ChecksumReport,
-  Ms4xEcuVariant as EcuVariant,
-} from "@emdzej/probe-nfs-flash-data";
+import type { ChecksumEcu, ChecksumFileReport } from "./checksum-file";
 import type { SpDaten } from "@emdzej/probe-nfs-resolver";
 import { type WebConfig } from "./config";
 import { sharedConfig } from "../../../shared/settings.svelte";
@@ -50,9 +47,11 @@ export interface SpDatenDrop {
 export interface ChecksumState {
   fileName: string | null;
   fileSize: number | null;
-  variant: EcuVariant | null;
-  report: ChecksumReport | null;
-  rewritten: Uint8Array | null;
+  /** The file as loaded; never changed. */
+  bytes: Uint8Array | null;
+  report: ChecksumFileReport | null;
+  /** The ECU the user picked; "" = recognise it from the file. */
+  ecu: ChecksumEcu | "";
 }
 
 interface AppState {
@@ -108,9 +107,9 @@ export const app: AppState = $state({
   checksumState: {
     fileName: null,
     fileSize: null,
-    variant: null,
+    bytes: null,
     report: null,
-    rewritten: null,
+    ecu: "",
   },
 
   config: sharedConfig, // the one live settings object (shell Settings pane)

@@ -213,6 +213,16 @@ const CALIBRATION_DEF: HeaderDrivenCrc16 = {
 
 // ── compute helpers ─────────────────────────────────────────────────
 
+/**
+ * Refuse a checksum description that can't be real. A file read as the wrong ECU gives random addresses here: without
+ * this the CRC would run over gigabytes, or a rewrite would land in the wrong place.
+ */
+function checkRegions(buf: Uint8Array, name: ChecksumName, resultOffset: number, count: number, ranges?: ChecksumRange[]): void {
+  const bad =
+    resultOffset + 4 > buf.length || count > 64 || (ranges ?? []).some((r) => r.end < r.start || r.end > buf.length);
+  if (bad) throw new Error(`the ${name} checksum's region table isn't valid: is this the right ECU?`);
+}
+
 function computeBoot(buf: Uint8Array): {
   stored: number;
   computed: number;
@@ -226,6 +236,7 @@ function computeBoot(buf: Uint8Array): {
   const seed = readU16LE(buf, BOOT_DEF.seedOffset);
   const start = (startHi << 16) | startLo;
   const end = (endHi << 16) | endLo;
+  checkRegions(buf, 'Boot', BOOT_DEF.resultOffset, 1, [{ start, end }]);
   const stored = readU16LE(buf, BOOT_DEF.resultOffset);
   const computed = crc16Ccitt(buf, start, end, seed);
   return { stored, computed, ranges: [{ start, end }], seed };
@@ -247,6 +258,7 @@ function computeHeaderDriven(
   const seedAddr = (seedAddrHi << 16) | seedAddrLo;
   const seed = readU16LE(buf, seedAddr);
   const count = readU16LE(buf, resultAddr + 2);
+  checkRegions(buf, def.name, resultAddr, count);
   const ranges: ChecksumRange[] = [];
   let crc = seed;
   for (let i = 0; i < count; i++) {
@@ -258,6 +270,7 @@ function computeHeaderDriven(
     const start = (startHi << 16) | startLo;
     const end = (endHi << 16) | endLo;
     ranges.push({ start, end });
+    checkRegions(buf, def.name, resultAddr, count, ranges);
     crc = crc16Ccitt(buf, start, end, crc);
   }
   const stored = readU16LE(buf, resultAddr);
@@ -393,6 +406,7 @@ function computeMs43InlineCrc(
   const seed = readU16LE(buf, seedAddr);
   // Region table.
   const count = readU16LE(buf, def.resultOffset + 2);
+  checkRegions(buf, def.name, def.resultOffset, count);
   const ranges: ChecksumRange[] = [];
   let crc = seed;
   for (let i = 0; i < count; i++) {
@@ -400,6 +414,7 @@ function computeMs43InlineCrc(
     const start = readMs43Addr(buf, entryBase);
     const end = readMs43Addr(buf, entryBase + 4);
     ranges.push({ start, end });
+    checkRegions(buf, def.name, def.resultOffset, count, ranges);
     crc = crc16Ccitt(buf, start, end, crc);
   }
   const stored = readU16LE(buf, def.resultOffset);
@@ -470,6 +485,7 @@ function computeMs43Add32(
     const start = (translateMs43HighByte(startHi) << 16) | startLo;
     const end = (translateMs43HighByte(endHi) << 16) | endLo;
     ranges.push({ start, end });
+    checkRegions(buf, def.name, def.resultOffset, 2, ranges);
     // Sum u16 LE words in [start, end). end is exclusive (the C#
     // algorithm subtracts to compute the byte length, then divides
     // by 2 for word count).
@@ -693,6 +709,31 @@ function detectCalVariantFromSize(length: number): EcuVariant | null {
   if (length === MS42_CAL_LENGTH) return 'MS42';
   if (length === MS43_CAL_LENGTH) return 'MS43';
   return null;
+}
+
+/** ECU address of a calibration-only file's first byte. */
+export const CAL_BASE: Readonly<Record<EcuVariant, number>> = {
+  MS42: MS42_CAL_BLOCK_ECU_OFFSET,
+  MS43: MS43_CAL_BLOCK_ECU_OFFSET,
+};
+
+/**
+ * The variant of an MS42 (32 KB) or MS43 (64 KB) calibration-only file, or null. Other ECUs' files have these sizes
+ * too, so the CRC's own region table must be there and point inside the calibration.
+ */
+export function detectCalibrationFile(buf: Uint8Array): EcuVariant | null {
+  const variant = detectCalVariantFromSize(buf.length);
+  if (!variant) return null;
+  const base = CAL_BASE[variant];
+  const at = (variant === 'MS42' ? MS42_CAL_RESULT_ECU_OFFSET : MS43_CALIBRATION_DEF.resultOffset) - base;
+  const count = readU16LE(buf, at + 2);
+  if (count < 1 || count > 8) return null;
+  for (let i = 0; i < count; i++) {
+    const start = readU32LE(buf, at + 4 + i * 8);
+    const end = readU32LE(buf, at + 8 + i * 8);
+    if (start < base || end <= start || end >= base + buf.length) return null;
+  }
+  return variant;
 }
 
 /**

@@ -80,10 +80,11 @@ function programCrc(image: Uint8Array): Bms46Checksum | null {
   return { name: 'Program', resultOffset: at, stored, computed, match: stored === computed };
 }
 
-export function verifyBms46(image: Uint8Array): Bms46Report {
+/** `force`: the user says it is a BMS46, so its part number isn't checked (size and end markers still are). */
+export function verifyBms46(image: Uint8Array, force = false): Bms46Report {
   if (isSwappedBms46Image(image)) throw new Error('this BMS46 image is byte-swapped: swap its bytes back first');
   const base = baseOf(image);
-  if (base === null || !isBms46Image(image)) throw new Error('not a BMS46 image');
+  if (base === null || (!force && !isBms46Image(image))) throw new Error('not a BMS46 image');
   if (u32(image, CAL_CRC_AT - 4 - base) !== CAL_CRC_AT) throw new Error('the calibration end marker is missing');
   const results: Bms46Checksum[] = [];
   if (base === 0) {
@@ -105,14 +106,14 @@ export function verifyBms46(image: Uint8Array): Bms46Report {
 }
 
 /** Correct stale checksums in place, then check again. */
-export function prepareBms46(image: Uint8Array): { before: Bms46Report; after: Bms46Report; rewritten: boolean } {
-  const before = verifyBms46(image);
+export function prepareBms46(image: Uint8Array, force = false): { before: Bms46Report; after: Bms46Report; rewritten: boolean } {
+  const before = verifyBms46(image, force);
   for (const r of before.results) {
     if (r.match) continue;
     image[r.resultOffset] = r.computed >> 8;
     image[r.resultOffset + 1] = r.computed & 0xff;
   }
-  const after = verifyBms46(image);
+  const after = verifyBms46(image, force);
   if (!after.allValid) throw new Error('the BMS46 checksums are still wrong after correcting them');
   return { before, after, rewritten: !before.allValid };
 }

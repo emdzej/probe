@@ -31,6 +31,8 @@ export {
   crc16Ccitt,
   add32,
   detectVariant,
+  detectCalibrationFile as detectMs4xCalibrationFile,
+  CAL_BASE as MS4X_CAL_BASE,
   verifyChecksums as verifyMs4xChecksums,
   rewriteChecksums as rewriteMs4xChecksums,
   prepareChecksums as prepareMs4xChecksums,
